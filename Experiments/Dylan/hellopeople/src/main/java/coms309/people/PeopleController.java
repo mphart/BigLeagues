@@ -1,5 +1,6 @@
 package coms309.people;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 
@@ -98,6 +99,13 @@ public class PeopleController {
     public HashMap<String, Person> deletePerson(@PathVariable String firstName) {
         peopleList.remove(firstName);
         return peopleList;
+    }
+    //Added by Dylan on 1/30
+    //This is a built-in test for my GlobalExceptionHandler. proves it is global to show Srijita. My handler
+    //catches this RuntimeException and you can see the exception message
+    @GetMapping("/people/crash")
+    public String crashPeople() {
+        throw new RuntimeException("PeopleController CRASHED! oh No! - Dylan");
     }
 } // end of people controller
 
