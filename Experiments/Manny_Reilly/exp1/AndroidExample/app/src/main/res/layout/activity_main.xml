@@ -9,13 +9,13 @@
 
     <TextView
         android:id="@+id/main_msg_txt"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:layout_marginTop="100dp"
         android:layout_marginBottom="50dp"
-        android:textSize="50dp"
-        android:textColor="#000000" >
-    </TextView>
+        android:fontFamily="monospace"
+        android:textColor="#0EE8EF"
+        android:textSize="50dp"></TextView>
 
 </androidx.appcompat.widget.LinearLayoutCompat>
