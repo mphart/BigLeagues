@@ -1,8 +1,11 @@
 package coms309.people;
-//Dylan Kramer (1/30/26)
-//New class I created to handle errors across the entire website/app
-//TESTED to confirm it works! When this code is NOT in place, going to a faulty page (such as /JOHNNY who doesn't exist)
-//You get an actual error message instead of just a whitelabel error page.
+
+/**
+ * New class I created to handle errors across the entire website/app
+ * TESTED to confirm it works! When this code is NOT in place, going to a faulty page (such as /JOHNNY who doesn't exist)
+ * //You get an actual error message instead of just a whitelabel error page.
+ * @author Dylan Kramer
+ */
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +21,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<String> handleAnyException(Exception ex){
         //Returns an error that tells you to see message, then prints out a generic server error (INTERNAL_SERVER_ERROR).
-        return new ResponseEntity<>("ERROR: See message " + ex.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+        return new ResponseEntity<>("ERROR: See message: " + ex.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
     }
 }
