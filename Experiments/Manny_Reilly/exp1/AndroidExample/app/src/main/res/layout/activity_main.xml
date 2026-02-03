@@ -18,4 +18,10 @@
         android:textColor="#0EE8EF"
         android:textSize="50dp"></TextView>
 
+    <Button
+        android:id="@+id/helloButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Wake Me Up" />
+
 </androidx.appcompat.widget.LinearLayoutCompat>

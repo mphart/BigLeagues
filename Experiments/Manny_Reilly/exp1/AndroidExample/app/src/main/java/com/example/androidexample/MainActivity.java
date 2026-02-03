@@ -41,6 +41,7 @@ import org.w3c.dom.Text;
 public class MainActivity extends AppCompatActivity {
 
     private TextView messageText;   // define message textview variable
+    private Button helloB;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,6 +50,11 @@ public class MainActivity extends AppCompatActivity {
 
         /* initialize UI elements */
         messageText = findViewById(R.id.main_msg_txt);      // link to message textview in the Main activity XML
-        messageText.setText("Hello World\n How does this look");
+        messageText.setText("I'm sleeping");
+        helloB = findViewById(R.id.helloButton);
+
+        helloB.setOnClickListener(v -> {
+            messageText.setText("Good morning!");
+        });
     }
 }
