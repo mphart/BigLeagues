@@ -1,5 +1,6 @@
 package coms309.people;
 
+import org.springframework.util.PathMatcher;
 import org.springframework.web.bind.annotation.*;
 
 
@@ -15,9 +16,14 @@ import java.util.List;
 @RestController
 public class PeopleController {
 
-    // Note that there is only ONE instance of PeopleController in 
+    private final PathMatcher pathMatcher;
+    // Note that there is only ONE instance of PeopleController in
     // Springboot system.
     HashMap<String, Person> peopleList = new  HashMap<>();
+
+    public PeopleController(PathMatcher pathMatcher) {
+        this.pathMatcher = pathMatcher;
+    }
 
     //CRUDL (create/read/update/delete/list)
     // use POST, GET, PUT, DELETE, GET methods for CRUDL

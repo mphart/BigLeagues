@@ -1,5 +1,7 @@
 package coms309.admin;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -36,6 +38,10 @@ public class AdminController{
     public String createAdminUser(@RequestBody Admin admin){
         //print out the user
         System.out.println(admin);
+        //Feb 3rd- added a check to make sure no duplicate accounts are made
+        if(adminList.containsKey(admin.getUsername())){
+            throw new RuntimeException("This account already exists!");
+        }
         //Add username to list
         adminList.put(admin.getUsername(), admin);
         return "New admin user: " + admin.getUsername() + " saved";
@@ -51,7 +57,9 @@ public class AdminController{
         if(account == null){
             throw new RuntimeException("Account with username: " + username + " Does not exist");
         }
-        //If it is a legit account, you can update any of the fields.
+        //If account is not null, grab new username
+        String newUserName = updated.getUsername();
+
         adminList.replace(username, updated);
         return adminList.get(username);
     }
