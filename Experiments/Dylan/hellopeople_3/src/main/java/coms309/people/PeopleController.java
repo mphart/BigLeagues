@@ -47,14 +47,13 @@ public class PeopleController {
     @PostMapping("/people")
     public  String createPerson(@RequestBody Person person) {
         System.out.println(person);
+        //Checks for an account with identical first name
+        if(peopleList.containsKey(person.getFirstName())){
+            throw new RuntimeException("This person already exists! Choose a different first name");
+        }
         peopleList.put(person.getFirstName(), person);
         String s = "New person "+ person.getFirstName() + " Saved";
         return s;
-        //public  ResponseEntity<Map<String, String>>  //unused
-        // createPerson(@RequestBody Person person) { // unused
-        //Map <String, String> body = new HashMap<>();// unused
-        //body.put("message", s); // unused
-        //ResponseEntity<>(body, HttpStatus.OK); // unused
     }
 
     // THIS IS THE READ OPERATION

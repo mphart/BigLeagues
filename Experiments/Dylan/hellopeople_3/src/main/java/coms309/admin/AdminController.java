@@ -9,7 +9,7 @@ import java.util.Map;
 
 /**
  * AdminController that works with the Admin class to create an admin user
- * For Tutorial 3, added more functionality like a login page, updated the update function to check if the acc exists,
+ * For Tutorial 3, added more functionality (see Demo 1 Google doc)
  *
  * @author Dylan Kramer
  */
@@ -20,6 +20,9 @@ import java.util.Map;
 public class AdminController{
     //List of all admin users similar to people
     private Map<String, Admin> adminList = new HashMap<>();
+
+    //List of failed /login attempts per user
+    private Map<String, Integer> passwordAttemptList = new HashMap<>();
 
 
     //List all admin users via GET /admin
@@ -40,7 +43,7 @@ public class AdminController{
         System.out.println(admin);
         //Feb 3rd- added a check to make sure no duplicate accounts are made
         if(adminList.containsKey(admin.getUsername())){
-            throw new RuntimeException("This account already exists!");
+            throw new RuntimeException("This person already exists! Username is the same!");
         }
         //Add username to list
         adminList.put(admin.getUsername(), admin);
@@ -88,12 +91,29 @@ public class AdminController{
         //Check if the account exists
         if(admin == null){
             return "Failed to login, account does not exist";
-        }else if(admin.getPassword().equals(password) == false){
-            return "Failed to login, password is WRONG!";
-        }else{
-            //If the admin account exists and the password is correct, logs in and displays users name.
-            return "Logged in successfully. Welcome " + admin.getUsername();
         }
+
+        //Get current login attempts for this user. Tried to use .get but it threw a null error
+        //So found .getOrDefault which allows me to set default value to 0
+        int attempts = passwordAttemptList.getOrDefault(username, 0);
+        if(attempts >= 5){
+            throw new RuntimeException("You are now locked out because of 5 failed logins");
+        }
+
+        if(admin.getPassword().equals(password) == false){
+            //Increment password attempts
+            attempts++;
+            //Put the username and attempt number in the passwordattempt list to track
+            passwordAttemptList.put(username, attempts);
+            //Print a failed login, wrong password msg
+            return "Failed to login, password is WRONG!";
+        }
+            //If they login before 5 attempts and the acc exists, remove their user from the passwordattempt list
+            //To clear it
+            passwordAttemptList.remove(username);
+            //print a successful login message and show their username
+            return "Logged in successfully. Welcome " + admin.getUsername();
+
     }
 
 }
