@@ -78,7 +78,6 @@ public class AdminController {
 
 
 
-
     //Query param to get list users with a certain role
     //Format: /admin/contains?role=ROLE
     @GetMapping("/contains")

@@ -107,8 +107,5 @@ public class PeopleController {
     }
 
 
-    //Sorting (query param)
-
-
 } // end of people controller
 
