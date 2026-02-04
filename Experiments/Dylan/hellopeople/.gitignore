@@ -13,6 +13,7 @@
 .factorypath
 .gradle
 .idea
+.target
 .metadata
 .project
 .recommenders
