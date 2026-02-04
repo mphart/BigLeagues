@@ -78,7 +78,7 @@ public class AdminController{
         return adminList;
     }
 
-    //Super simple login page to see if I can figure it out
+    //Login page w/ password attempt tracking
     //Made a LoginFields class so I could do POST with a JSON body instead of having to type
     //a password into the URL like /login/username?password
     //This was easier
