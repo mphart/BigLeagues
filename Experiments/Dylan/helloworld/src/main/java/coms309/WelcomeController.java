@@ -31,4 +31,7 @@ class WelcomeController {
     public String handleBadRequest(BadRequestException e) {
         return "Bad request: " + e.getMessage();
     }
+
+    //Query parameter
+
 }

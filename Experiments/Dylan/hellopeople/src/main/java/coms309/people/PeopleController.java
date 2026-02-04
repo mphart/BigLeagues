@@ -67,7 +67,7 @@ public class PeopleController {
     // returns all names that contains value passed to the key "name"
     @GetMapping("/people/contains")
     public List<Person> getPersonByParam(@RequestParam("name") String name) {
-        List<Person> res = new ArrayList<>(); 
+        List<Person> res = new ArrayList<>();
         for (Person p : peopleList.values()) {
             if (p.getFirstName().contains(name) || p.getLastName().contains(name))
                 res.add(p);
@@ -105,5 +105,10 @@ public class PeopleController {
     public String crashPeople() {
         throw new RuntimeException("PeopleController CRASHED! oh No! - Dylan");
     }
+
+
+    //Sorting (query param)
+
+
 } // end of people controller
 
