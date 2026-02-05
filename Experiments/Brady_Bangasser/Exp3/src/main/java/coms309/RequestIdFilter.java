@@ -11,7 +11,7 @@ import coms309.admin.requests.Request;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 
-class RequestIdFilter implements Filter {
+public class RequestIdFilter implements Filter {
 
   public static final String rid_header = "X-Request-ID";
 

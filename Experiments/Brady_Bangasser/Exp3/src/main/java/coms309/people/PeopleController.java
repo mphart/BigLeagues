@@ -9,7 +9,7 @@ import java.util.List;
 @RestController
 public class PeopleController {
 
-  HashMap<String, Person> peopleList = new HashMap<>();
+  public static final HashMap<String, Person> peopleList = new HashMap<>();
 
   @GetMapping("/people")
   public HashMap<String, Person> getAllPersons() {

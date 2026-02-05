@@ -23,15 +23,18 @@ public class Person {
 
     private String telephone;
 
+    private String password;
+
 //    public Person(){
 //
 //    }
 
-    public Person(String firstName, String lastName, String address, String telephone){
+    public Person(String firstName, String lastName, String address, String telephone, String password){
         this.firstName = firstName;
         this.lastName = lastName;
         this.address = address;
         this.telephone = telephone;
+        this.password = password;
     }
 
 
