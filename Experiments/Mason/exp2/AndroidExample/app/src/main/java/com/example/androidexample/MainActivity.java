@@ -10,6 +10,9 @@ import android.widget.TextView;
 
 import org.w3c.dom.Text;
 
+import java.util.Random;
+import java.util.Arrays;
+
 /*
 
 1. To run this project, open the directory "Android Example", otherwise it may not recognize the file structure properly
@@ -42,7 +45,13 @@ import org.w3c.dom.Text;
 public class MainActivity extends AppCompatActivity {
 
     private TextView messageText;     // define message textview variable
+    private TextView explanationText;
+    private TextView targetText;
     private Button counterButton;     // define counter button variable
+    private Random rand;
+    private int[] targets;
+    private int maxTargetValue = 100;
+    private int minTargetValue = -100;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,15 +61,25 @@ public class MainActivity extends AppCompatActivity {
         /* initialize UI elements */
         messageText = findViewById(R.id.main_msg_txt);      // link to message textview in the Main activity XML
         counterButton = findViewById(R.id.main_counter_btn);// link to counter button in the Main activity XML
+        explanationText = findViewById(R.id.expl_text);
+        targetText = findViewById(R.id.target_text);
+
+        int num1 = rand.nextInt(maxTargetValue - minTargetValue + 1) + minTargetValue;
+        int num2 = rand.nextInt(maxTargetValue - minTargetValue + 1) + minTargetValue;
+        int num3 = rand.nextInt(maxTargetValue - minTargetValue + 1) + minTargetValue;
+        int num4 = rand.nextInt(maxTargetValue - minTargetValue + 1) + minTargetValue;
+        targets = new int[]{num1, num2, num3, num4};
 
         /* extract data passed into this activity from another activity */
         Bundle extras = getIntent().getExtras();
         if(extras == null) {
-            messageText.setText("Intent Example");
+            messageText.setText("Mind Number");
         } else {
             String number = extras.getString("NUM");  // this will come from LoginActivity
             messageText.setText("The number was " + number);
         }
+        /* set up important text */
+        targetText.setText(Arrays.toString(targets));
 
         /* click listener on counter button pressed */
         counterButton.setOnClickListener(new View.OnClickListener() {
@@ -69,6 +88,7 @@ public class MainActivity extends AppCompatActivity {
 
                 /* when counter button is pressed, use intent to switch to Counter Activity */
                 Intent intent = new Intent(MainActivity.this, CounterActivity.class);
+                intent.putExtra("TARGETS", targets);
                 startActivity(intent);
             }
         });

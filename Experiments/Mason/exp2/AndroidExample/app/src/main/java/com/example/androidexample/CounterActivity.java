@@ -16,6 +16,9 @@ public class CounterActivity extends AppCompatActivity {
     private Button backBtn;     // define back button variable
 
     private int counter = 0;    // counter variable
+    private int[] targets;
+    private int currIndex = 0;
+    private boolean playerWins = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -28,11 +31,19 @@ public class CounterActivity extends AppCompatActivity {
         decreaseBtn = findViewById(R.id.counter_decrease_btn);
         backBtn = findViewById(R.id.counter_back_btn);
 
+        increaseBtn.setText("+5");
+        decreaseBtn.setText("-1");
+        backBtn.setText("Confirm");
+
+        Bundle extras = getIntent().getExtras();
+        targets = extras.getIntArray("TARGETS");
+
         /* when increase btn is pressed, counter++, reset number textview */
         increaseBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                numberTxt.setText(String.valueOf(++counter));
+                numberTxt.setText(String.valueOf(counter + 5));
+                counter += 5;
             }
         });
 
@@ -48,11 +59,26 @@ public class CounterActivity extends AppCompatActivity {
         backBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(CounterActivity.this, MainActivity.class);
-                intent.putExtra("NUM", String.valueOf(counter));  // key-value to pass to the MainActivity
-                startActivity(intent);
+                if(currIndex < targets.length){
+                    if(Integer.parseInt((String) numberTxt.getText()) != targets[currIndex]){
+                        playerWins = false;
+                        currIndex = targets.length;
+                        
+                    } else {
+
+                        currIndex++;
+                    }
+                } else {
+                    exitToMain();
+                }
             }
         });
 
+    }
+
+    protected void exitToMain(){
+        Intent intent = new Intent(CounterActivity.this, MainActivity.class);
+        intent.putExtra("WON", playerWins);  // key-value to pass to the MainActivity
+        startActivity(intent);
     }
 }
