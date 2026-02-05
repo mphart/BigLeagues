@@ -33,5 +33,10 @@ class WelcomeController {
     }
 
     //Query parameter
+    //Format: /intro?name=Dylan&major=Cybersecurity
+    @GetMapping("/intro")
+    public String introWithQueryParams(@RequestParam String name, @RequestParam String major){
+        return "Hello! " + name + " " + "Your major is: " + major;
+    }
 
 }
