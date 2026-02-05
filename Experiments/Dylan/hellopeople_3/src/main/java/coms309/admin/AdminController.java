@@ -4,7 +4,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -67,6 +69,7 @@ public class AdminController{
         return adminList.get(username);
     }
 
+    //Deletes admin user after making sure that account exists
     @DeleteMapping("/{username}")
     public Map<String, Admin> deleteAdmin(@PathVariable String username){
         //If the username doesn't exist, throw an error
@@ -116,7 +119,38 @@ public class AdminController{
 
     }
 
-    //Password reset function
+    //Patch function to update password
+    //Format: /admin/password/{USERNAME}
+    @PatchMapping("password/{username}")
+    public Admin updatePassword(@PathVariable String username, @RequestBody Admin updated){
+        //Admin acc object
+        Admin acc = adminList.get(username);
+        //Set password to new password
+        acc.setPassword(updated.getPassword());
+        //If this user was on the password ban list, remove them
+        passwordAttemptList.remove(username);
+        //Just returns username
+        System.out.println("Password updated for:");
+        return adminList.get(username);
+    }
+
+
+
+
+    //Query param to get list users with a certain role
+    //Format: /admin/contains?role=ROLE
+    @GetMapping("/contains")
+    public List<Admin> getPeopleByRole(@RequestParam("role") String role) {
+        List<Admin> res = new ArrayList<>();
+        for(Admin p: adminList.values()){
+            if(p.getRole().contains(role)){
+                res.add(p);
+            }
+        }
+        return res;
+    }
+
+
 
 
 }
