@@ -1,12 +1,16 @@
 package com.example.androidexample;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
 
 public class LoginActivity extends AppCompatActivity {
 
@@ -14,6 +18,8 @@ public class LoginActivity extends AppCompatActivity {
     private EditText passwordEditText;  // define password edittext variable
     private Button loginButton;         // define login button variable
     private Button signupButton;        // define signup button variable
+    private TextView usernameText;
+    private TextView passwordText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -23,6 +29,8 @@ public class LoginActivity extends AppCompatActivity {
         /* initialize UI elements */
         usernameEditText = findViewById(R.id.login_username_edt);
         passwordEditText = findViewById(R.id.login_password_edt);
+        usernameText = findViewById(R.id.login_username_view);
+        passwordText = findViewById(R.id.login_password_view);
         loginButton = findViewById(R.id.login_login_btn);    // link to login button in the Login activity XML
         signupButton = findViewById(R.id.login_signup_btn);  // link to signup button in the Login activity XML
 
@@ -35,11 +43,14 @@ public class LoginActivity extends AppCompatActivity {
                 String username = usernameEditText.getText().toString();
                 String password = passwordEditText.getText().toString();
 
-                /* when login button is pressed, use intent to switch to Login Activity */
-                Intent intent = new Intent(LoginActivity.this, MainActivity.class);
-                intent.putExtra("USERNAME", username);  // key-value to pass to the MainActivity
-                intent.putExtra("PASSWORD", password);  // key-value to pass to the MainActivity
-                startActivity(intent);  // go to MainActivity with the key-value data
+                if(validateFields(username, password)){
+                    /* when login button is pressed, use intent to switch to Login Activity */
+                    Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+                    intent.putExtra("USERNAME", username);  // key-value to pass to the MainActivity
+                    intent.putExtra("PASSWORD", password);  // key-value to pass to the MainActivity
+                    startActivity(intent);  // go to MainActivity with the key-value data
+                }
+
             }
         });
 
@@ -53,5 +64,20 @@ public class LoginActivity extends AppCompatActivity {
                 startActivity(intent);  // go to SignupActivity
             }
         });
+    }
+
+    private boolean validateFields(String username, String password){
+        boolean emptyField = false;
+        if(username.isEmpty()){
+            emptyField = true;
+            usernameText.setTextColor(Color.RED);
+        }
+        if(password.isEmpty()){
+            emptyField = true;
+            passwordText.setTextColor(Color.RED);
+        }
+
+        if(emptyField) Toast.makeText(getApplicationContext(), "Please fill all fields", Toast.LENGTH_LONG).show();
+        return !emptyField;
     }
 }

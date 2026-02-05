@@ -52,5 +52,13 @@
         android:textColor="#ffffff">
     </Button>
 
+    <Button
+        android:id="@+id/main_logout_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:textSize="20sp"
+        android:text="Logout" />
+
 
 </androidx.appcompat.widget.LinearLayoutCompat>

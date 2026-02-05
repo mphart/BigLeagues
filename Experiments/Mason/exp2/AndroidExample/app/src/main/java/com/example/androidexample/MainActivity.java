@@ -75,8 +75,8 @@ public class MainActivity extends AppCompatActivity {
         if(extras == null) {
             messageText.setText("Mind Number");
         } else {
-            String number = extras.getString("NUM");  // this will come from LoginActivity
-            messageText.setText("The number was " + number);
+            boolean playerWon = extras.getBoolean("WON");  // this will come from LoginActivity
+            messageText.setText(playerWon ? "Good job!" : "Try again!");
         }
         /* set up important text */
         targetText.setText(Arrays.toString(targets));
