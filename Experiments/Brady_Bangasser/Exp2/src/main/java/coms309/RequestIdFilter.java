@@ -1,6 +1,7 @@
 package coms309;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import org.slf4j.MDC;
@@ -30,6 +31,7 @@ class RequestIdFilter implements Filter {
       fc.doFilter(sreq, sres);
     } finally {
       r.setStatus(res.getStatus());
+      r.setEndTime(LocalDateTime.now());
       MDC.remove("rid");
     }
   }
