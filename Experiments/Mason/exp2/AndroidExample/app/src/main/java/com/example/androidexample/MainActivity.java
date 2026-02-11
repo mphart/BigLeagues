@@ -4,6 +4,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
@@ -48,10 +49,10 @@ public class MainActivity extends AppCompatActivity {
     private TextView explanationText;
     private TextView targetText;
     private Button counterButton;     // define counter button variable
-    private Random rand;
+    private Random rand = new Random();
     private int[] targets;
-    private int maxTargetValue = 100;
-    private int minTargetValue = -100;
+    private int maxTargetValue = 10;
+    private int minTargetValue = -10;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,11 +65,13 @@ public class MainActivity extends AppCompatActivity {
         explanationText = findViewById(R.id.expl_text);
         targetText = findViewById(R.id.target_text);
 
-        int num1 = rand.nextInt(maxTargetValue - minTargetValue + 1) + minTargetValue;
-        int num2 = rand.nextInt(maxTargetValue - minTargetValue + 1) + minTargetValue;
-        int num3 = rand.nextInt(maxTargetValue - minTargetValue + 1) + minTargetValue;
-        int num4 = rand.nextInt(maxTargetValue - minTargetValue + 1) + minTargetValue;
-        targets = new int[]{num1, num2, num3, num4};
+        Log.d("TEST", "after init ui");
+
+        targets = new int[4];
+        targets[0] = rand.nextInt(maxTargetValue - minTargetValue + 1) + minTargetValue;
+        targets[1] = rand.nextInt(maxTargetValue - minTargetValue + 1) + minTargetValue;
+        targets[2] = rand.nextInt(maxTargetValue - minTargetValue + 1) + minTargetValue;
+        targets[3] = rand.nextInt(maxTargetValue - minTargetValue + 1) + minTargetValue;
 
         /* extract data passed into this activity from another activity */
         Bundle extras = getIntent().getExtras();
