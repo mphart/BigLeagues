@@ -36,7 +36,10 @@ public class CounterActivity extends AppCompatActivity {
         backBtn.setText("Confirm");
 
         Bundle extras = getIntent().getExtras();
-        targets = extras.getIntArray("TARGETS");
+        if(extras != null){
+            targets = extras.getIntArray("TARGETS");
+        }
+
 
         /* when increase btn is pressed, counter++, reset number textview */
         increaseBtn.setOnClickListener(new View.OnClickListener() {
@@ -63,7 +66,7 @@ public class CounterActivity extends AppCompatActivity {
                     if(Integer.parseInt((String) numberTxt.getText()) != targets[currIndex]){
                         playerWins = false;
                         currIndex = targets.length;
-                        
+                        exitToMain();
                     } else {
 
                         currIndex++;
@@ -71,6 +74,8 @@ public class CounterActivity extends AppCompatActivity {
                 } else {
                     exitToMain();
                 }
+                counter = 0;
+                numberTxt.setText(String.valueOf(counter));
             }
         });
 
