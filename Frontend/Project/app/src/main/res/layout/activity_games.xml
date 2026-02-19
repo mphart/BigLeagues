@@ -8,6 +8,15 @@
     android:orientation="vertical"
     android:gravity="center">
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:textSize="30sp"
+        android:text="Possible starting activity for games"
+        android:textStyle="bold"
+        android:gravity="center" />  <!-- Centers text inside TextView -->
+
     <ImageView
         android:id="@+id/imgView"
         android:layout_width="350dp"
