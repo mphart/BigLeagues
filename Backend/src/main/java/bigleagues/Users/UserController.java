@@ -48,9 +48,16 @@ public class UserController {
         return userRepo.findById(id);
     }
 
+    //Get all users in a location
+    //Format: GET /users/{location}, so /users/amesia
+    @GetMapping(path="/users/location/{zipcode}")
+    User getUserByLocation(@PathVariable int zipcode){
+        return userRepo.findByZipcode(zipcode);
+    }
+
     //Create a new user
     //Format: POST /users
-    //JSON body for POST: { "username": "jsmith", "email": "j@example.com", "password": "pass123" }
+    //JSON body for POST: { "username": "jsmith", "email": "j@example.com", "password": "pass123", "zipcode": "50014", "State: "Ames" }
     @PostMapping(path = "/users")
     String createUser(@RequestBody User user){
         if(user == null)

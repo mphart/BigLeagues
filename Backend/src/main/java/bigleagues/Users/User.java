@@ -22,6 +22,8 @@ public class User {
      */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    //@Column(name = "id");
+    //also need @OneToOne
     private int id;
 
     //Display name for user (username)
@@ -39,16 +41,21 @@ public class User {
 
     // The user's password (EVENTUALLY I WANT TO HASH THIS!!)
     private String password;
-
+    //Holds zipcode
+    private int zipcode;
+    //Holds users state
+    private String state;
     //Whether the user account is active or not
     private boolean ifActive = true;
 
     //Constructors for creating a user
     //Automatically sets the account to active on creation
-    public User(String username, String email, String password){
+    public User(String username, String email, String password, String state, int zipcode){
         this.username = username;
         this.email = email;
         this.password = password;
+        this.zipcode = zipcode;
+        this.state = state;
         this.ifActive = true;
     }
 
