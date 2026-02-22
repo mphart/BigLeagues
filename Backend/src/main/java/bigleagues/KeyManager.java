@@ -1,52 +1,68 @@
 package bigleagues;
 
 import java.time.Instant;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedList;
-import java.util.Queue;
-import java.util.Random;
+import java.security.SecureRandom;
 
 public class KeyManager {
-  public class Key {
+
+  public static class Key {
     static final int ksize = 2048;
-    private short id;
-    byte[] key;
-    Instant ex;
-    Instant mt;
 
-    private Key(Instant ex) {
-      Random rand = new Random();
-      this.key = new byte[Key.ksize];
+    private final short id;
+    private final byte[] key;
+    private final Instant exp;
+    private final Instant iat;
+
+    private Key(Instant exp) {
+      SecureRandom rand = new SecureRandom();
+      this.key = new byte[ksize];
       rand.nextBytes(this.key);
-      this.id = ((short) rand.nextInt());
-      this.ex = ex;
-      this.mt = Instant.now();
+      this.id = (short) rand.nextInt();
+      this.exp = exp;
+      this.iat = Instant.now();
     }
-  };
 
-  private class _KeyManager {
-    private int lifetime;
-    private int max_keys;
-    private int _ck_int;
-    private Queue<Key> keys;
+    public short getId() {
+      return id;
+    }
+
+    public byte[] getKey() {
+      return key;
+    }
+
+    public Instant getExp() {
+      return exp;
+    }
+
+    public Instant getIat() {
+      return iat;
+    }
+  }
+
+  private static class _KeyManager {
+    private final int lifetime;
+    private final int max_keys;
+    private final int ckInterval;
+    private final Deque<Key> keys = new LinkedList<>();
 
     public _KeyManager(int lifetime, int max_keys) {
       this.lifetime = lifetime;
       this.max_keys = max_keys;
-      this._ck_int = lifetime / max_keys;
-
-      keys = new LinkedList<Key>();
+      this.ckInterval = lifetime / max_keys;
     }
 
-    private Key _mk_key() {
+    private Key mkKey() {
       Instant now = Instant.now();
       Key key = new Key(now.plusSeconds(this.lifetime));
 
-      while (this.keys.size() >= this.max_keys)
-        this.keys.poll();
+      while (this.keys.size() >= this.max_keys) {
+        this.keys.removeLast();
+      }
 
-      this.keys.add(key);
-
+      this.keys.addFirst(key);
       return key;
     }
 
@@ -54,8 +70,8 @@ public class KeyManager {
       Instant now = Instant.now();
 
       for (Key k : this.keys) {
-        if (k.id == id) {
-          return k.ex.isBefore(now) ? k : null;
+        if (k.getId() == id) {
+          return k.getExp().isAfter(now) ? k : null;
         }
       }
 
@@ -64,22 +80,39 @@ public class KeyManager {
 
     public Key get() {
       Instant now = Instant.now();
-      Instant mk = Instant.now().minusSeconds(this._ck_int);
+      Instant mk = now.minusSeconds(this.ckInterval);
 
-      Key k = this.keys.peek();
+      Key k = this.keys.peekFirst();
 
-      return k.mt.isBefore(mk) || k.ex.isBefore(now) ? this._mk_key() : k;
+      if (k == null) {
+        return mkKey();
+      }
 
+      return (k.getIat().isBefore(mk) || k.getExp().isBefore(now))
+          ? mkKey()
+          : k;
     }
-  };
+  }
 
-  private static HashMap<Integer, _KeyManager> store = new HashMap<>();
+  private static final HashMap<String, _KeyManager> store = new HashMap<>();
 
   private KeyManager() {
   }
 
-  public static Key getKey(String id) {
+  public static Key getKey(String domain, short id) {
+    _KeyManager km = store.get(domain);
 
+    return km == null ? null : km.get(id);
   }
 
-};
+  public static Key getKey(String domain) {
+    _KeyManager km = store.get(domain);
+
+    if (km == null) {
+      km = new _KeyManager(60 * 15, 4);
+      store.put(domain, km);
+    }
+
+    return km.get();
+  }
+}
