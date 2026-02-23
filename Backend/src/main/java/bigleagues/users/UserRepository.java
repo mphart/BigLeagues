@@ -1,12 +1,14 @@
 package bigleagues.users;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
+@Repository
 public interface UserRepository extends JpaRepository<User, Long> {
 
-  User findById(int id);
+  Optional<User> findByUsername(String username);
 
-  @Transactional
-  void deleteById(int id);
+  Optional<User> findByEmail(String email);
 }
