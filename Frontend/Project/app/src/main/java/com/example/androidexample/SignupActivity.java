@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.TextView;
 
 import com.android.volley.AuthFailureError;
@@ -27,8 +28,8 @@ public class SignupActivity extends AppCompatActivity {
      */
 
     // UI Components
-    private Button btnJsonObjReq;
-    private TextView msgResponse;
+    private Button createAcBtn, loginAcBtn;
+    private EditText usernameText, passText, repeatPassText;
 
     // API URL to fetch JSON object data
     private static final String URL_JSON_OBJECT = "https://jsonplaceholder.typicode.com/users/1";
@@ -39,8 +40,11 @@ public class SignupActivity extends AppCompatActivity {
         setContentView(R.layout.activity_signup);
 
         // Initializing UI components
-        btnJsonObjReq = findViewById(R.id.btnJsonObj);
-        msgResponse = findViewById(R.id.msgResponse);
+        createAcBtn = findViewById(R.id.signup_create_btn);
+        loginAcBtn = findViewById(R.id.signup_login_btn);
+        usernameText = findViewById(R.id.signup_username_edt);
+        passText = findViewById(R.id.signup_password_edt);
+        repeatPassText = findViewById(R.id.signup_confirm_edt);
 
         // Set a click listener to trigger JSON object request
         btnJsonObjReq.setOnClickListener(new View.OnClickListener() {

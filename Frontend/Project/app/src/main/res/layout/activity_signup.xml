@@ -14,24 +14,94 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
         android:textSize="30sp"
-        android:text="Signup"
+        android:text="Create an Account"
         android:textStyle="bold"
         android:gravity="center" />  <!-- Center text inside TextView -->
 
-    <TextView
-        android:id="@+id/msgResponse"
-        android:layout_width="match_parent"
+    <LinearLayout
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="25dp"
-        android:text=""
-        android:textSize="16sp"
-        android:gravity="center" />  <!-- Center response text -->
+        android:layout_gravity="center"
+        android:layout_marginBottom="30dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="username: "
+            android:textSize="20dp"
+            android:textColor="#000000">
+        </TextView>
+
+        <EditText
+            android:id="@+id/signup_username_edt"
+            android:layout_width="wrap_content"
+            android:layout_height="50dp"
+            android:hint="Enter Username Here">
+        </EditText>
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="password: "
+            android:textSize="20dp"
+            android:textColor="#000000">
+        </TextView>
+
+        <EditText
+            android:id="@+id/signup_password_edt"
+            android:layout_width="wrap_content"
+            android:inputType="textPassword"
+            android:layout_height="50dp"
+            android:hint="Enter Password Here">
+        </EditText>
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:orientation="horizontal">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="70sp"
+        android:text="confirm\npassword: "
+        android:textSize="20dp"
+        android:textColor="#000000">
+    </TextView>
+
+    <EditText
+        android:id="@+id/signup_confirm_edt"
+        android:layout_width="wrap_content"
+        android:inputType="textPassword"
+        android:layout_height="70dp"
+        android:hint="Enter Password Here">
+    </EditText>
+
+    </LinearLayout>
 
     <Button
-        android:id="@+id/btnJsonObj"
+        android:id="@+id/signup_create_btn"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:text="JSON Object Request" />
+        android:text="SIGNUP" />
+
+    <Button
+        android:id="@+id/signup_login_btn"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="I already have an account" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>
