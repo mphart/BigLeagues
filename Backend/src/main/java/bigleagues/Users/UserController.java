@@ -34,6 +34,7 @@ public class UserController {
     private String success = "{\"message\":\"success\"}";
     private String failure = "{\"message\":\"failure\"}";
 
+    /* Dont need till roundtrip 2
     //GET all usernames
     //Format: GET /users
     @GetMapping(path = "/users")
@@ -55,6 +56,8 @@ public class UserController {
         return userRepo.findByZipcode(zipcode);
     }
 
+     */
+
     //Create a new user
     //Format: POST /users
     //JSON body for POST: { "username": "jsmith", "email": "j@example.com", "password": "pass123", "zipcode": "50014", "State: "Ames" }
@@ -68,7 +71,7 @@ public class UserController {
         userRepo.save(user);
         return success;
     }
-
+    /* Don't need till roundtrip 2
     //Update a users details
     //Finds the user by their ID. If not found, throws a runtime error
     //Format: PUT /users/{ID}
@@ -87,6 +90,7 @@ public class UserController {
         //Return the ID
         return userRepo.save(user);
     }
+     */
 
     //Delete a user using their ID
     //Format: DELETE /users/{ID}
