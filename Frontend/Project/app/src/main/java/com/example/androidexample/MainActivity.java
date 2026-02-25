@@ -10,7 +10,7 @@ import android.widget.Button;
 public class MainActivity extends AppCompatActivity implements View.OnClickListener {
 
     // Declare button variables
-    private Button strBtn, jsonObjBtn, jsonArrBtn, imgBtn;
+    private Button strBtn, jsonObjBtn, jsonArrBtn, imgBtn, loginBtn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -22,12 +22,14 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         jsonObjBtn = findViewById(R.id.btnJsonObjRequest);
         jsonArrBtn = findViewById(R.id.btnJsonArrRequest);
         imgBtn = findViewById(R.id.btnImageRequest);
+        loginBtn = findViewById(R.id.btnLogin);
 
         /* Set click listeners for each button */
         strBtn.setOnClickListener(this);
         jsonObjBtn.setOnClickListener(this);
         jsonArrBtn.setOnClickListener(this);
         imgBtn.setOnClickListener(this);
+        loginBtn.setOnClickListener(this);
     }
 
     @Override
@@ -43,6 +45,8 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             startActivity(new Intent(MainActivity.this, JsonArrReqActivity.class));
         } else if (id == R.id.btnImageRequest) {
             startActivity(new Intent(MainActivity.this, ImageReqActivity.class));
+        } else if (id == R.id.btnLogin){
+            startActivity(new Intent(MainActivity.this, LoginPage.class));
         }
     }
 }
