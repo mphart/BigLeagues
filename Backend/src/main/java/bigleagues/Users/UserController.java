@@ -6,15 +6,10 @@ package bigleagues.Users;
  * @author Dylan Kramer
  */
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 
@@ -70,19 +65,20 @@ public class UserController {
     //JSON body for POST: { "username": "jsmith", "name": "Dylan K", "email": "j@example.com", "password": "pass123", "zipcode": "50014", "State: "Ames" }
     @Transactional
     @PostMapping(path = "/users")
-    String createUser(@RequestBody RegisterUserRequest req){
+
+    public ResponseEntity<String> createUser(@RequestBody RegisterUserRequest req){
         if(req == null)
-            return failure;
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         if(req.getUsername() == null || req.getPassword() == null || req.getEmail() == null)
-            return failure;
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
 
         //Duplicate username checking
         if(userCredentialsRepo.existsByUsername(req.getUsername()))
-            return "This username is already in use by a different account!";
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
 
         //Duplicate email checking. account won't be created
         if(userRepo.existsByEmail(req.getEmail()))
-            return "This email is already in use by a different account!";
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         //Creates a user in userRepo and saves it
         User user = new User(req.getName(), req.getEmail(), req.getState(), req.getZipcode());
         User savedUser = userRepo.save(user); // Gets the user ID
@@ -94,7 +90,7 @@ public class UserController {
         savedUser.setCredentials(credentials);
 
         userCredentialsRepo.save(credentials);
-        return "Your account has been created! Welcome to BigLeagues!";
+        return new ResponseEntity<>("succ", HttpStatus.OK);
     }
 
     /* Don't need till roundtrip 2
