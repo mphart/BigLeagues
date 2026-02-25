@@ -35,7 +35,8 @@ public class AccessToken {
     }
   }
 
-  private class MContent {
+  @Getter
+  public class MContent {
     long exp;
     long iat;
     Long sub;
@@ -58,18 +59,16 @@ public class AccessToken {
   private Header hdr;
 
   @Getter
-  private MContent required_content;
+  private MContent requiredContent;
 
   public JSONObject content = new JSONObject();
 
-  // Public constructor for creating NEW tokens
   public AccessToken(Long sub) {
     KeyManager.Key k = KeyManager.getKey("accessToken");
     this.hdr = new Header(k);
-    this.required_content = new MContent(sub, 60 * 15);
+    this.requiredContent = new MContent(sub, 60 * 15);
   }
 
-  // Private constructor for RECONSTRUCTING parsed tokens
   private AccessToken() {
   }
 
@@ -77,7 +76,7 @@ public class AccessToken {
     try {
       String headerB64 = this.hdr.toBase64String();
 
-      this.required_content.inject(content);
+      this.requiredContent.inject(content);
       String payloadB64 = B64_ENC.encodeToString(content.toString().getBytes());
 
       String signingInput = headerB64 + "." + payloadB64;
@@ -134,9 +133,9 @@ public class AccessToken {
     token.hdr = token.new Header(k);
     token.hdr.alg = headerObj.optString("alg", "HS256");
 
-    token.required_content = token.new MContent(payloadObj.getLong("sub"), 0);
-    token.required_content.iat = payloadObj.getLong("iat");
-    token.required_content.exp = exp;
+    token.requiredContent = token.new MContent(payloadObj.getLong("sub"), 0);
+    token.requiredContent.iat = payloadObj.getLong("iat");
+    token.requiredContent.exp = exp;
 
     token.content = payloadObj;
 
