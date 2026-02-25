@@ -77,22 +77,11 @@ public class JsonObjReqActivity extends AppCompatActivity {
         ) {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                // Define headers if needed
+                // Define headers
                 HashMap<String, String> headers = new HashMap<>();
-                // Example headers (uncomment if needed)
                 // headers.put("Authorization", "Bearer YOUR_ACCESS_TOKEN");
-                // headers.put("Content-Type", "application/json");
+//                 headers.put("Content-Type", "application/json");
                 return headers;
-            }
-
-            @Override
-            protected Map<String, String> getParams() {
-                // Define parameters if needed
-                Map<String, String> params = new HashMap<>();
-                // Example parameters (uncomment if needed)
-                // params.put("param1", "value1");
-                // params.put("param2", "value2");
-                return params;
             }
         };
 
