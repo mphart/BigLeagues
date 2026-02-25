@@ -23,11 +23,13 @@ public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     //@Column(name = "id");
-    //also need @OneToOne
-    private int id;
 
-    //Display name for user (username)
-    private String username;
+    private int id;
+    //Pulling username and password credentials
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private UserCredentials credentials;
+    //Holds first and last name
+    private String name;
     /*
      * Email annotation is part of the hibernate validator package that helps with validation of email
      * input. In which case, it currently is matching to the regexp that expresses any characters are allowed followed by an '@' except for '|' and '
@@ -36,11 +38,9 @@ public class User {
     //This is email validation from the Person class that I am using
     @Email(regexp = "^[a-zA-Z0-9_!#$%&'*+/=?`{|}~^.-]+@[a-zA-Z0-9.-]+$",
             flags = Pattern.Flag.CASE_INSENSITIVE)
+    @Column(unique = true, nullable = false)
     private String email;
 
-
-    // The user's password (EVENTUALLY I WANT TO HASH THIS!!)
-    private String password;
     //Holds zipcode
     private int zipcode;
     //Holds users state
@@ -50,10 +50,9 @@ public class User {
 
     //Constructors for creating a user
     //Automatically sets the account to active on creation
-    public User(String username, String email, String password, String state, int zipcode){
-        this.username = username;
+    public User( String name, String email, String state, int zipcode){
+        this.name = name;
         this.email = email;
-        this.password = password;
         this.zipcode = zipcode;
         this.state = state;
         this.ifActive = true;
