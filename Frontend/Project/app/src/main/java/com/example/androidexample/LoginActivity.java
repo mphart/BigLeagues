@@ -3,7 +3,6 @@ package com.example.androidexample;
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Intent;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -23,7 +22,7 @@ import org.json.JSONObject;
 import java.util.HashMap;
 import java.util.Map;
 
-public class LoginPage extends AppCompatActivity {
+public class LoginActivity extends AppCompatActivity {
 
     private static final String AUTH_LOGIN_URL = "http://10.0.2.2:3000/auth/login";
 
@@ -34,7 +33,7 @@ public class LoginPage extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.login_page); // Set the UI layout
+        setContentView(R.layout.activity_login); // Set the UI layout
 
         usernameText = findViewById(R.id.usernameEditText);
         passwordText = findViewById(R.id.passwordEditText);
@@ -75,7 +74,7 @@ public class LoginPage extends AppCompatActivity {
                     @Override
                     public void onResponse(JSONObject response) {
                         Log.d("Volley Response", response.toString());
-                        startActivity(new Intent(LoginPage.this, MainActivity.class));
+                        startActivity(new Intent(LoginActivity.this, MainActivity.class));
                     }
                 },
                 new Response.ErrorListener(){
