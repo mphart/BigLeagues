@@ -62,19 +62,23 @@ public class UserController {
     @Transactional
     @PostMapping(path = "/users")
 
-    public ResponseEntity<String> createUser(@RequestBody RegisterUserRequest req){
+    public ResponseEntity<Map<String, String>> createUser(@RequestBody RegisterUserRequest req){
         if(req == null)
-            return new ResponseEntity<>("Format issues; fill in all fields",HttpStatus.BAD_REQUEST);
+            //Returns JSON objects
+            return ResponseEntity.badRequest().body(Map.of("message", "Format issues; fill in all fields"));
         if(req.getUsername() == null || req.getPassword() == null || req.getEmail() == null)
-            return new ResponseEntity<>("Format issues; fill in all fields",HttpStatus.BAD_REQUEST);
+            //Returns JSON objects
+            return ResponseEntity.badRequest().body(Map.of("message", "Format issues; fill in all fields"));
 
         //Duplicate username checking
         if(userCredentialsRepo.existsByUsername(req.getUsername()))
-            return new ResponseEntity<>("username already in use",HttpStatus.BAD_REQUEST);
+            //Returns JSON objects
+            return ResponseEntity.badRequest().body(Map.of("message", "username already in use"));
 
         //Duplicate email checking. account won't be created
         if(userRepo.existsByEmail(req.getEmail()))
-            return new ResponseEntity<>("Email in use",HttpStatus.BAD_REQUEST);
+            //Returns JSON objects
+            return ResponseEntity.badRequest().body(Map.of("message", "Email in use"));
         //Creates a user in userRepo and saves it
         User user = new User(req.getName(), req.getEmail(), req.getState(), req.getZipcode());
         User savedUser = userRepo.save(user); // Gets the user ID
@@ -86,7 +90,8 @@ public class UserController {
         savedUser.setCredentials(credentials);
 
         userCredentialsRepo.save(credentials);
-        return new ResponseEntity<>("account created successfully", HttpStatus.OK);
+        //Returns JSON objects
+        return ResponseEntity.ok(Map.of("message", "account created successfully"));
     }
 
     /* Don't need till roundtrip 2
@@ -113,12 +118,14 @@ public class UserController {
     //Delete a user using their username
     //Format: DELETE /users/{username}
     @DeleteMapping(path = "/users/{username}")
-    ResponseEntity<String> deleteUser(@PathVariable String username){
+    ResponseEntity<Map<String, String>> deleteUser(@PathVariable String username){
         if(!userCredentialsRepo.existsByUsername(username)) {
-            return new ResponseEntity<>("username doesn't exist", HttpStatus.NOT_FOUND);
+            //Returns a NOT FOUND, meaning username doesn't exist
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "username doesn't exist"));
         }
         userRepo.deleteByuserName(username);
-        return new ResponseEntity<>("Account deleted successfully", HttpStatus.OK);
+        //Returns JSON object
+        return ResponseEntity.ok(Map.of("message", "Account deleted successfully"));
     }
 
 }
