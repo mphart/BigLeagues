@@ -2,74 +2,72 @@ package com.example.androidexample;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
-import android.widget.TextView;
+import android.widget.EditText;
+import android.widget.Toast;
 
+import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
 import com.android.volley.Response;
 import com.android.volley.VolleyError;
+import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.StringRequest;
+
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.util.HashMap;
 import java.util.Map;
 
 public class LoginActivity extends AppCompatActivity {
 
+    private static final String AUTH_TOKEN_URL = "http://10.0.2.2:3000/auth/tok";
+    private static final String AUTH_USER_URL = "http://10.0.2.2:3000/user";
 
-
-
-    /*
-    This is all the code from the activity I am leaving it just for reference.
-    When Implementing this make sure to update this and it's layout xml.
-     */
-
-    // UI components
-    private Button btnStringReq;
-    private TextView msgResponse;
-
-    // API URL for fetching string response
-    private static final String URL_STRING_REQ = "https://jsonplaceholder.typicode.com/users/1";
-    // Alternative URLs for testing purposes
-//     public static final String URL_STRING_REQ = "https://2aa87adf-ff7c-45c8-89bc-f3fbfaa16d15.mock.pstmn.io/users/1";
-    // public static final String URL_STRING_REQ = "http://10.0.2.2:8080/users/1";
+    private Button submitBtn, forgotPassword;
+    private EditText usernameText, passwordText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_login);
+        setContentView(R.layout.activity_login); // Set the UI layout
 
-        // Initializing UI components
-        btnStringReq = findViewById(R.id.btnStringReq);
-        msgResponse = findViewById(R.id.msgResponse);
+        usernameText = findViewById(R.id.usernameEditText);
+        passwordText = findViewById(R.id.passwordEditText);
+        submitBtn = findViewById(R.id.submitButton);
 
-        // Setting click listener on the button to trigger the string request
-        btnStringReq.setOnClickListener(new View.OnClickListener() {
+        submitBtn.setOnClickListener(new View.OnClickListener(){
             @Override
-            public void onClick(View v) {
-                makeStringReq();
+            public void onClick(View view) {
+                submitForm(
+                        usernameText.getText().toString(),
+                        passwordText.getText().toString()
+                );
             }
         });
+
     }
 
-    /**
-     * Makes a string request using Volley library
-     **/
-    private void makeStringReq() {
+    protected void submitForm(String usr, String pswd){
+        if(!validateFields(usr, pswd)){
+            return;
+        }
+
         // Creating a new String request
         StringRequest stringRequest = new StringRequest(
-                Request.Method.GET, // HTTP method (GET request)
-                URL_STRING_REQ, // API URL
+                Request.Method.GET,
+                AUTH_TOKEN_URL,
                 new Response.Listener<String>() {
                     @Override
                     public void onResponse(String response) {
                         // Log the response for debugging purposes
                         Log.d("Volley Response", response);
+                        getUserFromToken(response);
 
-                        // Display response in the TextView
-                        msgResponse.setText(response);
                     }
                 },
                 new Response.ErrorListener() {
@@ -78,8 +76,6 @@ public class LoginActivity extends AppCompatActivity {
                         // Log the error details
                         Log.e("Volley Error", error.toString());
 
-                        // Show an error message in the UI
-                        msgResponse.setText("Failed to load data. Please try again.");
                     }
                 }
         ) {
@@ -89,22 +85,68 @@ public class LoginActivity extends AppCompatActivity {
                 Map<String, String> headers = new HashMap<>();
                 // Example headers (uncomment if needed)
                 // headers.put("Authorization", "Bearer YOUR_ACCESS_TOKEN");
-                // headers.put("Content-Type", "application/json");
+//                 headers.put("Content-Type", "application/json");
                 return headers;
             }
-
             @Override
             protected Map<String, String> getParams() {
                 // Parameters for the request (if needed)
                 Map<String, String> params = new HashMap<>();
                 // Example parameters (uncomment if needed)
-                // params.put("param1", "value1");
-                // params.put("param2", "value2");
+                 params.put("username", usr);
+                 params.put("password", pswd);
                 return params;
             }
         };
 
         // Adding request to the Volley request queue
         VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(stringRequest);
+    }
+
+    protected void getUserFromToken(String token){
+        // send request
+        JsonObjectRequest req = new JsonObjectRequest(
+                Request.Method.GET,
+                AUTH_USER_URL,
+                null,
+                new Response.Listener<JSONObject>(){
+                    @Override
+                    public void onResponse(JSONObject response) {
+                        Log.d("Volley Response", response.toString());
+                        startActivity(new Intent(LoginActivity.this, MainActivity.class));
+                    }
+                },
+                new Response.ErrorListener(){
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+                        Log.e("Volley Error", error.toString());
+                    }
+                }
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                // Define headers
+                HashMap<String, String> headers = new HashMap<>();
+                headers.put("Authorization", "Bearer ".concat(token));
+                headers.put("Content-Type", "application/json");
+                return headers;
+            }
+        };
+
+        // Adding request to the Volley request queue
+        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(req);
+    }
+
+    private boolean validateFields(String identity, String password){
+        boolean emptyField = false;
+        if(identity.isEmpty()){
+            emptyField = true;
+        }
+        if(password.isEmpty()){
+            emptyField = true;
+        }
+
+        if(emptyField) Toast.makeText(getApplicationContext(), "Please fill all fields", Toast.LENGTH_LONG).show();
+        return !emptyField;
     }
 }

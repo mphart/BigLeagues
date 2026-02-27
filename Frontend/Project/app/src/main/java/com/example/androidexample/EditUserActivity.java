@@ -13,7 +13,7 @@ import com.android.volley.toolbox.StringRequest;
 
 public class EditUserActivity  extends AppCompatActivity {
     private Button deleteAcBtn;
-    private static final String URL_DEL = "http://10.0.2.2:8080/users";
+    private static final String URL_DEL = "http://coms-3090-020.class.las.iastate.edu:8080/users";
 
     @Override
     protected void onCreate(Bundle savedInstanceState){
