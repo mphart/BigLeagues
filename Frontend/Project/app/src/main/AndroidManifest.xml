@@ -21,6 +21,9 @@
             android:name=".SignupActivity"
             android:exported="false" />
         <activity
+            android:name=".EditUserActivity"
+            android:exported="false"/>
+        <activity
             android:name=".GamesActivity"
             android:exported="false" />
         <activity

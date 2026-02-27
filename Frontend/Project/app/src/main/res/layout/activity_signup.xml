@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.appcompat.widget.LinearLayoutCompat
-    xmlns:tools="http://schemas.android.com/tools"
+<androidx.appcompat.widget.LinearLayoutCompat xmlns:tools="http://schemas.android.com/tools"
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     tools:context=".MainActivity"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -14,24 +14,236 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
         android:textSize="30sp"
-        android:text="Signup"
+        android:text="Create an Account"
         android:textStyle="bold"
         android:gravity="center" />  <!-- Center text inside TextView -->
 
-    <TextView
-        android:id="@+id/msgResponse"
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="25dp"
-        android:text=""
-        android:textSize="16sp"
-        android:gravity="center" />  <!-- Center response text -->
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginBottom="30dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Username: "
+                    android:textSize="20dp"
+                    android:textColor="#000000">
+                </TextView>
+
+                <EditText
+                    android:id="@+id/signup_username_edt"
+                    android:layout_width="wrap_content"
+                    android:layout_height="50dp"
+                    android:hint="Enter Username">
+                </EditText>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginBottom="30dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Email: "
+                    android:textSize="20dp"
+                    android:textColor="#000000">
+                </TextView>
+
+                <EditText
+                    android:id="@+id/signup_email_edt"
+                    android:layout_width="wrap_content"
+                    android:layout_height="50dp"
+                    android:hint="Enter Email">
+                </EditText>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginBottom="30dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="First Name: "
+                    android:textSize="20dp"
+                    android:textColor="#000000">
+                </TextView>
+
+                <EditText
+                    android:id="@+id/signup_fname_edt"
+                    android:layout_width="wrap_content"
+                    android:layout_height="50dp"
+                    android:hint="Enter First Name">
+                </EditText>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginBottom="30dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Last Name: "
+                    android:textSize="20dp"
+                    android:textColor="#000000">
+                </TextView>
+
+                <EditText
+                    android:id="@+id/signup_lname_edt"
+                    android:layout_width="wrap_content"
+                    android:layout_height="50dp"
+                    android:hint="Enter Last Name">
+                </EditText>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginBottom="30dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Zipcode: "
+                    android:textSize="20dp"
+                    android:textColor="#000000">
+                </TextView>
+
+                <EditText
+                    android:id="@+id/signup_zipcode_edt"
+                    android:layout_width="wrap_content"
+                    android:layout_height="50dp"
+                    android:inputType="number"
+                    android:maxLength="5"
+                    android:hint="Enter Zipcode">
+                </EditText>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:orientation="horizontal"
+                android:layout_marginBottom="30dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="State: "
+                    android:textSize="20dp"
+                    android:textColor="#000000">
+                </TextView>
+
+                <Spinner
+                    android:id="@+id/signup_state_drop"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:backgroundTint="@color/cardview_dark_background">
+                </Spinner>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Password: "
+                    android:textSize="20dp"
+                    android:textColor="#000000">
+                </TextView>
+
+                <EditText
+                    android:id="@+id/signup_password_edt"
+                    android:layout_width="wrap_content"
+                    android:inputType="textPassword"
+                    android:layout_height="50dp"
+                    android:hint="Enter Password">
+                </EditText>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginBottom="60dp"
+                android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="70sp"
+                android:text="Confirm\nPassword: "
+                android:textSize="20dp"
+                android:textColor="#000000">
+            </TextView>
+
+            <EditText
+                android:id="@+id/signup_confirm_edt"
+                android:layout_width="wrap_content"
+                android:inputType="textPassword"
+                android:layout_height="70dp"
+                android:hint="Repeat Password">
+            </EditText>
+
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/signup_create_btn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="SIGNUP" />
+
+        </LinearLayout>
+
+    </ScrollView>
 
     <Button
-        android:id="@+id/btnJsonObj"
-        android:layout_width="match_parent"
+        android:id="@+id/signup_login_btn"
+        android:layout_width="250dp"
         android:layout_height="wrap_content"
+        android:layout_gravity="center"
         android:layout_marginTop="10dp"
-        android:text="JSON Object Request" />
+        android:text="I already have an account" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>
