@@ -15,18 +15,20 @@
         android:theme="@style/Theme.AndroidExample"
         tools:targetApi="31">
         <activity
-            android:name=".JsonArrReqActivity"
+            android:name=".LeaguesActivity"
             android:exported="false" />
         <activity
-            android:name=".JsonObjReqActivity"
+            android:name=".SignupActivity"
             android:exported="false" />
         <activity
-            android:name=".ImageReqActivity"
+            android:name=".EditUserActivity"
+            android:exported="false"/>
+        <activity
+            android:name=".GamesActivity"
             android:exported="false" />
         <activity
-            android:name=".StringReqActivity"
+            android:name=".LoginActivity"
             android:exported="false" />
-        <activity android:name=".LoginActivity" />
         <activity
             android:name=".MainActivity"
             android:exported="true">

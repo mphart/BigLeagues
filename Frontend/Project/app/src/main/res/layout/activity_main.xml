@@ -13,37 +13,24 @@
         android:layout_marginTop="100dp"
         android:layout_gravity="center"
         android:textSize="30sp"
-        android:text="Volley Examples">
+        android:text="Home Page">
     </TextView>
 
-    <Button android:id="@+id/btnStringRequest"
+    <Button android:id="@+id/btnLogin"
         android:layout_width="200dp"
         android:layout_height="80dp"
         android:layout_marginTop="100dp"
         android:layout_marginBottom="20dp"
         android:layout_gravity="center"
-        android:text="String Request" />
+        android:text="Possible Login Button" />
 
-    <Button android:id="@+id/btnJsonObjRequest"
+    <Button android:id="@+id/btnSignup"
         android:layout_width="200dp"
         android:layout_height="80dp"
         android:layout_marginBottom="20dp"
         android:layout_gravity="center"
-        android:text="JSON Object Request" />
+        android:text="Possible Signup Button" />
 
-    <Button android:id="@+id/btnJsonArrRequest"
-        android:layout_width="200dp"
-        android:layout_height="80dp"
-        android:layout_marginBottom="20dp"
-        android:layout_gravity="center"
-        android:text="JSON Array Request" />
-
-    <Button android:id="@+id/btnImageRequest"
-        android:layout_width="200dp"
-        android:layout_height="80dp"
-        android:layout_marginBottom="20dp"
-        android:layout_gravity="center"
-        android:text="Image Request" />
 
     <Button android:id="@+id/btnLogin"
         android:layout_width="200dp"

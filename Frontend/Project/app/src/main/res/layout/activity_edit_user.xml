@@ -7,31 +7,23 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:gravity="center_horizontal"
-    android:padding="20dp">  <!-- Add padding for better spacing -->
+    android:padding="20dp">  <!-- Adds padding for better spacing -->
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
         android:textSize="30sp"
-        android:text="Response: "
+        android:text="Edit Account"
         android:textStyle="bold"
-        android:gravity="center" />  <!-- Center text inside TextView -->
+        android:gravity="center" />  <!-- Centers text inside TextView -->
 
-    <TextView
-        android:id="@+id/msgResponse"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="25dp"
-        android:text=""
-        android:textSize="16sp"
-        android:gravity="center" />  <!-- Center response text -->
 
     <Button
-        android:id="@+id/btnJsonObj"
+        android:id="@+id/edituser_delete_btn"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:text="JSON Object Request" />
+        android:text="Delete Account" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

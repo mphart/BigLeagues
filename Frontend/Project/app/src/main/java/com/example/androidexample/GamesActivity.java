@@ -14,7 +14,13 @@ import com.android.volley.Response;
 import com.android.volley.VolleyError;
 import com.android.volley.toolbox.ImageRequest;
 
-public class ImageReqActivity extends AppCompatActivity {
+public class GamesActivity extends AppCompatActivity {
+
+    /*
+    This is all the code from the activity I am leaving it just for reference.
+    When Implementing this make sure to update this and it's layout xml.
+    Feel free to add additional activities at any point this is just a start.
+     */
 
     // Declare the Button and ImageView variables
     private Button btnImageReq;
@@ -27,7 +33,7 @@ public class ImageReqActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         // Set the layout for this activity
-        setContentView(R.layout.activity_image_req);
+        setContentView(R.layout.activity_games);
 
         // Initialize the button and image view using findViewById
         btnImageReq = findViewById(R.id.btnImageReq);
@@ -71,7 +77,7 @@ public class ImageReqActivity extends AppCompatActivity {
                         // Log the error for debugging purposes
                         Log.e("Volley Error", error.toString());
                         // Display a Toast message to the user about the error
-                        Toast.makeText(ImageReqActivity.this, "Failed to load image", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(GamesActivity.this, "Failed to load image", Toast.LENGTH_SHORT).show();
                     }
                 }
         );
