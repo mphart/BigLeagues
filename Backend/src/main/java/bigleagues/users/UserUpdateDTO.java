@@ -11,5 +11,9 @@ public record UserUpdateDTO(
 
     String currentPassword,
 
-    @Size(min = 8, message = "Password must be at least 8 characters") String newPassword) {
+    String name,
+    int zipcode,
+    String state,
+
+    @Size(min = 8, message = "Password must be at least 8 characters") String password) {
 }

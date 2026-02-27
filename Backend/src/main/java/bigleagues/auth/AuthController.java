@@ -1,9 +1,7 @@
 package bigleagues.auth;
 
-import java.net.http.HttpHeaders;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -11,8 +9,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.fasterxml.jackson.annotation.JsonProperty.Access;
 
 import bigleagues.users.User;
 import bigleagues.users.UserRepository;
@@ -44,10 +40,10 @@ public class AuthController {
       String username = values[0];
       String password = values[1];
 
-      Optional<User> user = ur.findByUsername(username);
+      User user = ur.findByUsername(username);
 
-      if (user.isPresent() && user.get().getPassword().getPassword().equals(password)) {
-        return ResponseEntity.ok(new AccessToken(user.get().getId()).toBase64String());
+      if (user != null && user.getPassword().getPassword().equals(password)) {
+        return ResponseEntity.ok(new AccessToken(user.getId()).toBase64String());
       } else {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Failed to decode Basic Auth header");
       }

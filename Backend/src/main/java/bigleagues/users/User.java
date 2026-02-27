@@ -9,6 +9,7 @@ import lombok.*;
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
 public class User {
 
   @Id
@@ -26,4 +27,17 @@ public class User {
   @Email(regexp = "^[a-zA-Z0-9_!#$%&'*+/=?`{|}~^.-]+@[a-zA-Z0-9.-]+$", flags = Pattern.Flag.CASE_INSENSITIVE)
   @Column(unique = true, nullable = false)
   private String email;
+
+  private String name;
+  private int zipcode;
+  private String state;
+  private boolean ifActive = true;
+
+  public User(String name, String email, String state, int zipcode) {
+    this.name = name;
+    this.email = email;
+    this.zipcode = zipcode;
+    this.state = state;
+    this.ifActive = true;
+  }
 }
