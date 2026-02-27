@@ -50,7 +50,7 @@
                     android:id="@+id/signup_username_edt"
                     android:layout_width="wrap_content"
                     android:layout_height="50dp"
-                    android:hint="Enter Username Here">
+                    android:hint="Enter Username">
                 </EditText>
 
             </LinearLayout>
@@ -74,7 +74,7 @@
                     android:id="@+id/signup_email_edt"
                     android:layout_width="wrap_content"
                     android:layout_height="50dp"
-                    android:hint="Enter Username Here">
+                    android:hint="Enter Email">
                 </EditText>
 
             </LinearLayout>
@@ -98,7 +98,7 @@
                     android:id="@+id/signup_fname_edt"
                     android:layout_width="wrap_content"
                     android:layout_height="50dp"
-                    android:hint="Enter Username Here">
+                    android:hint="Enter First Name">
                 </EditText>
 
             </LinearLayout>
@@ -122,7 +122,33 @@
                     android:id="@+id/signup_lname_edt"
                     android:layout_width="wrap_content"
                     android:layout_height="50dp"
-                    android:hint="Enter Username Here">
+                    android:hint="Enter Last Name">
+                </EditText>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginBottom="30dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Zipcode: "
+                    android:textSize="20dp"
+                    android:textColor="#000000">
+                </TextView>
+
+                <EditText
+                    android:id="@+id/signup_zipcode_edt"
+                    android:layout_width="wrap_content"
+                    android:layout_height="50dp"
+                    android:inputType="number"
+                    android:maxLength="5"
+                    android:hint="Enter Zipcode">
                 </EditText>
 
             </LinearLayout>
@@ -171,7 +197,7 @@
                     android:layout_width="wrap_content"
                     android:inputType="textPassword"
                     android:layout_height="50dp"
-                    android:hint="Enter Password Here">
+                    android:hint="Enter Password">
                 </EditText>
 
             </LinearLayout>
@@ -196,7 +222,7 @@
                 android:layout_width="wrap_content"
                 android:inputType="textPassword"
                 android:layout_height="70dp"
-                android:hint="Enter Password Here">
+                android:hint="Repeat Password">
             </EditText>
 
             </LinearLayout>
