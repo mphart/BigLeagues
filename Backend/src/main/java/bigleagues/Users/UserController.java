@@ -65,20 +65,19 @@ public class UserController {
     public ResponseEntity<Map<String, String>> createUser(@RequestBody RegisterUserRequest req){
         if(req == null)
             //Returns JSON objects
-            return ResponseEntity.badRequest().body(Map.of("message", "Format issues; fill in all fields"));
+            return ResponseEntity.badRequest().body(Map.of("error", "Bad request", "message", "Format issues; fill in all fieldsß."));
         if(req.getUsername() == null || req.getPassword() == null || req.getEmail() == null)
             //Returns JSON objects
-            return ResponseEntity.badRequest().body(Map.of("message", "Format issues; fill in all fields"));
-
+            return ResponseEntity.badRequest().body(Map.of("error", "Bad request", "message", "Format issues; fill in all fields."));
         //Duplicate username checking
         if(userCredentialsRepo.existsByUsername(req.getUsername()))
             //Returns JSON objects
-            return ResponseEntity.badRequest().body(Map.of("message", "username already in use"));
+            return ResponseEntity.badRequest().body(Map.of("error", "Bad request", "message", "Username already exists."));
 
         //Duplicate email checking. account won't be created
         if(userRepo.existsByEmail(req.getEmail()))
             //Returns JSON objects
-            return ResponseEntity.badRequest().body(Map.of("message", "Email in use"));
+            return ResponseEntity.badRequest().body(Map.of("error", "Bad request", "message", "Email already in use."));
         //Creates a user in userRepo and saves it
         User user = new User(req.getName(), req.getEmail(), req.getState(), req.getZipcode());
         User savedUser = userRepo.save(user); // Gets the user ID
