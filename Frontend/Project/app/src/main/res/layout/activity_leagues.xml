@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:textSize="30sp"
-            android:text="Response: "
+            android:text="Possible starting activity for leagues"
             android:textStyle="bold"
             android:gravity="center" />  <!-- Centers text inside TextView -->
 

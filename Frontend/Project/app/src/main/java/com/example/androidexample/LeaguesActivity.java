@@ -11,7 +11,6 @@ import android.widget.TextView;
 import com.android.volley.Request;
 import com.android.volley.Response;
 import com.android.volley.VolleyError;
-import com.android.volley.VolleyLog;
 import com.android.volley.toolbox.JsonArrayRequest;
 
 import org.json.JSONArray;
@@ -19,7 +18,13 @@ import org.json.JSONArray;
 import java.util.HashMap;
 import java.util.Map;
 
-public class JsonArrReqActivity extends AppCompatActivity {
+public class LeaguesActivity extends AppCompatActivity {
+
+    /*
+    This is all the code from the activity I am leaving it just for reference.
+    When Implementing this make sure to update this and it's layout xml.
+    Feel free to add additional activities at any point this is just a start.
+     */
 
     // UI components
     private Button btnJsonArrReq;
@@ -31,7 +36,7 @@ public class JsonArrReqActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_json_arr_req);
+        setContentView(R.layout.activity_leagues);
 
         // Initializing UI components
         btnJsonArrReq = findViewById(R.id.btnJsonArr);
