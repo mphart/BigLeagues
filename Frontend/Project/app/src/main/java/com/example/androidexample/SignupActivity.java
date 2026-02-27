@@ -111,6 +111,7 @@ public class SignupActivity extends AppCompatActivity {
                 }
 
                 sendSignup();
+                startActivity(new Intent(SignupActivity.this, EditUserActivity.class));
             }
         });
 
