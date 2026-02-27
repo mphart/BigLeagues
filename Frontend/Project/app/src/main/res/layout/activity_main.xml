@@ -22,21 +22,14 @@
         android:layout_marginTop="100dp"
         android:layout_marginBottom="20dp"
         android:layout_gravity="center"
-        android:text="Possible Login Button" />
+        android:text="Login Button" />
 
     <Button android:id="@+id/btnSignup"
         android:layout_width="200dp"
         android:layout_height="80dp"
         android:layout_marginBottom="20dp"
         android:layout_gravity="center"
-        android:text="Possible Signup Button" />
+        android:text="Signup Button" />
 
-
-    <Button android:id="@+id/btnLogin"
-        android:layout_width="200dp"
-        android:layout_height="80dp"
-        android:layout_marginBottom="20dp"
-        android:layout_gravity="center"
-        android:text="Login" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

@@ -3,6 +3,7 @@ package com.example.androidexample;
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -20,13 +21,15 @@ import com.android.volley.toolbox.StringRequest;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 
 public class LoginActivity extends AppCompatActivity {
 
-    private static final String AUTH_TOKEN_URL = "http://10.0.2.2:3000/auth/tok";
-    private static final String AUTH_USER_URL = "http://10.0.2.2:3000/user";
+    private static final String AUTH_TOKEN_URL = "http://coms-3090-020.class.las.iastate.edu:8080/auth/tok";
+    private static final String AUTH_USER_URL = "http://coms-3090-020.class.las.iastate.edu:8080/user";
 
     private Button submitBtn, forgotPassword;
     private EditText usernameText, passwordText;
@@ -83,19 +86,14 @@ public class LoginActivity extends AppCompatActivity {
             public Map<String, String> getHeaders() {
                 // Headers for the request (if needed)
                 Map<String, String> headers = new HashMap<>();
-                // Example headers (uncomment if needed)
-                // headers.put("Authorization", "Bearer YOUR_ACCESS_TOKEN");
+                String cred = usr+":"+pswd;
+                String basicAuth = "";
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    basicAuth = "Basic " + Base64.getEncoder().encodeToString(cred.getBytes(StandardCharsets.UTF_8));
+                }
+                 headers.put("Authorization", basicAuth);
 //                 headers.put("Content-Type", "application/json");
                 return headers;
-            }
-            @Override
-            protected Map<String, String> getParams() {
-                // Parameters for the request (if needed)
-                Map<String, String> params = new HashMap<>();
-                // Example parameters (uncomment if needed)
-                 params.put("username", usr);
-                 params.put("password", pswd);
-                return params;
             }
         };
 
