@@ -32,10 +32,6 @@ public class UserController {
     private BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
 
-    //Success/failure messages (took from Person controller)
-    private String success = "{\"message\":\"success\"}";
-    private String failure = "{\"message\":\"failure\"}";
-
     /* Dont need till roundtrip 2
     //GET all usernames
     //Format: GET /users
@@ -114,12 +110,15 @@ public class UserController {
     }
      */
 
-    //Delete a user using their ID
-    //Format: DELETE /users/{ID}
+    //Delete a user using their username
+    //Format: DELETE /users/{username}
     @DeleteMapping(path = "/users/{username}")
-    String deleteUser(@PathVariable String username){
+    ResponseEntity<String> deleteUser(@PathVariable String username){
+        if(!userCredentialsRepo.existsByUsername(username)) {
+            return new ResponseEntity<>("username doesn't exist", HttpStatus.NOT_FOUND);
+        }
         userRepo.deleteByuserName(username);
-        return success;
+        return new ResponseEntity<>("Account deleted successfully", HttpStatus.OK);
     }
 
 }
