@@ -68,17 +68,17 @@ public class UserController {
 
     public ResponseEntity<String> createUser(@RequestBody RegisterUserRequest req){
         if(req == null)
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+            return new ResponseEntity<>("Format issues; fill in all fields",HttpStatus.BAD_REQUEST);
         if(req.getUsername() == null || req.getPassword() == null || req.getEmail() == null)
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+            return new ResponseEntity<>("Format issues; fill in all fields",HttpStatus.BAD_REQUEST);
 
         //Duplicate username checking
         if(userCredentialsRepo.existsByUsername(req.getUsername()))
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+            return new ResponseEntity<>("username already in use",HttpStatus.BAD_REQUEST);
 
         //Duplicate email checking. account won't be created
         if(userRepo.existsByEmail(req.getEmail()))
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+            return new ResponseEntity<>("Email in use",HttpStatus.BAD_REQUEST);
         //Creates a user in userRepo and saves it
         User user = new User(req.getName(), req.getEmail(), req.getState(), req.getZipcode());
         User savedUser = userRepo.save(user); // Gets the user ID
@@ -90,7 +90,7 @@ public class UserController {
         savedUser.setCredentials(credentials);
 
         userCredentialsRepo.save(credentials);
-        return new ResponseEntity<>("succ", HttpStatus.OK);
+        return new ResponseEntity<>("account created successfully", HttpStatus.OK);
     }
 
     /* Don't need till roundtrip 2
@@ -116,9 +116,9 @@ public class UserController {
 
     //Delete a user using their ID
     //Format: DELETE /users/{ID}
-    @DeleteMapping(path = "/users/{id}")
-    String deleteUser(@PathVariable int id){
-        userRepo.deleteById(id);
+    @DeleteMapping(path = "/users/{username}")
+    String deleteUser(@PathVariable String username){
+        userRepo.deleteByuserName(username);
         return success;
     }
 

@@ -23,4 +23,6 @@ public interface UserRepo extends JpaRepository<User, Integer> {
     //Delete a user by their ID.
     void deleteById(int id);
 
+    void deleteByuserName(String username);
+
 }
