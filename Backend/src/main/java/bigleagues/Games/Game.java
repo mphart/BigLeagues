@@ -9,7 +9,6 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
 @Entity
 @Table(name = "games")
 @Getter
@@ -18,7 +17,7 @@ import lombok.Setter;
 public class Game {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Long gameID;
 
     //Foreign key - WILL be @ManyToOne relation when Leagues are created
     @Column(nullable = true)
@@ -36,10 +35,21 @@ public class Game {
     @Column(nullable = true)
     private String status; //Scheduled? In-progress? Complete?
 
-    //Storing time as plain-text: "March 15th, 6:00 PM"
+
+    //Send as military time and date "March 15th, 15:00"
     @Column(nullable = true)
     private String time;
-
+    //EX: "State Gym, Iowa State University"
     @Column(nullable = true)
     private String location;
+
+
+    public Game(Long leagueID, Long team1ID, Long team2ID, String time, String location) {
+        this.leagueID = leagueID;
+        this.team1ID = team1ID;
+        this.team2ID = team2ID;
+        this.status = "Scheduled";
+        this.time = time;
+        this.location = location;
+    }
 }
