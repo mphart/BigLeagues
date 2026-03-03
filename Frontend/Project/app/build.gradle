@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.example.androidexample'
+    namespace 'com.bigleagues'
     compileSdk 33
 
     defaultConfig {
-        applicationId "com.example.androidexample"
+        applicationId "com.bigleagues"
         minSdk 24
         targetSdk 33
         versionCode 1

@@ -1,73 +1,104 @@
-package com.example.androidexample;
+package com.bigleagues.game;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.util.Log;
-import android.view.View;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.android.volley.Request;
 import com.android.volley.Response;
 import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonArrayRequest;
+import com.bigleagues.R;
+import com.bigleagues.VolleySingleton;
 
 import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public class LeaguesActivity extends AppCompatActivity {
+public class GamesActivity extends AppCompatActivity {
 
     /*
-    This is all the code from the activity I am leaving it just for reference.
-    When Implementing this make sure to update this and it's layout xml.
-    Feel free to add additional activities at any point this is just a start.
+    This activity lists all the games in the selected league
      */
 
     // UI components
     private Button btnJsonArrReq;
-    private TextView msgResponse;
+    private LinearLayout gameListLayout;
+    private TextView gameListHeader;
 
     // API URL for fetching JSON data
-    private static final String URL_JSON_ARRAY = "https://jsonplaceholder.typicode.com/users";
+//    private static final String GET_GAMES_ARRAY = "http://coms-3090-020.class.las.iastate.edu:8080/games";
+    private static final String GET_GAMES_ARRAY = "http://10.0.2.2:3000/games";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_leagues);
+        setContentView(R.layout.activity_games);
 
         // Initializing UI components
-        btnJsonArrReq = findViewById(R.id.btnJsonArr);
-        msgResponse = findViewById(R.id.msgResponse);
+        btnJsonArrReq = findViewById(R.id.btnArrayReq);
+        gameListLayout = findViewById(R.id.game_list);
+        gameListHeader = findViewById(R.id.game_list_header);
+
+        getListOfGames();
 
         // Setting click listener on the button to make JSON array request
-        btnJsonArrReq.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                makeJsonArrayReq();
-            }
-        });
+//        btnJsonArrReq.setOnClickListener(new View.OnClickListener() {
+//            @Override
+//            public void onClick(View v) {
+//                getListOfGames();
+//            }
+//        });
     }
 
     /**
      * Makes a JSON array request using Volley library
      */
-    private void makeJsonArrayReq() {
+    private void getListOfGames() {
+        Context context = this;
         // Creating a new JSON array request
         JsonArrayRequest jsonArrReq = new JsonArrayRequest(
                 Request.Method.GET, // HTTP method (GET request)
-                URL_JSON_ARRAY, // API URL
+                GET_GAMES_ARRAY, // API URL
                 null, // Request body (null for GET request)
                 new Response.Listener<JSONArray>() {
                     @Override
                     public void onResponse(JSONArray response) {
                         // Log the response for debugging purposes
                         Log.d("Volley Response", response.toString());
+                        gameListHeader.setText("Showing "+response.length()+" games");
+                        if(response.length() <= 0){
+                            TextView newTV = new TextView(context);
+                            newTV.setText("No games found :(");
+                            gameListLayout.addView(newTV);
+                        } else {
+                            for(int i = 0; i < response.length(); i++){
+                                TextView newTV = new TextView(context);
 
-                        // Display response in the TextView
-                        msgResponse.setText(response.toString());
+                                JSONObject json;
+                                try {
+                                    json = response.getJSONObject(i);
+                                } catch (JSONException e) {
+                                    throw new RuntimeException(e);
+                                }
+
+                                try {
+                                    newTV.setText(Long.toString(json.getLong("gameID")));
+                                } catch (JSONException e) {
+                                    throw new RuntimeException(e);
+                                }
+
+                                gameListLayout.addView(newTV);
+                            }
+                        }
                     }
                 },
                 new Response.ErrorListener() {
@@ -75,9 +106,6 @@ public class LeaguesActivity extends AppCompatActivity {
                     public void onErrorResponse(VolleyError error) {
                         // Log the error details
                         Log.e("Volley Error", error.toString());
-
-                        // Show an error message in the UI
-                        msgResponse.setText("Failed to load data. Please try again.");
                     }
                 }) {
             @Override
