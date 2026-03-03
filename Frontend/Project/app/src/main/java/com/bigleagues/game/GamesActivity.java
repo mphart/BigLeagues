@@ -3,9 +3,10 @@ package com.bigleagues.game;
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
-import android.view.ViewGroup;
+import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -31,7 +32,7 @@ public class GamesActivity extends AppCompatActivity {
      */
 
     // UI components
-    private Button btnJsonArrReq;
+    private Button btnCreateGame;
     private LinearLayout gameListLayout;
     private TextView gameListHeader;
 
@@ -45,9 +46,16 @@ public class GamesActivity extends AppCompatActivity {
         setContentView(R.layout.activity_games);
 
         // Initializing UI components
-        btnJsonArrReq = findViewById(R.id.btnArrayReq);
+        btnCreateGame = findViewById(R.id.btnCreateGame);
         gameListLayout = findViewById(R.id.game_list);
         gameListHeader = findViewById(R.id.game_list_header);
+
+        btnCreateGame.setOnClickListener(new View.OnClickListener(){
+            @Override
+            public void onClick(View view) {
+                startActivity(new Intent(GamesActivity.this, CreateGameActivity.class));
+            }
+        });
 
         getListOfGames();
     }
@@ -67,6 +75,14 @@ public class GamesActivity extends AppCompatActivity {
             params.setMargins(80,10,80,10);
             params.weight = 1f;
             matchLayout.setLayoutParams(params);
+
+            seeMoreButton.setText("See More");
+            seeMoreButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    startActivity(new Intent(GamesActivity.this, GameInfoActivity.class));
+                }
+            });
 
             JSONObject json;
             try {

@@ -16,7 +16,14 @@
         android:textSize="30sp"
         android:text="Possible starting activity for games"
         android:textStyle="bold"
-        android:gravity="center" />  <!-- Centers text inside TextView -->
+        android:gravity="center" />
+
+    <Button
+        android:id="@+id/btnCreateGame"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="Create Game" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -29,12 +36,6 @@
             android:orientation="vertical" />
     </ScrollView>
 
-    <Button
-        android:id="@+id/btnArrayReq"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="Array Request" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>
 
