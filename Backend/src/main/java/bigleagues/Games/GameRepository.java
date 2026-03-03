@@ -7,7 +7,7 @@ import java.util.List;
 
 @Repository
 public interface GameRepository extends JpaRepository<Game, Long> {
-    Game findByLeagueID(Long leagueID);
+    List<Game> findAllByLeagueID(Long leagueID);
 
     Game findByStatus(String status);
 }

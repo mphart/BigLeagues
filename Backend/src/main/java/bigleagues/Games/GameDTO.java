@@ -11,5 +11,5 @@ package bigleagues.Games;
  * @param location
  */
 
-public record GameDTO(Long id, Long leagueID, long team1ID, long team2ID, String status, String time, String location) {
+public record GameDTO(Long id, Long leagueID, Long team1ID, Long team2ID, String status, String time, String location) {
 }
