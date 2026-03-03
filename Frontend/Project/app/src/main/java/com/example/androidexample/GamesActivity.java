@@ -2,87 +2,129 @@ package com.example.androidexample;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import android.graphics.Bitmap;
+import android.content.Context;
 import android.os.Bundle;
 import android.util.Log;
-import android.view.View;
 import android.widget.Button;
-import android.widget.ImageView;
-import android.widget.Toast;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
+import com.android.volley.Request;
 import com.android.volley.Response;
 import com.android.volley.VolleyError;
-import com.android.volley.toolbox.ImageRequest;
+import com.android.volley.toolbox.JsonArrayRequest;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.HashMap;
+import java.util.Map;
 
 public class GamesActivity extends AppCompatActivity {
 
     /*
-    This is all the code from the activity I am leaving it just for reference.
-    When Implementing this make sure to update this and it's layout xml.
-    Feel free to add additional activities at any point this is just a start.
+    This activity lists all the games in the selected league
      */
 
-    // Declare the Button and ImageView variables
-    private Button btnImageReq;
-    private ImageView imageView;
+    // UI components
+    private Button btnJsonArrReq;
+    private LinearLayout gameListLayout;
 
-    // Define the URL of the image to be requested
-    public static final String URL_IMAGE = "http://sharding.org/outgoing/temp/testimg3.jpg";
+    // API URL for fetching JSON data
+//    private static final String GET_GAMES_ARRAY = "http://coms-3090-020.class.las.iastate.edu:8080/games";
+    private static final String GET_GAMES_ARRAY = "http://10.0.2.2:8080/games";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // Set the layout for this activity
         setContentView(R.layout.activity_games);
 
-        // Initialize the button and image view using findViewById
-        btnImageReq = findViewById(R.id.btnImageReq);
-        imageView = findViewById(R.id.imgView);
+        // Initializing UI components
+        btnJsonArrReq = findViewById(R.id.btnArrayReq);
+        gameListLayout = findViewById(R.id.game_list);
 
-        // Set an OnClickListener for the button to trigger the image request when clicked
-        btnImageReq.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                // Call method to make image request when the button is clicked
-                makeImageRequest();
-            }
-        });
+
+        getListOfGames();
+        // Setting click listener on the button to make JSON array request
+//        btnJsonArrReq.setOnClickListener(new View.OnClickListener() {
+//            @Override
+//            public void onClick(View v) {
+//                getListOfGames();
+//            }
+//        });
     }
 
     /**
-     * Method to make an image request using Volley
+     * Makes a JSON array request using Volley library
      */
-    private void makeImageRequest() {
-        // Create a new ImageRequest object to request the image from the URL
-        ImageRequest imageRequest = new ImageRequest(
-                URL_IMAGE, // URL of the image to fetch
-                new Response.Listener<Bitmap>() {
+    private void getListOfGames() {
+        Context context = this;
+        // Creating a new JSON array request
+        JsonArrayRequest jsonArrReq = new JsonArrayRequest(
+                Request.Method.GET, // HTTP method (GET request)
+                GET_GAMES_ARRAY, // API URL
+                null, // Request body (null for GET request)
+                new Response.Listener<JSONArray>() {
                     @Override
-                    public void onResponse(Bitmap response) {
-                        // Called when the image is successfully fetched
-                        // Set the fetched image (Bitmap) to the ImageView
-                        imageView.setImageBitmap(response);
-                        // Log a success message
-                        Log.d("Image Request", "Image loaded successfully.");
+                    public void onResponse(JSONArray response) {
+                        // Log the response for debugging purposes
+                        Log.d("Volley Response", response.toString());
+
+                        if(response.length() == 0){
+                            TextView newTV = new TextView(context);
+                            newTV.setText("No games found :(");
+                            gameListLayout.addView(newTV);
+                        } else {
+                            for(int i = 0; i < response.length(); i++){
+                                TextView newTV = new TextView(context);
+
+                                JSONObject json;
+                                try {
+                                    json = response.getJSONObject(i);
+                                } catch (JSONException e) {
+                                    throw new RuntimeException(e);
+                                }
+
+                                try {
+                                    newTV.setText(Long.toString(json.getLong("gameID")));
+                                } catch (JSONException e) {
+                                    throw new RuntimeException(e);
+                                }
+
+                            }
+                        }
                     }
                 },
-                0, // Width of the image (0 to use the original width)
-                0, // Height of the image (0 to use the original height)
-                ImageView.ScaleType.FIT_XY, // Scale type for the image (adjust to fit)
-                Bitmap.Config.RGB_565, // Bitmap configuration for better memory usage
                 new Response.ErrorListener() {
                     @Override
                     public void onErrorResponse(VolleyError error) {
-                        // Called when an error occurs during the image request
-                        // Log the error for debugging purposes
+                        // Log the error details
                         Log.e("Volley Error", error.toString());
-                        // Display a Toast message to the user about the error
-                        Toast.makeText(GamesActivity.this, "Failed to load image", Toast.LENGTH_SHORT).show();
                     }
-                }
-        );
+                }) {
+            @Override
+            public Map<String, String> getHeaders() {
+                // Headers for the request (if needed)
+                Map<String, String> headers = new HashMap<>();
+                // Example headers (uncomment if needed)
+                // headers.put("Authorization", "Bearer YOUR_ACCESS_TOKEN");
+                // headers.put("Content-Type", "application/json");
+                return headers;
+            }
 
-        // Add the ImageRequest to the Volley request queue for processing
-        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(imageRequest);
+            @Override
+            protected Map<String, String> getParams() {
+                // Parameters for the request (if needed)
+                Map<String, String> params = new HashMap<>();
+                // Example parameters (uncomment if needed)
+                // params.put("param1", "value1");
+                // params.put("param2", "value2");
+                return params;
+            }
+        };
+
+        // Adding request to the Volley request queue
+        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(jsonArrReq);
     }
 }

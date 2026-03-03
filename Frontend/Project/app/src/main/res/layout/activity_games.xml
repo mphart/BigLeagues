@@ -17,21 +17,23 @@
         android:textStyle="bold"
         android:gravity="center" />  <!-- Centers text inside TextView -->
 
-    <ImageView
-        android:id="@+id/imgView"
-        android:layout_width="350dp"
-        android:layout_height="250dp"
-        android:layout_marginTop="150dp"
-        android:layout_gravity="center"
-        android:scaleType="fitCenter" >
-    </ImageView>
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:id="@+id/game_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
 
     <Button
-        android:id="@+id/btnImageReq"
+        android:id="@+id/btnArrayReq"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:text="Image Request" />
+        android:text="Array Request" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>
 
