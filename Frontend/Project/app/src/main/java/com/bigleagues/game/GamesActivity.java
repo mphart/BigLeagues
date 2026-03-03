@@ -5,6 +5,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import android.content.Context;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -49,14 +50,45 @@ public class GamesActivity extends AppCompatActivity {
         gameListHeader = findViewById(R.id.game_list_header);
 
         getListOfGames();
+    }
 
-        // Setting click listener on the button to make JSON array request
-//        btnJsonArrReq.setOnClickListener(new View.OnClickListener() {
-//            @Override
-//            public void onClick(View v) {
-//                getListOfGames();
-//            }
-//        });
+    private void displayListOfGames(JSONArray games){
+        for(int i = 0; i < games.length(); i++){
+            LinearLayout matchLayout = new LinearLayout(this);
+            TextView idTextView = new TextView(this);
+            TextView teamsTextView = new TextView(this);
+            TextView statusTextView = new TextView(this);
+            Button seeMoreButton = new Button(this);
+
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, // Width
+                    LinearLayout.LayoutParams.WRAP_CONTENT  // Height
+            );
+            params.setMargins(80,10,80,10);
+            params.weight = 1f;
+            matchLayout.setLayoutParams(params);
+
+            JSONObject json;
+            try {
+                json = games.getJSONObject(i);
+
+                idTextView.setText(Long.toString(json.getLong("gameID")));
+
+                String team1ID = ""+json.getLong("team1ID");
+                String team2ID = ""+json.getLong("team2ID");
+                teamsTextView.setText("Team#"+team1ID+" vs "+"Team#"+team2ID);
+
+                statusTextView.setText(json.getString("status"));
+            } catch (JSONException e) {
+                throw new RuntimeException(e);
+            }
+
+            matchLayout.addView(idTextView);
+            matchLayout.addView(teamsTextView);
+            matchLayout.addView(statusTextView);
+            matchLayout.addView(seeMoreButton);
+            gameListLayout.addView(matchLayout);
+        }
     }
 
     /**
@@ -68,36 +100,20 @@ public class GamesActivity extends AppCompatActivity {
         JsonArrayRequest jsonArrReq = new JsonArrayRequest(
                 Request.Method.GET, // HTTP method (GET request)
                 GET_GAMES_ARRAY, // API URL
-                null, // Request body (null for GET request)
+                null, // Request body
                 new Response.Listener<JSONArray>() {
                     @Override
                     public void onResponse(JSONArray response) {
                         // Log the response for debugging purposes
                         Log.d("Volley Response", response.toString());
                         gameListHeader.setText("Showing "+response.length()+" games");
+
                         if(response.length() <= 0){
                             TextView newTV = new TextView(context);
                             newTV.setText("No games found :(");
                             gameListLayout.addView(newTV);
                         } else {
-                            for(int i = 0; i < response.length(); i++){
-                                TextView newTV = new TextView(context);
-
-                                JSONObject json;
-                                try {
-                                    json = response.getJSONObject(i);
-                                } catch (JSONException e) {
-                                    throw new RuntimeException(e);
-                                }
-
-                                try {
-                                    newTV.setText(Long.toString(json.getLong("gameID")));
-                                } catch (JSONException e) {
-                                    throw new RuntimeException(e);
-                                }
-
-                                gameListLayout.addView(newTV);
-                            }
+                            displayListOfGames(response);
                         }
                     }
                 },
