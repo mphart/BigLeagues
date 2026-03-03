@@ -137,6 +137,7 @@ public class UserController {
     credentials.setPassword(req.password());
     credentials.setUser(user);
     user.setPassword(credentials);
+    user.setUsername(req.username());
 
     userRepository.save(user); // Gets the user ID
     return ResponseEntity.ok(Map.of("message", "account created successfully"));
