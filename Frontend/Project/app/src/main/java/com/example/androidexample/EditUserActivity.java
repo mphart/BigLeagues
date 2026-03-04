@@ -1,5 +1,6 @@
 package com.example.androidexample;
 
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -9,11 +10,16 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.android.volley.Request;
+import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.StringRequest;
+
+import org.json.JSONObject;
+
+import java.nio.charset.StandardCharsets;
 
 public class EditUserActivity  extends AppCompatActivity {
     private Button deleteAcBtn;
-    private static final String URL_DEL = "http://coms-3090-020.class.las.iastate.edu:8080/users";
+    private static final String URL_DEL = "http://coms-3090-020.class.las.iastate.edu:8080/users/";
 
     @Override
     protected void onCreate(Bundle savedInstanceState){
@@ -25,34 +31,54 @@ public class EditUserActivity  extends AppCompatActivity {
         deleteAcBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                int id = 1; // temporary till we add a saved account
-                sendDelUser(id);
+                String username = "test"; // temporary till we add a saved account
+                sendDelUser(username);
             }
         });
     }
 
-    private void sendDelUser(int userId){
-        String url = URL_DEL + userId;
-        // If real backend, replace with your real URL
+    private void sendDelUser(String username){
+        String safeUsername = Uri.encode(username.trim());
+        String url = URL_DEL + safeUsername;
 
-        StringRequest request = new StringRequest(
+        JsonObjectRequest request = new JsonObjectRequest(
                 Request.Method.DELETE,
                 url,
+                null, // no body for this DELETE
                 response -> {
-                    Log.d("DELETE_SUCCESS", "Response: " + response);
-                    Toast.makeText(this, "User deleted!", Toast.LENGTH_SHORT).show();
-                },
+                    // Success JSON: {"message":"Account deleted successfully"}
+                    Log.d("DELETE_SUCCESS", "Response: " + response.toString());
 
+                    String msg = response.optString("message", "User deleted!");
+                    Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+                },
                 error -> {
-                    Log.e("DELETE_ERROR", error.toString());
+                    Log.e("DELETE_ERROR", "Error: " + error.toString());
 
                     if (error.networkResponse != null) {
-                        Log.e("DELETE_ERROR", "Status: " + error.networkResponse.statusCode);
+                        int status = error.networkResponse.statusCode;
+                        Log.e("DELETE_ERROR", "Status: " + status);
 
+                        String body = "";
                         if (error.networkResponse.data != null) {
-                            String body = new String(error.networkResponse.data);
+                            body = new String(error.networkResponse.data, StandardCharsets.UTF_8);
                             Log.e("DELETE_ERROR", "Body: " + body);
                         }
+
+                        if (status == 404) {
+                            try {
+                                JSONObject obj = new JSONObject(body);
+                                String msg = obj.optString("message", "Username doesn't exist");
+                                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+                            } catch (Exception e) {
+                                Toast.makeText(this, "Username doesn't exist", Toast.LENGTH_SHORT).show();
+                            }
+                            return;
+                        }
+
+                        Toast.makeText(this, "Delete failed (HTTP " + status + ")", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this, "Network error", Toast.LENGTH_SHORT).show();
                     }
                 }
         );
