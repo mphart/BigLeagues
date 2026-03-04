@@ -49,6 +49,7 @@ public class UserController {
     }
   }
 
+  @Transactional
   @PatchMapping("/user")
   public ResponseEntity<?> updateCurrentUser(
       @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
@@ -131,12 +132,13 @@ public class UserController {
       // Returns JSON objects
       return ResponseEntity.badRequest().body(Map.of("error", "Bad request", "message", "Email already in use."));
     // Creates a user in userRepo and saves it
-    User user = new User(req.name(), req.email(), req.state(), req.zipcode());
+    User user = new User(req.name(), req.username(), req.email(), req.state(), req.zipcode());
     // Creates an entry in UserCredentialsrepo, sets username and pass, and saves it
     Password credentials = new Password();
     credentials.setPassword(req.password());
     credentials.setUser(user);
     user.setPassword(credentials);
+    user.setUsername(req.username());
 
     userRepository.save(user); // Gets the user ID
     return ResponseEntity.ok(Map.of("message", "account created successfully"));
@@ -144,6 +146,7 @@ public class UserController {
 
   // Delete a user using their username
   // Format: DELETE /users/{username}
+  @Transactional
   @DeleteMapping(path = "/users/{username}")
   ResponseEntity<Map<String, String>> deleteUser(@PathVariable String username) {
     if (!userRepository.existsByUsername(username)) {
