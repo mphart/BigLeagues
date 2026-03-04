@@ -1,4 +1,4 @@
-package com.bigleagues.league;
+package com.bigleagues.league.ui;
 
 import androidx.appcompat.app.AppCompatActivity;
 
