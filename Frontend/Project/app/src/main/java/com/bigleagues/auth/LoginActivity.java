@@ -3,6 +3,7 @@ package com.bigleagues.auth;
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
@@ -71,6 +72,13 @@ public class LoginActivity extends AppCompatActivity {
                     public void onResponse(String response) {
                         // Log the response for debugging purposes
                         Log.d("Volley Response", response);
+
+                        // store the token in shared prefs
+                        SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
+                        SharedPreferences.Editor editor = prefs.edit();
+                        editor.putString("token", response);
+                        editor.apply();
+
                         getUserFromToken(response);
 
                     }

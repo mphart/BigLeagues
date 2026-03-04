@@ -1,6 +1,7 @@
 package com.bigleagues.game;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -78,7 +79,7 @@ public class CreateGameActivity extends AppCompatActivity {
             body.put("team1ID", team1);
             body.put("team2ID", team2);
             body.put("location", location);
-            body.put("time", date+" "+time);
+            body.put("time", date+"T"+time+":00.000Z");
         } catch (JSONException e) {
             e.printStackTrace();
             return;
@@ -113,8 +114,11 @@ public class CreateGameActivity extends AppCompatActivity {
             public Map<String, String> getHeaders() throws AuthFailureError {
                 // Define headers if needed
                 HashMap<String, String> headers = new HashMap<>();
-                // Example headers (uncomment if needed)
-                // headers.put("Authorization", "Bearer YOUR_ACCESS_TOKEN");
+
+                SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
+                String token = prefs.getString("token", "abcd");
+                 headers.put("Authorization", "Bearer ".concat(token));
+
                  headers.put("Content-Type", "application/json");
                 return headers;
             }
