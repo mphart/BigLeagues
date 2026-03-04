@@ -15,7 +15,7 @@
         android:theme="@style/Theme.AndroidExample"
         tools:targetApi="31">
         <activity
-            android:name=".league.ui.LeaguesActivity"
+            android:name=".league.ui.LeagueActivity"
             android:exported="false" />
         <activity
             android:name=".auth.SignupActivity"
