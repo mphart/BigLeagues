@@ -33,8 +33,9 @@ public class User {
   private String state;
   private boolean ifActive = true;
 
-  public User(String name, String email, String state, int zipcode) {
+  public User(String name, String username, String email, String state, int zipcode) {
     this.name = name;
+    this.username = username;
     this.email = email;
     this.zipcode = zipcode;
     this.state = state;

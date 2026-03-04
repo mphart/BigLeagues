@@ -1,4 +1,4 @@
-package com.example.androidexample;
+package com.bigleagues.auth;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -10,14 +10,14 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Spinner;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
-import com.android.volley.Response;
-import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonObjectRequest;
+import com.bigleagues.profile.EditUserActivity;
+import com.bigleagues.R;
+import com.bigleagues.VolleySingleton;
 
 import org.json.JSONException;
 import org.json.JSONObject;

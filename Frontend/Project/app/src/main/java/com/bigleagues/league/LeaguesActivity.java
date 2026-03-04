@@ -1,4 +1,4 @@
-package com.example.androidexample;
+package com.bigleagues.league;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -12,6 +12,8 @@ import com.android.volley.Request;
 import com.android.volley.Response;
 import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonArrayRequest;
+import com.bigleagues.R;
+import com.bigleagues.VolleySingleton;
 
 import org.json.JSONArray;
 
