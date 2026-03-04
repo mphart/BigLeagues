@@ -1,7 +1,7 @@
 package com.bigleagues.league.model;
 
 public class LeagueRules {
-    public final int gameTime;
+    public final int gameLength;
     public final int playersPerTeam;
     public final int minPlayerstoPlay;
     public final boolean overtimeAllowed;
@@ -9,16 +9,16 @@ public class LeagueRules {
     public final String updatedAt;
 
     public LeagueRules(
-            int gameTime,
+            int gameLength,
             int playersPerTeam,
-            int minPlayertoPlay,
+            int minPlayerstoPlay,
             boolean overtimeAllowed,
             int maxTeams,
             String lastUpdate
     ) {
-        this.gameTime = gameTime;
+        this.gameLength = gameLength;
         this.playersPerTeam = playersPerTeam;
-        this.minPlayerstoPlay = minPlayertoPlay;
+        this.minPlayerstoPlay = minPlayerstoPlay;
         this.overtimeAllowed = overtimeAllowed;
         this.maxTeams = maxTeams;
         this.updatedAt = lastUpdate;
