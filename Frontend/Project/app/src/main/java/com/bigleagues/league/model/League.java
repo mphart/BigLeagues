@@ -5,6 +5,7 @@ import java.util.List;
 public class League {
     public final String id;
     public final String name;
+    public final String sport;
     public final String state;
     public final int zipcode;
     public final String location; // more specific could be used to autofill when creating a game
@@ -19,6 +20,7 @@ public class League {
     public League(
             String id,
             String name,
+            String sport,
             String state,
             int zipcode,
             String location,
@@ -32,6 +34,7 @@ public class League {
     ) {
         this.id = id;
         this.name = name;
+        this.sport = sport;
         this.state = state;
         this.zipcode =zipcode;
         this.location = location;
