@@ -9,6 +9,9 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import java.time.Instant;
+
 @Entity
 @Table(name = "games")
 @Getter
@@ -38,13 +41,13 @@ public class Game {
 
     //Send as military time and date "March 15th, 15:00"
     @Column(nullable = true)
-    private String time;
+    private Instant time;
     //EX: "State Gym, Iowa State University"
     @Column(nullable = true)
     private String location;
 
 
-    public Game(Long leagueID, Long team1ID, Long team2ID, String time, String location) {
+    public Game(Long leagueID, Long team1ID, Long team2ID, Instant time, String location) {
         this.leagueID = leagueID;
         this.team1ID = team1ID;
         this.team2ID = team2ID;

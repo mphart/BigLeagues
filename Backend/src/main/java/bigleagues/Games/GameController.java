@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -56,7 +57,7 @@ public class GameController {
                         game.getTeam1ID(),
                         game.getTeam2ID(),
                         game.getStatus(),
-                        game.getTime(),
+                        game.getTime().toString(),
                         game.getLocation()));
             }
             //Returns a 200 OK on success
@@ -107,9 +108,49 @@ public class GameController {
                         game.getTeam1ID(),
                         game.getTeam2ID(),
                         game.getStatus(),
-                        game.getTime(),
+                        game.getTime().toString(),
                         game.getLocation()));
             }
+
+            //Returns a 200 OK on success
+            return ResponseEntity.ok(response);
+            //Catches error and throws status codes if anything goes wrong
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or malformed Bearer token");
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token: " + e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Failed to list games: " + e.getMessage());
+        }
+    }
+
+    //Allows you to search games by GameID
+    @GetMapping("/{gameID}")
+    public ResponseEntity<?> listGamesByGameID(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+            @PathVariable Long gameID) {
+        //Required= false means request can reach method even w/ missing header
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            //Throws 401 if no Bearer token
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
+        }
+        //Token parsing and database read; catches auth issues
+        try {
+            //Grabs raw token string
+            String tokenString = authHeader.substring(7).trim();
+            //Parses token into AccessToken
+            AccessToken token = AccessToken.parse(tokenString);
+            //Validates token; throws error if invalid
+            token.getRequiredContent();
+            //Fetches games by LeagueID
+            Game game = gameRepository.findByGameID(gameID);
+            //Returns 404 if no games exist for this league
+            if (game == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No games with that ID exists");
+            }
+
+            //Converts games into gameDTOs with the specified fields
+            GameDTO response = new GameDTO(game.getGameID(), game.getLeagueID(), game.getTeam1ID(), game.getTeam2ID(), game.getStatus(), game.getTime().toString(), game.getLocation());
 
             //Returns a 200 OK on success
             return ResponseEntity.ok(response);
@@ -165,7 +206,7 @@ public class GameController {
             token.getRequiredContent();
 
             //Create a game (Auto set to "Scheduled")
-            Game game = new Game(req.leagueID(), req.team1ID(), req.team2ID(), req.time(), req.location());
+            Game game = new Game(req.leagueID(), req.team1ID(), req.team2ID(), Instant.parse(req.time()), req.location());
             //Save the game in the game repo
             gameRepository.save(game);
             //200 OK
@@ -220,7 +261,7 @@ public class GameController {
             }
             //Update time
             if (req.time() != null) {
-                game.setTime(req.time());
+                game.setTime(Instant.parse(req.time()));
             }
             //Update location
             if (req.location() != null) {
@@ -229,7 +270,7 @@ public class GameController {
             //Save the changes
             gameRepository.save(game);
             //Create a gameDTO object to return
-            GameDTO response = new GameDTO(game.getGameID(), game.getLeagueID(), game.getTeam1ID(), game.getTeam2ID(), game.getStatus(), game.getTime(), game.getLocation());
+            GameDTO response = new GameDTO(game.getGameID(), game.getLeagueID(), game.getTeam1ID(), game.getTeam2ID(), game.getStatus(), game.getTime().toString(), game.getLocation());
             //Returns 200 OK on success
             return ResponseEntity.ok(response);
         }
@@ -244,13 +285,46 @@ public class GameController {
     }
 
 
-
-
     //DELETE /games/{gameID}
     //Delete by gameID?
+    @DeleteMapping("/{gameID}")
+    public ResponseEntity<?> deleteGame(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+    @PathVariable Long gameID) {
+        //Required= false means request can reach method even w/ missing header
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            //Throws 401 if no Bearer token
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
+        }
+        try {
+            //Grabs raw token string
+            String tokenString = authHeader.substring(7).trim();
+            //Parses token into AccessToken
+            AccessToken token = AccessToken.parse(tokenString);
+            //Validates token; throws error if invalid
+            token.getRequiredContent();
+            //Find the referenced game
+            Game game = gameRepository.findByGameID(gameID);
+            //If game doesn't exist, throw
+            if (game == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No game with that ID");
+            }
+            //Delete the referenced game
+            gameRepository.delete(game);
+            //Returns 200 OK on success
+            return ResponseEntity.ok("Deleted successfully!");
+        }
+        //Catches error and throws status codes if anything goes wrong
+        catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or malformed Bearer token");
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token: " + e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Failed to update the game: " + e.getMessage());
+        }
 
+    }
 
-}
+    }
 
 
 
