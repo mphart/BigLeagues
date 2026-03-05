@@ -15,9 +15,9 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
             app:cardCornerRadius="16dp"
-            app:cardElevation="2dp"
-            android:layout_marginBottom="14dp">
+            app:cardElevation="2dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -31,6 +31,16 @@
                     android:layout_height="wrap_content"
                     android:text="Big Ballers — Sunday Rec"
                     android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <!-- Sport Title Section -->
+                <TextView
+                    android:id="@+id/tvSportTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Sport: Basketball"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -56,9 +66,9 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
             app:cardCornerRadius="16dp"
-            app:cardElevation="2dp"
-            android:layout_marginBottom="14dp">
+            app:cardElevation="2dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -70,8 +80,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Next Game"
-                    android:textStyle="bold"
-                    android:textSize="16sp" />
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvGameMatchup"
@@ -128,9 +138,21 @@
                 android:text="Members"
                 app:cornerRadius="14dp"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
+
+            <Space
+                android:layout_width="12dp"
+                android:layout_height="1dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnViewRules"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Rules"
+                app:cornerRadius="14dp"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
         </LinearLayout>
 
-        <!-- Members Preview -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -146,19 +168,28 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="People in this league"
-                    android:textStyle="bold"
-                    android:textSize="16sp" />
+                    android:text="League Rules"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <!-- Optional: quick summary line -->
+                <TextView
+                    android:id="@+id/tvRulesSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Key rules at a glance"
+                    android:textSize="14sp" />
 
                 <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvMembersPreview"
+                    android:id="@+id/rvRulesPreview"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:nestedScrollingEnabled="false" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnSeeAllMembers"
+                    android:id="@+id/btnSeeAllRules"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
