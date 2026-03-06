@@ -12,7 +12,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.R;
-import com.bigleagues.VolleySingleton;
+import com.bigleagues.data.VolleySingleton;
 
 import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;

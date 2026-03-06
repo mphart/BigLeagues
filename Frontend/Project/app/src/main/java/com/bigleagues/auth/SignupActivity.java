@@ -17,7 +17,7 @@ import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.profile.EditUserActivity;
 import com.bigleagues.R;
-import com.bigleagues.VolleySingleton;
+import com.bigleagues.data.VolleySingleton;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -111,7 +111,6 @@ public class SignupActivity extends AppCompatActivity {
                 }
 
                 sendSignup();
-                startActivity(new Intent(SignupActivity.this, EditUserActivity.class));
             }
         });
 
@@ -152,6 +151,7 @@ public class SignupActivity extends AppCompatActivity {
                 URL_SIGNUP,
                 body,
                 response -> {
+                    startActivity(new Intent(SignupActivity.this, LoginActivity.class));
                     Toast.makeText(this, "Signup success!", Toast.LENGTH_SHORT).show();
                     Log.d("VOLLEY_SUCCESS", response.toString());
                 },

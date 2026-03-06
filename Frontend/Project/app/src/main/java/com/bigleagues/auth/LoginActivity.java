@@ -18,9 +18,9 @@ import com.android.volley.Response;
 import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.StringRequest;
-import com.bigleagues.profile.EditUserActivity;
+import com.bigleagues.HomeActivity;
 import com.bigleagues.R;
-import com.bigleagues.VolleySingleton;
+import com.bigleagues.data.VolleySingleton;
 
 import org.json.JSONObject;
 
@@ -121,7 +121,7 @@ public class LoginActivity extends AppCompatActivity {
                     @Override
                     public void onResponse(JSONObject response) {
                         Log.d("Volley Response", response.toString());
-                        startActivity(new Intent(LoginActivity.this, EditUserActivity.class));
+                        startActivity(new Intent(LoginActivity.this, HomeActivity.class));
                     }
                 },
                 new Response.ErrorListener(){
