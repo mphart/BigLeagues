@@ -1,5 +1,7 @@
 package bigleagues.users;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
@@ -20,6 +22,7 @@ public class User {
   @Column(unique = true, nullable = false)
   private String username;
 
+  @JsonIgnore
   @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
   private Password password;
 
