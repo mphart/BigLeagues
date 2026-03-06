@@ -31,5 +31,12 @@
         android:layout_gravity="center"
         android:text="Signup Button" />
 
+    <Button android:id="@+id/btnGames"
+        android:layout_width="200dp"
+        android:layout_height="80dp"
+        android:layout_marginBottom="20dp"
+        android:layout_gravity="center"
+        android:text="Games Button" />
+
 
 </androidx.appcompat.widget.LinearLayoutCompat>

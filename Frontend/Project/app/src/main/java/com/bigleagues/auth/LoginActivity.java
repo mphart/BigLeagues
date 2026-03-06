@@ -1,8 +1,9 @@
-package com.example.androidexample;
+package com.bigleagues.auth;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
@@ -17,8 +18,10 @@ import com.android.volley.Response;
 import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.StringRequest;
+import com.bigleagues.profile.EditUserActivity;
+import com.bigleagues.R;
+import com.bigleagues.VolleySingleton;
 
-import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
@@ -69,6 +72,13 @@ public class LoginActivity extends AppCompatActivity {
                     public void onResponse(String response) {
                         // Log the response for debugging purposes
                         Log.d("Volley Response", response);
+
+                        // store the token in shared prefs
+                        SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
+                        SharedPreferences.Editor editor = prefs.edit();
+                        editor.putString("token", response);
+                        editor.apply();
+
                         getUserFromToken(response);
 
                     }
