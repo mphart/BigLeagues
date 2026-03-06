@@ -51,7 +51,7 @@ public class EditUserActivity  extends AppCompatActivity {
 
         deleteAcBtn.setOnClickListener(v -> {
             new AlertDialog.Builder(this)
-                    .setTitle("Delete League")
+                    .setTitle("Delete Account")
                     .setMessage("Are you sure you want to delete your account?")
                     .setPositiveButton("Delete", (dialog, which) -> {
                         SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);

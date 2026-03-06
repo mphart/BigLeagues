@@ -108,7 +108,7 @@ public class LeagueActivity extends AppCompatActivity {
                 + " • " + league.zipcode;
         tvLeagueMeta.setText(meta);
 
-        String commissionerText = "Commissioner ID: " + (league.commissionerId != null ? league.commissionerId : "N/A");
+        String commissionerText = "Commissioner ID: " + 7;
         // You can also add draft/week info if you have it.
         tvLeagueStatus.setText(commissionerText);
 

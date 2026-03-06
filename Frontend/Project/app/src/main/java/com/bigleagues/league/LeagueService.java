@@ -65,6 +65,8 @@ public class LeagueService {
                 null,
                 response -> {
                     League league = gson.fromJson(response.toString(), League.class);
+                    Log.d("GET", "Body: " + response.toString());
+                    Log.d("GET", "Body: " + league.toString());
                     cb.onSuccess(league);
                 },
                 error -> cb.onError(

@@ -48,9 +48,6 @@ public class GameInfoActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_game_info);
 
-        // set the current game based on the id passed by the gamelist page
-        getGameById(getIntent().getLongExtra("GAME_ID", 0));
-
         // Initializing UI components
         headingText = findViewById(R.id.txt_gameinfo_header);
         teamsText = findViewById(R.id.txt_gameinfo_teams);
@@ -72,17 +69,8 @@ public class GameInfoActivity extends AppCompatActivity {
         stateAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         statusDrop.setAdapter(stateAdapter);
 
-        if(game != null){
-            try{
-                locationText.setText(game.getString("location"));
-                String isodatetime = game.getString("date");
-                dateText.setText(isodatetime.split("T")[0]);
-                timeText.setText(isodatetime.split("T")[1].substring(0,5));
-                statusDrop.setSelection(2); // TODO
-            } catch(JSONException e){
-                System.err.println(e);
-            }
-        }
+        // set the current game based on the id passed by the gamelist page
+        getGameById(getIntent().getLongExtra("GAME_ID", 0));
 
         backButton.setOnClickListener(new View.OnClickListener(){
             @Override
@@ -130,6 +118,18 @@ public class GameInfoActivity extends AppCompatActivity {
                         Log.d("Volley Response", response.toString());
 
                         game = response;
+                        if(game != null){
+                            try{
+                                locationText.setText(game.getString("location"));
+                                String isodatetime = game.getString("time");
+                                teamsText.setText("Team " + game.optLong("team1ID", -1L) + " vs Team " + game.optLong("team2ID", -1L));
+                                dateText.setText(isodatetime.split("T")[0]);
+                                timeText.setText(isodatetime.split("T")[1].substring(0,5));
+                                statusDrop.setSelection(2); // TODO
+                            } catch(JSONException e){
+                                System.err.println(e);
+                            }
+                        }
                     }
                 },
                 new Response.ErrorListener() {
