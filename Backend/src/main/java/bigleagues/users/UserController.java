@@ -111,7 +111,7 @@ public class UserController {
   }
 
   @Transactional
-  @PostMapping(path = "/users")
+  @PostMapping(path = "/user")
 
   public ResponseEntity<Map<String, String>> createUser(@RequestBody UserUpdateDTO req) {
     if (req == null)
@@ -147,7 +147,7 @@ public class UserController {
   // Delete a user using their username
   // Format: DELETE /users/{username}
   @Transactional
-  @DeleteMapping(path = "/users/{username}")
+  @DeleteMapping(path = "/user/{username}")
   ResponseEntity<Map<String, String>> deleteUser(@PathVariable String username) {
     if (!userRepository.existsByUsername(username)) {
       // Returns a NOT FOUND, meaning username doesn't exist
