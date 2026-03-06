@@ -35,8 +35,9 @@ public class Game {
     @Column(nullable = true)
     private Long team2ID;
 
-    @Column(nullable = true)
-    private String status; //Scheduled? In-progress? Complete?
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private GameStatus status; //SCHEDULED, IN_PROGRESS, COMPLETED
 
 
     //Send as military time and date "March 15th, 15:00"
@@ -51,7 +52,7 @@ public class Game {
         this.leagueID = leagueID;
         this.team1ID = team1ID;
         this.team2ID = team2ID;
-        this.status = "Scheduled";
+        this.status = GameStatus.SCHEDULED;
         this.time = time;
         this.location = location;
     }
