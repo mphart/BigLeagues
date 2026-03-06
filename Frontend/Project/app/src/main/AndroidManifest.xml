@@ -18,6 +18,12 @@
             android:name=".league.ui.LeagueActivity"
             android:exported="false" />
         <activity
+            android:name=".league.ui.CreateLeagueActivity"
+            android:exported="false" />
+        <activity
+            android:name=".league.ui.EditLeagueActivity"
+            android:exported="false" />
+        <activity
             android:name=".auth.SignupActivity"
             android:exported="false" />
         <activity

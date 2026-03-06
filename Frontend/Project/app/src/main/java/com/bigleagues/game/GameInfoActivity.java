@@ -21,7 +21,7 @@ import com.android.volley.Response;
 import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.R;
-import com.bigleagues.VolleySingleton;
+import com.bigleagues.data.VolleySingleton;
 
 import org.json.JSONArray;
 import org.json.JSONException;

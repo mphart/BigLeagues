@@ -24,12 +24,13 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         // Initialize buttons by finding them using their IDs from XML layout
         loginBtn = findViewById(R.id.btnLogin);
         signupBtn = findViewById(R.id.btnSignup);
-        gamesBtn = findViewById(R.id.btnGames);
+//        gamesBtn = findViewById(R.id.btnHome); This is a debug button
+
 
         /* Set click listeners for each button */
         loginBtn.setOnClickListener(this);
         signupBtn.setOnClickListener(this);
-        gamesBtn.setOnClickListener(this);
+        //gamesBtn.setOnClickListener(this);
     }
 
     @Override
@@ -41,8 +42,9 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
             startActivity(new Intent(MainActivity.this, LoginActivity.class));
         } else if (id == R.id.btnSignup) {
             startActivity(new Intent(MainActivity.this, SignupActivity.class));
-        } else if (id == R.id.btnGames) {
-            startActivity(new Intent(MainActivity.this, GamesActivity.class));
         }
+//        else if (id == R.id.btnGames) {
+//            startActivity(new Intent(MainActivity.this, HomeActivity.class));
+//        }
     }
 }

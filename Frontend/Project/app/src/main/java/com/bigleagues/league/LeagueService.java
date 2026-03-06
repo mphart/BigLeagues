@@ -83,16 +83,17 @@ public class LeagueService {
 
     /* ---------------- CREATE LEAGUE ---------------- */
 
-    public void createLeague(League dto, Callback<League> cb) {
+    public void createLeague(League dto, Callback<Long> cb) {
 
         String url = ApiEndpoints.BASE_URL + ApiEndpoints.LEAGUE;
 
-        Log.d("CREATE", "onError: " + url);
+        Log.d("CREATE", "Url: " + url);
 
         JSONObject body;
 
         try {
             body = new JSONObject(gson.toJson(dto));
+            Log.d("CREATE", "Body: " + body.toString());
         } catch (JSONException e) {
             cb.onError(-1, "JSON error: " + e.getMessage());
             return;
@@ -103,8 +104,13 @@ public class LeagueService {
                 url,
                 body,
                 response -> {
-                    League league = gson.fromJson(response.toString(), League.class);
-                    cb.onSuccess(league);
+                    Long id = response.optLong("id", -1);
+
+                    if (id == -1) {
+                        cb.onError(-1, "Missing league ID in response");
+                        return;
+                    }
+                    cb.onSuccess(id);
                 },
                 error -> cb.onError(
                         error.networkResponse != null ? error.networkResponse.statusCode : -1,
@@ -122,7 +128,7 @@ public class LeagueService {
 
     /* ---------------- PATCH LEAGUE ---------------- */
 
-    public void patchLeague(long id, League dto, Callback<League> cb) {
+    public void putLeague(long id, League dto, Callback<League> cb) {
 
         String url = ApiEndpoints.leagueById(id);
 
@@ -136,7 +142,7 @@ public class LeagueService {
         }
 
         JsonObjectRequest request = new JsonObjectRequest(
-                Request.Method.PATCH,
+                Request.Method.PUT,   // <-- changed here
                 url,
                 body,
                 response -> {

@@ -1,0 +1,128 @@
+package com.bigleagues.league.ui;
+
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.Log;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.bigleagues.R;
+import com.bigleagues.game.CreateGameActivity;
+import com.bigleagues.game.GamesActivity;
+import com.bigleagues.league.LeagueService;
+import com.bigleagues.league.model.League;
+
+public class CreateLeagueActivity extends AppCompatActivity {
+    private EditText nameEdt, sportEdt, zipcodeEdt;
+    private Spinner stateSpinner;
+    private Button submitBtn, cancelBtn;
+
+    // Simple state list
+    String[] states = {
+            "Select a state",
+            "Alabama", "Alaska", "Arizona", "Arkansas", "California",
+            "Colorado", "Connecticut", "Delaware", "Florida", "Georgia",
+            "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa",
+            "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland",
+            "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri",
+            "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey",
+            "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio",
+            "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina",
+            "South Dakota", "Tennessee", "Texas", "Utah", "Vermont",
+            "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_create_league);
+
+        nameEdt = findViewById(R.id.name_edt);
+        sportEdt = findViewById(R.id.sport_edt);
+        zipcodeEdt = findViewById(R.id.cleague_zipcode_edt);
+        stateSpinner = findViewById(R.id.cleague_state_drop);
+        submitBtn = findViewById(R.id.btn_submit);
+        cancelBtn = findViewById(R.id.btn_cancel);
+
+        setupSpinner();
+
+        submitBtn.setOnClickListener(v -> submitLeague());
+        cancelBtn.setOnClickListener(v -> finish());
+    }
+
+    private void setupSpinner() {
+        ArrayAdapter<String> stateAdapter =
+                new ArrayAdapter<>(
+                        this,
+                        android.R.layout.simple_spinner_item,
+                        states
+                );
+        stateAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        stateSpinner.setAdapter(stateAdapter);
+    }
+
+    private void submitLeague() {
+        String name = nameEdt.getText().toString().trim();
+        String sport = sportEdt.getText().toString().trim();
+        String zipcode = zipcodeEdt.getText().toString().trim();
+        String state = stateSpinner.getSelectedItem().toString();
+
+        if (TextUtils.isEmpty(name)) {
+            nameEdt.setError("Enter a league name");
+            nameEdt.requestFocus();
+            return;
+        }
+
+        if (TextUtils.isEmpty(sport)) {
+            sportEdt.setError("Enter a sport");
+            sportEdt.requestFocus();
+            return;
+        }
+
+        if (!zipcode.matches("\\d{5}")) {
+            zipcodeEdt.setError("Enter a 5-digit zipcode");
+            zipcodeEdt.requestFocus();
+            return;
+        }
+
+        if (state.equals("Select State")) {
+            Toast.makeText(this, "Please select a state", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
+        Long userId = prefs.getLong("user_id", -1L);
+
+
+        League l = new League(
+                name,
+                sport,
+                state,
+                Integer.parseInt(zipcode),
+                userId
+        );
+
+        LeagueService service = new LeagueService(this);
+        service.createLeague(l, new LeagueService.Callback<Long>() {
+            public void onSuccess(Long data) {
+                Toast.makeText(CreateLeagueActivity.this, "League created!", Toast.LENGTH_SHORT).show();
+                Log.d("CREATE", "onSuccess: " + data.toString());
+                Intent intent = new Intent(CreateLeagueActivity.this, LeagueActivity.class);
+                intent.putExtra("LEAGUE_ID", data);
+                startActivity(intent);
+            }
+
+            public void onError(int statusCode, String message) {
+                Toast.makeText(CreateLeagueActivity.this, message, Toast.LENGTH_LONG).show();
+                Log.d("CREATE", "onError: " + message);
+            }
+        });
+    }
+}
