@@ -39,10 +39,9 @@ public class GameInfoActivity extends AppCompatActivity {
     Button backButton, saveButton, deleteButton;
 
     JSONObject game = null;
-
-    private static final String GET_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/0";
-    private static final String UPDATE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/0";
-    private static final String DELETE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/0";
+    private static final String GET_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
+    private static final String UPDATE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
+    private static final String DELETE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -63,7 +62,7 @@ public class GameInfoActivity extends AppCompatActivity {
         saveButton = findViewById(R.id.btn_gameinfo_save);
         deleteButton = findViewById(R.id.btn_gameinfo_delete);
 
-        String[] states = {"In-Progress","Completed","Scheduled"};
+        String[] states = {"IN_PROGRESS","COMPLETED","SCHEDULED"};
         ArrayAdapter<String> stateAdapter =
                 new ArrayAdapter<>(
                         this,
@@ -122,7 +121,7 @@ public class GameInfoActivity extends AppCompatActivity {
     private void getGameById(long id){
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.GET,
-                GET_GAME_URL,
+                GET_GAME_URL.concat(""+id),
                 null,
                 new Response.Listener<JSONObject>() {
                     @Override
@@ -161,26 +160,22 @@ public class GameInfoActivity extends AppCompatActivity {
     private void updateGameById(long id){
         JSONObject body = new JSONObject();
         try{
-           body.put("gameID", id);
            body.put("status", statusDrop.getSelectedItem().toString());
            body.put("location", locationText.getText().toString());
-           body.put("date", dateText.getText()+"T"+timeText.getText()+":00.000Z");
+           body.put("time", dateText.getText()+"T"+timeText.getText()+":00Z");
         } catch(JSONException e){
             System.err.println(e);
         }
 
-
         JsonObjectRequest req = new JsonObjectRequest(
-                Request.Method.GET,
-                UPDATE_GAME_URL,
+                Request.Method.PUT,
+                UPDATE_GAME_URL.concat(""+id),
                 body,
                 new Response.Listener<JSONObject>() {
                     @Override
                     public void onResponse(JSONObject response) {
                         // Log the response for debugging purposes
                         Log.d("Volley Response", response.toString());
-
-
                     }
                 },
                 new Response.ErrorListener() {
@@ -211,8 +206,8 @@ public class GameInfoActivity extends AppCompatActivity {
     private void deleteGameById(long id){
         Context ctx = this;
         JsonObjectRequest req = new JsonObjectRequest(
-                Request.Method.GET,
-                DELETE_GAME_URL,
+                Request.Method.DELETE,
+                DELETE_GAME_URL.concat(""+id),
                 null,
                 new Response.Listener<JSONObject>() {
                     @Override

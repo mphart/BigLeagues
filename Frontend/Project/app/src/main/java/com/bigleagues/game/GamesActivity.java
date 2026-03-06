@@ -39,8 +39,8 @@ public class GamesActivity extends AppCompatActivity {
     private TextView gameListHeader;
 
     // API URL for fetching JSON data
-//    private static final String GET_GAMES_ARRAY = "http://coms-3090-020.class.las.iastate.edu:8080/games/0";
-    private static final String GET_GAMES_ARRAY = "http://10.0.2.2:3000/games";
+    private static final String GET_GAMES_ARRAY = "http://coms-3090-020.class.las.iastate.edu:8080/games/league/";
+//    private static final String GET_GAMES_ARRAY = "http://10.0.2.2:3000/games";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,7 +55,9 @@ public class GamesActivity extends AppCompatActivity {
         btnCreateGame.setOnClickListener(new View.OnClickListener(){
             @Override
             public void onClick(View view) {
-                startActivity(new Intent(GamesActivity.this, CreateGameActivity.class));
+                Intent intent = new Intent(GamesActivity.this, CreateGameActivity.class);
+                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", 0));
+                startActivity(intent);
             }
         });
 
@@ -82,7 +84,7 @@ public class GamesActivity extends AppCompatActivity {
             try {
                 json = games.getJSONObject(i);
 
-                idTextView.setText(Long.toString(json.getLong("gameID")));
+                idTextView.setText(Long.toString(json.getLong("id")));
 
                 String team1ID = ""+json.getLong("team1ID");
                 String team2ID = ""+json.getLong("team2ID");
@@ -95,7 +97,7 @@ public class GamesActivity extends AppCompatActivity {
                         Intent intent = new Intent(GamesActivity.this, GameInfoActivity.class);
                         intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", 0));
                         try {
-                            intent.putExtra("GAME_ID", json.getLong("gameID"));
+                            intent.putExtra("GAME_ID", json.getLong("id"));
                         } catch (JSONException e) {
                             throw new RuntimeException(e);
                         }
@@ -124,7 +126,7 @@ public class GamesActivity extends AppCompatActivity {
         // Creating a new JSON array request
         JsonArrayRequest jsonArrReq = new JsonArrayRequest(
                 Request.Method.GET, // HTTP method (GET request)
-                GET_GAMES_ARRAY, // API URL
+                GET_GAMES_ARRAY.concat(""+getIntent().getLongExtra("LEAGUE_ID", 0)), // API URL
                 null, // Request body
                 new Response.Listener<JSONArray>() {
                     @Override

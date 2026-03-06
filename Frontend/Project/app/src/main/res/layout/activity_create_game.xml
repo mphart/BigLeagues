@@ -109,7 +109,7 @@
             android:id="@+id/date_edt"
             android:layout_width="wrap_content"
             android:layout_height="50dp"
-            android:hint="mm-dd-yyyy">
+            android:hint="yyyy-mm-dd">
         </EditText>
 
     </LinearLayout>
