@@ -13,7 +13,7 @@
         android:layout_marginTop="100dp"
         android:layout_gravity="center"
         android:textSize="30sp"
-        android:text="Home Page">
+        android:text="Welcome to Big Leagues!">
     </TextView>
 
     <Button android:id="@+id/btnLogin"
@@ -22,21 +22,22 @@
         android:layout_marginTop="100dp"
         android:layout_marginBottom="20dp"
         android:layout_gravity="center"
-        android:text="Login Button" />
+        android:text="Login" />
 
     <Button android:id="@+id/btnSignup"
         android:layout_width="200dp"
         android:layout_height="80dp"
         android:layout_marginBottom="20dp"
         android:layout_gravity="center"
-        android:text="Signup Button" />
+        android:text="Signup" />
 
-    <Button android:id="@+id/btnGames"
-        android:layout_width="200dp"
-        android:layout_height="80dp"
-        android:layout_marginBottom="20dp"
-        android:layout_gravity="center"
-        android:text="Games Button" />
+<!--    debug button for testing-->
+<!--    <Button android:id="@+id/btnHome"-->
+<!--        android:layout_width="200dp"-->
+<!--        android:layout_height="80dp"-->
+<!--        android:layout_marginBottom="20dp"-->
+<!--        android:layout_gravity="center"-->
+<!--        android:text="Home Button" />-->
 
 
 </androidx.appcompat.widget.LinearLayoutCompat>

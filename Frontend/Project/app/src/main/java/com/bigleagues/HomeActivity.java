@@ -30,7 +30,7 @@ public class HomeActivity extends AppCompatActivity {
 
         cardLeague.setOnClickListener(v -> {
             Intent intent = new Intent(this, LeagueActivity.class);
-            intent.putExtra("LEAGUE_ID", 8L);
+            intent.putExtra("LEAGUE_ID", 11L);
             startActivity(intent);
         });
 
