@@ -1,5 +1,7 @@
 package com.bigleagues.profile;
 
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
@@ -11,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
+import com.bigleagues.MainActivity;
 import com.bigleagues.R;
 import com.bigleagues.data.VolleySingleton;
 
@@ -31,7 +34,8 @@ public class EditUserActivity  extends AppCompatActivity {
         deleteAcBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                String username = "test"; // temporary till we add a saved account
+                SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
+                String username = prefs.getString("username", "");
                 sendDelUser(username);
             }
         });
@@ -51,6 +55,7 @@ public class EditUserActivity  extends AppCompatActivity {
 
                     String msg = response.optString("message", "User deleted!");
                     Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+                    startActivity(new Intent(EditUserActivity.this, MainActivity.class));
                 },
                 error -> {
                     Log.e("DELETE_ERROR", "Error: " + error.toString());

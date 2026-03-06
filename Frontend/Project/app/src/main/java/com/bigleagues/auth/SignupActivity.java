@@ -26,12 +26,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class SignupActivity extends AppCompatActivity {
-
-    /*
-    This is all the code from the activity I am leaving it just for reference.
-    When Implementing this make sure to update this and it's layout xml.
-     */
-
     // UI Components
     private Button createAcBtn, loginAcBtn;
     private EditText usernameText, emailText, fNameText, lNameText, zipcodeText, passText, repeatPassText;

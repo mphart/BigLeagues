@@ -42,7 +42,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         } else if (id == R.id.btnSignup) {
             startActivity(new Intent(MainActivity.this, SignupActivity.class));
         } else if (id == R.id.btnGames) {
-            startActivity(new Intent(MainActivity.this, GamesActivity.class));
+            startActivity(new Intent(MainActivity.this, HomeActivity.class));
         }
     }
 }

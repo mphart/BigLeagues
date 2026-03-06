@@ -1,8 +1,10 @@
 package com.bigleagues.league.ui;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
+import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -11,7 +13,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bigleagues.HomeActivity;
 import com.bigleagues.R;
+import com.bigleagues.auth.LoginActivity;
 import com.bigleagues.league.LeagueService;
 import com.bigleagues.league.model.League;
 import com.bigleagues.league.model.LeagueRuleText;
@@ -22,40 +26,46 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class LeagueActivity extends AppCompatActivity {
-
-    // Top section
-    private TextView tvLeagueName;
-    private TextView tvSportTitle;
-    private TextView tvLeagueMeta;
-    private TextView tvLeagueStatus;
-
-    // Actions
-    private MaterialButton btnLeagueChat;
-    private MaterialButton btnViewMembers;
-    private MaterialButton btnViewRules;
-
-    // Rules preview
+    private TextView tvLeagueName, tvSportTitle, tvLeagueMeta, tvLeagueStatus;
+    private MaterialButton btnLeagueChat, btnViewMembers, btnViewRules, btnSeeAllRules;
     private RecyclerView rvRulesPreview;
-    private MaterialButton btnSeeAllRules;
-
     private RulesPreviewAdapter rulesAdapter;
+    private Button btnDelete, btnEdit;
+    private LeagueService service;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_league);
 
+        service = new LeagueService(this);
+
         bindViews();
         setupRulesPreview();
 
-        // TODO: Replace with however you fetch your League (API/intent/repo)
-        League league = getLeagueFromIntentOrMock();
+        Long leagueId = getIntent().getLongExtra("LEAGUE_ID", -1);
 
-        if (league != null) {
-            renderLeague(league);
+        if (leagueId == -1) {
+            Log.e("LEAGUE", "No league ID passed!");
+            finish();
+            return;
         }
 
-        setupClickListeners(league);
+        LeagueService service = new LeagueService(this);
+        service.getLeague(leagueId, new LeagueService.Callback<League>() {
+            @Override
+            public void onSuccess(League league) {
+                Log.d("LEAGUE", "Loaded league: " + league.name);
+                renderLeague(league);
+                setupClickListeners(league);
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                Log.e("LEAGUE", "Error " + statusCode + ": " + message);
+                Toast.makeText(LeagueActivity.this, message, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void bindViews() {
@@ -67,6 +77,9 @@ public class LeagueActivity extends AppCompatActivity {
         btnLeagueChat = findViewById(R.id.btnLeagueChat);
         btnViewMembers = findViewById(R.id.btnViewMembers);
         btnViewRules = findViewById(R.id.btnViewRules);
+        btnDelete = findViewById(R.id.btn_league_delete);
+        btnEdit = findViewById(R.id.btn_league_edit);
+
 
         rvRulesPreview = findViewById(R.id.rvRulesPreview);
         btnSeeAllRules = findViewById(R.id.btnSeeAllRules);
@@ -88,16 +101,17 @@ public class LeagueActivity extends AppCompatActivity {
 
         // You didn’t include sport in the model; set from league name, intent extra, or default:
         // If you *do* have sport elsewhere, plug it in here.
-        tvSportTitle.setText("Sport: Basketball"); // TODO replace with real sport source
+        tvSportTitle.setText(league.sport != null ? league.sport : "Sport");
 
-        String meta = "Season: " + league.season
-                + " • " + league.teamCount + " teams"
-                + " • " + league.location + ", " + league.state + " " + league.zipcode;
+        String meta = "Location: " + league.state
+                + " • " + league.zipcode;
         tvLeagueMeta.setText(meta);
 
         String commissionerText = "Commissioner ID: " + (league.commissionerId != null ? league.commissionerId : "N/A");
         // You can also add draft/week info if you have it.
         tvLeagueStatus.setText(commissionerText);
+
+        // TODO: connect to games to load next game
 
         // Rules preview list (top 3)
         List<LeagueRuleText> preview = buildRulesPreview(league, 3);
@@ -125,29 +139,46 @@ public class LeagueActivity extends AppCompatActivity {
     private void setupClickListeners(@Nullable League league) {
         btnLeagueChat.setOnClickListener(v -> {
             // TODO: startActivity(new Intent(this, LeagueChatActivity.class));
-            League l = new League(
-                    "Sunday Soccer",
-                    "SOCCER",
-                    "IA",
-                    50010,
-                    42L
-            );
-
-            LeagueService s = new LeagueService(this);
-            s.createLeague(l, new LeagueService.Callback<League>() {
-                public void onSuccess(League data) {
-                    Toast.makeText(LeagueActivity.this, "League created!", Toast.LENGTH_SHORT).show();
-                }
-
-                public void onError(int statusCode, String message) {
-                    Toast.makeText(LeagueActivity.this, message, Toast.LENGTH_LONG).show();
-                    Log.d("CREATE", "onError: " + message);
-                }
-            });
+            Toast.makeText(getApplicationContext(),
+                    "League Chat has not been implemented yet",
+                    Toast.LENGTH_SHORT).show();
         });
 
         btnViewMembers.setOnClickListener(v -> {
             // TODO: startActivity(new Intent(this, MembersActivity.class));
+            Toast.makeText(getApplicationContext(),
+                    "Members has not been implemented yet",
+                    Toast.LENGTH_SHORT).show();
+        });
+
+        btnEdit.setOnClickListener(v -> {
+            Intent intent = new Intent(LeagueActivity.this, EditLeagueActivity.class);
+            intent.putExtra("LEAGUE_ID", league.id);
+            startActivity(intent);
+        });
+
+        btnDelete.setOnClickListener(v -> {
+            new AlertDialog.Builder(this)
+                    .setTitle("Delete League")
+                    .setMessage("Are you sure you want to delete this league?")
+                    .setPositiveButton("Delete", (dialog, which) -> {
+
+                        service.deleteLeague(league.id, new LeagueService.Callback<League>() {
+                            @Override
+                            public void onSuccess(League data) {
+                                Toast.makeText(LeagueActivity.this, "League deleted", Toast.LENGTH_SHORT).show();
+                                startActivity(new Intent(LeagueActivity.this, HomeActivity.class));
+                            }
+
+                            @Override
+                            public void onError(int statusCode, String message) {
+                                Toast.makeText(LeagueActivity.this, message, Toast.LENGTH_LONG).show();
+                            }
+                        });
+
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
         });
 
         btnViewRules.setOnClickListener(v -> openRules(league));
@@ -159,14 +190,5 @@ public class LeagueActivity extends AppCompatActivity {
         Toast.makeText(getApplicationContext(),
                 "Rules has not been implemented yet",
                 Toast.LENGTH_SHORT).show();
-    }
-
-    private League getLeagueFromIntentOrMock() {
-        // Option A: you passed a JSON string extra and use Gson to decode it
-        // String json = getIntent().getStringExtra("league_json");
-        // return new Gson().fromJson(json, League.class);
-
-        // Option B: temporarily return null and load from API async
-        return null;
     }
 }

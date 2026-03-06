@@ -14,9 +14,9 @@ public class League {
     // Optional fields
     public Long id;
     public String location;
-    public int season;
-    public int teamCount;
-    public int memberCount;
+    public Integer season;
+    public Integer teamCount;
+    public Integer memberCount;
     public List<Integer> teamIds;
     public String createdAt;
     public LeagueRules rules;

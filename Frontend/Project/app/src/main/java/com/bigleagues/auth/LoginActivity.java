@@ -121,6 +121,11 @@ public class LoginActivity extends AppCompatActivity {
                     @Override
                     public void onResponse(JSONObject response) {
                         Log.d("Volley Response", response.toString());
+                        SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
+                        SharedPreferences.Editor editor = prefs.edit();
+                        editor.putLong("user_id", response.optLong("id", -1L));
+                        editor.putString("username", response.optString("username", ""));
+                        editor.apply();
                         startActivity(new Intent(LoginActivity.this, HomeActivity.class));
                     }
                 },
