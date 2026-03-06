@@ -12,12 +12,6 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class League {
-  public enum Sport {
-    FOOTBALL,
-    BASKETBALL,
-    SOCCER,
-    OTHER
-  }
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -36,10 +30,10 @@ public class League {
   private String state;
   private boolean ifActive = true;
 
-  private Sport sport;
+  private String sport;
 
   public League(String name, User commissioner, User createdBy, int zipcode, String state, boolean ifActive,
-      Sport sport) {
+      String sport) {
     this.name = name;
     this.commissioner = commissioner;
     this.createdBy = createdBy;

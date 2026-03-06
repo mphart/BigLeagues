@@ -1,4 +1,4 @@
 package bigleagues.leagues;
 
-public record LeagueCreateDTO(Long commissionerId, String name, League.Sport sport, int zipcode, String state) {
+public record LeagueCreateDTO(Long commissionerId, String name, String sport, int zipcode, String state) {
 }

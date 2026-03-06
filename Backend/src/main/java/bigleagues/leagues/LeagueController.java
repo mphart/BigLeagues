@@ -79,8 +79,8 @@ public class LeagueController {
   }
 
   @Transactional
-  @PatchMapping("/league/{id}")
-  ResponseEntity<League> patchLeague(
+  @PutMapping("/league/{id}")
+  ResponseEntity<League> putLeague(
       @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
       @PathVariable Long id, @RequestBody LeagueCreateDTO leagueCreation) {
 
