@@ -14,7 +14,7 @@ import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.R;
-import com.bigleagues.VolleySingleton;
+import com.bigleagues.data.VolleySingleton;
 
 import org.json.JSONException;
 import org.json.JSONObject;

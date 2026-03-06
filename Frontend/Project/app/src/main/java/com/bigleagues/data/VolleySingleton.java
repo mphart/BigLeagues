@@ -1,4 +1,4 @@
-package com.bigleagues;
+package com.bigleagues.data;
 
 import android.content.Context;
 import android.graphics.Bitmap;

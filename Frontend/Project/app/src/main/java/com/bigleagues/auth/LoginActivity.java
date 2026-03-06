@@ -18,9 +18,8 @@ import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.StringRequest;
 import com.bigleagues.HomeActivity;
-import com.bigleagues.profile.EditUserActivity;
 import com.bigleagues.R;
-import com.bigleagues.VolleySingleton;
+import com.bigleagues.data.VolleySingleton;
 
 import org.json.JSONObject;
 
