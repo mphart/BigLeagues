@@ -66,7 +66,7 @@ public class AccessToken {
   public AccessToken(Long sub) {
     KeyManager.Key k = KeyManager.getKey("accessToken");
     this.hdr = new Header(k);
-    this.requiredContent = new MContent(sub, 60 * 15);
+    this.requiredContent = new MContent(sub, 60 * 60);
   }
 
   private AccessToken() {
