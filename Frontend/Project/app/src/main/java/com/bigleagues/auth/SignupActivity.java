@@ -1,4 +1,4 @@
-package com.example.androidexample;
+package com.bigleagues.auth;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -10,14 +10,14 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Spinner;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
-import com.android.volley.Response;
-import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonObjectRequest;
+import com.bigleagues.profile.EditUserActivity;
+import com.bigleagues.R;
+import com.bigleagues.data.VolleySingleton;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -111,7 +111,6 @@ public class SignupActivity extends AppCompatActivity {
                 }
 
                 sendSignup();
-                startActivity(new Intent(SignupActivity.this, EditUserActivity.class));
             }
         });
 
@@ -152,6 +151,7 @@ public class SignupActivity extends AppCompatActivity {
                 URL_SIGNUP,
                 body,
                 response -> {
+                    startActivity(new Intent(SignupActivity.this, LoginActivity.class));
                     Toast.makeText(this, "Signup success!", Toast.LENGTH_SHORT).show();
                     Log.d("VOLLEY_SUCCESS", response.toString());
                 },

@@ -9,29 +9,33 @@
     android:gravity="center">
 
     <TextView
+        android:id="@+id/game_list_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
         android:textSize="30sp"
-        android:text="Possible starting activity for games"
+        android:text="Showing 0 games"
         android:textStyle="bold"
-        android:gravity="center" />  <!-- Centers text inside TextView -->
-
-    <ImageView
-        android:id="@+id/imgView"
-        android:layout_width="350dp"
-        android:layout_height="250dp"
-        android:layout_marginTop="150dp"
-        android:layout_gravity="center"
-        android:scaleType="fitCenter" >
-    </ImageView>
+        android:gravity="center" />
 
     <Button
-        android:id="@+id/btnImageReq"
+        android:id="@+id/btnCreateGame"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:text="Image Request" />
+        android:text="Create Game" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:id="@+id/game_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+
 
 </androidx.appcompat.widget.LinearLayoutCompat>
 

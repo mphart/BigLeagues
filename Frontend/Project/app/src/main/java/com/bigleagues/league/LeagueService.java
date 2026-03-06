@@ -1,0 +1,202 @@
+package com.bigleagues.league;
+
+import static android.content.Context.MODE_PRIVATE;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.util.Log;
+
+import com.android.volley.AuthFailureError;
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.bigleagues.data.VolleySingleton;
+import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.league.model.League;
+import com.google.gson.Gson;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+
+public class LeagueService {
+
+    public interface Callback<T> {
+        void onSuccess(T data);
+        void onError(int statusCode, String message);
+    }
+
+    private final Context ctx;
+    //private final SessionManager session; // TODO: need to implement this or use Mason's shared prefs
+    private final Gson gson = new Gson();
+
+    public LeagueService(Context ctx) {
+        this.ctx = ctx.getApplicationContext();
+        //this.session = new SessionManager(this.ctx);
+    }
+
+    private Map<String, String> authHeaders() throws AuthFailureError {
+        //String token = session.getToken();
+        SharedPreferences prefs = ctx.getSharedPreferences("app", MODE_PRIVATE);
+        String token = prefs.getString("token", "abcd");
+
+        if (token == null || token.isEmpty()) {
+            throw new AuthFailureError("Missing token");
+        }
+
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Authorization", "Bearer " + token);
+        headers.put("Content-Type", "application/json");
+
+        return headers;
+    }
+
+    /* ---------------- GET LEAGUE ---------------- */
+
+    public void getLeague(long id, Callback<League> cb) {
+
+        String url = ApiEndpoints.leagueById(id);
+
+        JsonObjectRequest request = new JsonObjectRequest(
+                Request.Method.GET,
+                url,
+                null,
+                response -> {
+                    League league = gson.fromJson(response.toString(), League.class);
+                    cb.onSuccess(league);
+                },
+                error -> cb.onError(
+                        error.networkResponse != null ? error.networkResponse.statusCode : -1,
+                        parseError(error)
+                )
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(ctx).addToRequestQueue(request);
+    }
+
+    /* ---------------- CREATE LEAGUE ---------------- */
+
+    public void createLeague(League dto, Callback<League> cb) {
+
+        String url = ApiEndpoints.BASE_URL + ApiEndpoints.LEAGUE;
+
+        Log.d("CREATE", "onError: " + url);
+
+        JSONObject body;
+
+        try {
+            body = new JSONObject(gson.toJson(dto));
+        } catch (JSONException e) {
+            cb.onError(-1, "JSON error: " + e.getMessage());
+            return;
+        }
+
+        JsonObjectRequest request = new JsonObjectRequest(
+                Request.Method.POST,
+                url,
+                body,
+                response -> {
+                    League league = gson.fromJson(response.toString(), League.class);
+                    cb.onSuccess(league);
+                },
+                error -> cb.onError(
+                        error.networkResponse != null ? error.networkResponse.statusCode : -1,
+                        parseError(error)
+                )
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(ctx).addToRequestQueue(request);
+    }
+
+    /* ---------------- PATCH LEAGUE ---------------- */
+
+    public void patchLeague(long id, League dto, Callback<League> cb) {
+
+        String url = ApiEndpoints.leagueById(id);
+
+        JSONObject body;
+
+        try {
+            body = new JSONObject(gson.toJson(dto));
+        } catch (JSONException e) {
+            cb.onError(-1, "JSON error: " + e.getMessage());
+            return;
+        }
+
+        JsonObjectRequest request = new JsonObjectRequest(
+                Request.Method.PATCH,
+                url,
+                body,
+                response -> {
+                    League league = gson.fromJson(response.toString(), League.class);
+                    cb.onSuccess(league);
+                },
+                error -> cb.onError(
+                        error.networkResponse != null ? error.networkResponse.statusCode : -1,
+                        parseError(error)
+                )
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(ctx).addToRequestQueue(request);
+    }
+
+    /* ---------------- DELETE LEAGUE ---------------- */
+
+    public void deleteLeague(long id, Callback<League> cb) {
+
+        String url = ApiEndpoints.leagueById(id);
+
+        JsonObjectRequest request = new JsonObjectRequest(
+                Request.Method.DELETE,
+                url,
+                null,
+                response -> {
+                    League league = gson.fromJson(response.toString(), League.class);
+                    cb.onSuccess(league);
+                },
+                error -> cb.onError(
+                        error.networkResponse != null ? error.networkResponse.statusCode : -1,
+                        parseError(error)
+                )
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(ctx).addToRequestQueue(request);
+    }
+
+    /* ---------------- ERROR PARSER ---------------- */
+
+    private String parseError(com.android.volley.VolleyError error) {
+
+        if (error.networkResponse != null && error.networkResponse.data != null) {
+            return new String(error.networkResponse.data, StandardCharsets.UTF_8);
+        }
+
+        if (error.getMessage() != null) {
+            return error.getMessage();
+        }
+
+        return "Unknown error";
+    }
+}

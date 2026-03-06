@@ -1,4 +1,4 @@
-package com.example.androidexample;
+package com.bigleagues.profile;
 
 import android.net.Uri;
 import android.os.Bundle;
@@ -11,10 +11,10 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
-import com.android.volley.toolbox.StringRequest;
+import com.bigleagues.R;
+import com.bigleagues.data.VolleySingleton;
 
 import org.json.JSONObject;
-
 import java.nio.charset.StandardCharsets;
 
 public class EditUserActivity  extends AppCompatActivity {
