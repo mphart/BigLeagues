@@ -76,7 +76,7 @@ public class GameController {
     // GET /games/{leagueID}
     //Allows you to search games in a specified league ONLY
     //Send gameID as well
-    @GetMapping("/{leagueID}")
+    @GetMapping("/league/{leagueID}")
     public ResponseEntity<?> listGamesByLeagueID(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
             @PathVariable Long leagueID) {
