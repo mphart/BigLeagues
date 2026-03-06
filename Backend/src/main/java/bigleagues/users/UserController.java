@@ -50,7 +50,7 @@ public class UserController {
   }
 
   @Transactional
-  @PatchMapping("/user")
+  @PutMapping("/user")
   public ResponseEntity<?> updateCurrentUser(
       @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
       @Valid @RequestBody UserUpdateDTO updateRequest) {

@@ -1,0 +1,10 @@
+[Unit]
+Description=Completely rebuild BigLeagues at midnight
+
+[Timer]
+OnCalendar=midnight
+Persistent=true
+Unit=bigleagues.service
+
+[Install]
+WantedBy=timers.target
