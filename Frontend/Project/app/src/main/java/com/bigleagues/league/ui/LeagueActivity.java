@@ -27,7 +27,7 @@ import java.util.List;
 
 public class LeagueActivity extends AppCompatActivity {
     private TextView tvLeagueName, tvSportTitle, tvLeagueMeta, tvLeagueStatus;
-    private MaterialButton btnLeagueChat, btnViewMembers, btnViewRules, btnSeeAllRules;
+    private MaterialButton btnLeagueChat, btnViewMembers, btnViewRules, btnSeeAllRules, btnViewGame;
     private RecyclerView rvRulesPreview;
     private RulesPreviewAdapter rulesAdapter;
     private Button btnDelete, btnEdit;
@@ -77,6 +77,7 @@ public class LeagueActivity extends AppCompatActivity {
         btnLeagueChat = findViewById(R.id.btnLeagueChat);
         btnViewMembers = findViewById(R.id.btnViewMembers);
         btnViewRules = findViewById(R.id.btnViewRules);
+        btnViewGame = findViewById(R.id.btnGameDetails);
         btnDelete = findViewById(R.id.btn_league_delete);
         btnEdit = findViewById(R.id.btn_league_edit);
 
@@ -148,6 +149,13 @@ public class LeagueActivity extends AppCompatActivity {
             // TODO: startActivity(new Intent(this, MembersActivity.class));
             Toast.makeText(getApplicationContext(),
                     "Members has not been implemented yet",
+                    Toast.LENGTH_SHORT).show();
+        });
+
+        btnViewGame.setOnClickListener(v -> {
+            // TODO: startActivity(new Intent(this, MembersActivity.class));
+            Toast.makeText(getApplicationContext(),
+                    "Games from league has not been implemented yet",
                     Toast.LENGTH_SHORT).show();
         });
 

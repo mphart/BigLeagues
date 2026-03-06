@@ -32,7 +32,7 @@ public class SignupActivity extends AppCompatActivity {
     private Spinner stateDrop;
 
     // API URL to fetch JSON object data
-    private static final String URL_SIGNUP = "http://coms-3090-020.class.las.iastate.edu:8080/users";
+    private static final String URL_SIGNUP = "http://coms-3090-020.class.las.iastate.edu:8080/user";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
