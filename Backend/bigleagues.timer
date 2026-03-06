@@ -2,7 +2,7 @@
 Description=Completely rebuild BigLeagues at midnight
 
 [Timer]
-OnCalendar=midnight
+OnCalendar=*-*-* 00:00:00
 Persistent=true
 Unit=bigleagues.service
 
