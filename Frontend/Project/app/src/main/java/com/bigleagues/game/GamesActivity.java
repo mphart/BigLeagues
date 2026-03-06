@@ -4,6 +4,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -11,6 +12,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
 import com.android.volley.Response;
 import com.android.volley.VolleyError;
@@ -37,8 +39,8 @@ public class GamesActivity extends AppCompatActivity {
     private TextView gameListHeader;
 
     // API URL for fetching JSON data
-//    private static final String GET_GAMES_ARRAY = "http://coms-3090-020.class.las.iastate.edu:8080/games";
-    private static final String GET_GAMES_ARRAY = "http://10.0.2.2:3000/games";
+    private static final String GET_GAMES_ARRAY = "http://coms-3090-020.class.las.iastate.edu:8080/games/league/";
+//    private static final String GET_GAMES_ARRAY = "http://10.0.2.2:3000/games";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,7 +55,9 @@ public class GamesActivity extends AppCompatActivity {
         btnCreateGame.setOnClickListener(new View.OnClickListener(){
             @Override
             public void onClick(View view) {
-                startActivity(new Intent(GamesActivity.this, CreateGameActivity.class));
+                Intent intent = new Intent(GamesActivity.this, CreateGameActivity.class);
+                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", 0));
+                startActivity(intent);
             }
         });
 
@@ -76,23 +80,30 @@ public class GamesActivity extends AppCompatActivity {
             params.weight = 1f;
             matchLayout.setLayoutParams(params);
 
-            seeMoreButton.setText("See More");
-            seeMoreButton.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    startActivity(new Intent(GamesActivity.this, GameInfoActivity.class));
-                }
-            });
-
             JSONObject json;
             try {
                 json = games.getJSONObject(i);
 
-                idTextView.setText(Long.toString(json.getLong("gameID")));
+                idTextView.setText(Long.toString(json.getLong("id")));
 
                 String team1ID = ""+json.getLong("team1ID");
                 String team2ID = ""+json.getLong("team2ID");
                 teamsTextView.setText("Team#"+team1ID+" vs "+"Team#"+team2ID);
+
+                seeMoreButton.setText("See More");
+                seeMoreButton.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        Intent intent = new Intent(GamesActivity.this, GameInfoActivity.class);
+                        intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", 0));
+                        try {
+                            intent.putExtra("GAME_ID", json.getLong("id"));
+                        } catch (JSONException e) {
+                            throw new RuntimeException(e);
+                        }
+                        startActivity(intent);
+                    }
+                });
 
                 statusTextView.setText(json.getString("status"));
             } catch (JSONException e) {
@@ -115,7 +126,7 @@ public class GamesActivity extends AppCompatActivity {
         // Creating a new JSON array request
         JsonArrayRequest jsonArrReq = new JsonArrayRequest(
                 Request.Method.GET, // HTTP method (GET request)
-                GET_GAMES_ARRAY, // API URL
+                GET_GAMES_ARRAY.concat(""+getIntent().getLongExtra("LEAGUE_ID", 0)), // API URL
                 null, // Request body
                 new Response.Listener<JSONArray>() {
                     @Override
@@ -141,23 +152,16 @@ public class GamesActivity extends AppCompatActivity {
                     }
                 }) {
             @Override
-            public Map<String, String> getHeaders() {
-                // Headers for the request (if needed)
-                Map<String, String> headers = new HashMap<>();
-                // Example headers (uncomment if needed)
-                // headers.put("Authorization", "Bearer YOUR_ACCESS_TOKEN");
-                // headers.put("Content-Type", "application/json");
-                return headers;
-            }
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                // Define headers if needed
+                HashMap<String, String> headers = new HashMap<>();
 
-            @Override
-            protected Map<String, String> getParams() {
-                // Parameters for the request (if needed)
-                Map<String, String> params = new HashMap<>();
-                // Example parameters (uncomment if needed)
-                // params.put("param1", "value1");
-                // params.put("param2", "value2");
-                return params;
+                SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
+                String token = prefs.getString("token", "abcd");
+                headers.put("Authorization", "Bearer ".concat(token));
+
+                headers.put("Content-Type", "application/json");
+                return headers;
             }
         };
 

@@ -9,30 +9,132 @@
     android:gravity="center">
 
     <TextView
+        android:id="@+id/txt_gameinfo_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
         android:textSize="30sp"
-        android:text="Possible starting activity for games"
+        android:text=""
         android:textStyle="bold"
-        android:gravity="center" />  <!-- Centers text inside TextView -->
+        android:gravity="center" />
 
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent">
+    <TextView
+        android:id="@+id/txt_gameinfo_teams"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Team# vs Team#"
+        android:textSize="20dp"
+        android:textColor="#000000">
+    </TextView>
 
-        <LinearLayout
-            android:id="@+id/game_list"
-            android:layout_width="match_parent"
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginBottom="30dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="vertical" />
-    </ScrollView>
+            android:text="Location:"
+            android:textSize="20dp"
+            android:textColor="#000000">
+        </TextView>
+
+        <EditText
+            android:id="@+id/edt_gameinfo_location"
+            android:layout_width="wrap_content"
+            android:layout_height="50dp">
+        </EditText>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginBottom="30dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Date:"
+            android:textSize="20dp"
+            android:textColor="#000000">
+        </TextView>
+
+        <EditText
+            android:id="@+id/edt_gameinfo_date"
+            android:layout_width="wrap_content"
+            android:layout_height="50dp">
+        </EditText>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginBottom="30dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Time:"
+            android:textSize="20dp"
+            android:textColor="#000000">
+        </TextView>
+
+        <EditText
+            android:id="@+id/edt_gameinfo_time"
+            android:layout_width="wrap_content"
+            android:layout_height="50dp">
+        </EditText>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginBottom="30dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Status:"
+            android:textSize="20dp"
+            android:textColor="#000000">
+        </TextView>
+
+        <Spinner
+            android:id="@+id/spn_gameinfo_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
 
     <Button
-        android:id="@+id/btnArrayReq"
+        android:id="@+id/btn_gameinfo_back"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:text="Array Request" />
+        android:text="Back" />
+
+    <Button
+        android:id="@+id/btn_gameinfo_save"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:backgroundTint="@color/lime"
+        android:text="Save" />
+
+    <Button
+        android:id="@+id/btn_gameinfo_delete"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:backgroundTint="@color/red"
+        android:text="Delete" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

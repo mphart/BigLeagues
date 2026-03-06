@@ -109,7 +109,7 @@ public class KeyManager {
     _KeyManager km = store.get(domain);
 
     if (km == null) {
-      km = new _KeyManager(60 * 15, 4);
+      km = new _KeyManager(60 * 60, 4);
       store.put(domain, km);
     }
 

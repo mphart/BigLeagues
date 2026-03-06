@@ -20,7 +20,7 @@ public class UserController {
 
   @GetMapping("/user")
   public ResponseEntity<?> getCurrentUser(
-      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader) {
 
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
@@ -32,7 +32,7 @@ public class UserController {
 
       Long userId = token.getRequiredContent().getSub();
 
-      User user = userRepository.findById(userId);
+      User user = userRepository.findById(userId).get();
 
       if (user == null) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
@@ -64,7 +64,7 @@ public class UserController {
       AccessToken token = AccessToken.parse(tokenString);
       Long userId = token.getRequiredContent().getSub();
 
-      User user = userRepository.findById(userId);
+      User user = userRepository.findById(userId).get();
       if (user == null) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
       }
