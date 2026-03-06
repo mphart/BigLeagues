@@ -1,5 +1,7 @@
 package bigleagues.leagues;
 
+import org.hibernate.annotations.NotFound;
+import org.springframework.data.crossstore.ChangeSetPersister.NotFoundException;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 
@@ -72,7 +74,7 @@ public class LeagueController {
         throw new SecurityException();
       }
 
-      League response = leagueRepository.findById(id).get();
+      League response = leagueRepository.findById(id).orElseThrow(() -> new NotFoundException());
 
       return ResponseEntity.ok(response);
 
@@ -80,6 +82,8 @@ public class LeagueController {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e);
     } catch (IllegalArgumentException e) {
       return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e);
+    } catch (NotFoundException e) {
+      return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     } catch (Exception e) {
       return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e);
     }
