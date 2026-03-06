@@ -6,8 +6,10 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -22,6 +24,7 @@ import com.bigleagues.R;
 import com.bigleagues.VolleySingleton;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.HashMap;
@@ -30,7 +33,9 @@ import java.util.Map;
 public class GameInfoActivity extends AppCompatActivity {
 
     TextView headingText, teamsText;
-    EditText locationText, dateText, timeText, statusText;
+    EditText locationText, dateText, timeText;
+
+    Spinner statusDrop;
     Button backButton, saveButton, deleteButton;
 
     JSONObject game = null;
@@ -53,12 +58,32 @@ public class GameInfoActivity extends AppCompatActivity {
         locationText = findViewById(R.id.edt_gameinfo_location);
         dateText = findViewById(R.id.edt_gameinfo_date);
         timeText = findViewById(R.id.edt_gameinfo_time);
-        //statusText = findViewById();
+        statusDrop = findViewById(R.id.spn_gameinfo_status);
         backButton = findViewById(R.id.btn_gameinfo_back);
         saveButton = findViewById(R.id.btn_gameinfo_save);
         deleteButton = findViewById(R.id.btn_gameinfo_delete);
 
+        String[] states = {"In-Progress","Completed","Scheduled"};
+        ArrayAdapter<String> stateAdapter =
+                new ArrayAdapter<>(
+                        this,
+                        android.R.layout.simple_spinner_item,
+                        states
+                );
+        stateAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        statusDrop.setAdapter(stateAdapter);
 
+        if(game != null){
+            try{
+                locationText.setText(game.getString("location"));
+                String isodatetime = game.getString("date");
+                dateText.setText(isodatetime.split("T")[0]);
+                timeText.setText(isodatetime.split("T")[1].substring(0,5));
+                statusDrop.setSelection(2); // TODO
+            } catch(JSONException e){
+                System.err.println(e);
+            }
+        }
 
         backButton.setOnClickListener(new View.OnClickListener(){
             @Override
@@ -134,10 +159,21 @@ public class GameInfoActivity extends AppCompatActivity {
     }
 
     private void updateGameById(long id){
+        JSONObject body = new JSONObject();
+        try{
+           body.put("gameID", id);
+           body.put("status", statusDrop.getSelectedItem().toString());
+           body.put("location", locationText.getText().toString());
+           body.put("date", dateText.getText()+"T"+timeText.getText()+":00.000Z");
+        } catch(JSONException e){
+            System.err.println(e);
+        }
+
+
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.GET,
                 UPDATE_GAME_URL,
-                null,
+                body,
                 new Response.Listener<JSONObject>() {
                     @Override
                     public void onResponse(JSONObject response) {
