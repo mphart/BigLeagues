@@ -33,8 +33,11 @@ public class LeagueController {
       String tokenString = authHeader.substring(7);
       AccessToken token = AccessToken.parse(tokenString);
 
-      User commissioner = userRepository.getReferenceById(leagueCreation.commissionerId());
-      User createdBy = userRepository.getReferenceById(token.getRequiredContent().getSub());
+      User commissioner = userRepository.findById(leagueCreation.commissionerId())
+          .orElseThrow(() -> new IllegalArgumentException(
+              "User with ID " + leagueCreation.commissionerId() + " does not exist"));
+      User createdBy = userRepository.findById(token.getRequiredContent().getSub())
+          .orElseThrow(() -> new SecurityException());
 
       League response = new League(leagueCreation.name(), commissioner, createdBy, leagueCreation.zipcode(),
           leagueCreation.state(), true, leagueCreation.sport());
@@ -73,6 +76,8 @@ public class LeagueController {
 
     } catch (SecurityException e) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    } catch (IllegalArgumentException e) {
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
     } catch (Exception e) {
       return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
     }
@@ -98,8 +103,12 @@ public class LeagueController {
 
       League response = leagueRepository.findById(id).get();
 
+      User commissioner = userRepository.findById(leagueCreation.commissionerId())
+          .orElseThrow(() -> new IllegalArgumentException(
+              "User with ID " + leagueCreation.commissionerId() + " does not exist"));
+
       response.setName(leagueCreation.name());
-      response.setCommissioner(userRepository.getReferenceById(leagueCreation.commissionerId()));
+      response.setCommissioner(commissioner);
       response.setState(leagueCreation.state());
       response.setZipcode(leagueCreation.zipcode());
       response.setSport(leagueCreation.sport());
@@ -110,6 +119,8 @@ public class LeagueController {
 
     } catch (SecurityException e) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    } catch (IllegalArgumentException e) {
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
     } catch (Exception e) {
       return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
     }
