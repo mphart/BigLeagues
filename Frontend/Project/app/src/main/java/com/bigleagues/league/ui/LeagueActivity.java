@@ -2,6 +2,7 @@ package com.bigleagues.league.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -11,6 +12,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.R;
+import com.bigleagues.league.LeagueService;
 import com.bigleagues.league.model.League;
 import com.bigleagues.league.model.LeagueRuleText;
 import com.bigleagues.league.adapter.RulesPreviewAdapter;
@@ -123,6 +125,25 @@ public class LeagueActivity extends AppCompatActivity {
     private void setupClickListeners(@Nullable League league) {
         btnLeagueChat.setOnClickListener(v -> {
             // TODO: startActivity(new Intent(this, LeagueChatActivity.class));
+            League l = new League(
+                    "Sunday Soccer",
+                    "SOCCER",
+                    "IA",
+                    50010,
+                    42L
+            );
+
+            LeagueService s = new LeagueService(this);
+            s.createLeague(l, new LeagueService.Callback<League>() {
+                public void onSuccess(League data) {
+                    Toast.makeText(LeagueActivity.this, "League created!", Toast.LENGTH_SHORT).show();
+                }
+
+                public void onError(int statusCode, String message) {
+                    Toast.makeText(LeagueActivity.this, message, Toast.LENGTH_LONG).show();
+                    Log.d("CREATE", "onError: " + message);
+                }
+            });
         });
 
         btnViewMembers.setOnClickListener(v -> {

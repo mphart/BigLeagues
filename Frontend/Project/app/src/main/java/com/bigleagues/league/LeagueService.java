@@ -1,6 +1,10 @@
 package com.bigleagues.league;
 
+import static android.content.Context.MODE_PRIVATE;
+
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.util.Log;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
@@ -25,16 +29,18 @@ public class LeagueService {
     }
 
     private final Context ctx;
-    private final SessionManager session; // TODO: need to implement this or use Mason's shared prefs
+    //private final SessionManager session; // TODO: need to implement this or use Mason's shared prefs
     private final Gson gson = new Gson();
 
     public LeagueService(Context ctx) {
         this.ctx = ctx.getApplicationContext();
-        this.session = new SessionManager(this.ctx);
+        //this.session = new SessionManager(this.ctx);
     }
 
     private Map<String, String> authHeaders() throws AuthFailureError {
-        String token = session.getToken();
+        //String token = session.getToken();
+        SharedPreferences prefs = ctx.getSharedPreferences("app", MODE_PRIVATE);
+        String token = prefs.getString("token", "abcd");
 
         if (token == null || token.isEmpty()) {
             throw new AuthFailureError("Missing token");
@@ -79,7 +85,9 @@ public class LeagueService {
 
     public void createLeague(League dto, Callback<League> cb) {
 
-        String url = ApiEndpoints.LEAGUE;
+        String url = ApiEndpoints.BASE_URL + ApiEndpoints.LEAGUE;
+
+        Log.d("CREATE", "onError: " + url);
 
         JSONObject body;
 
