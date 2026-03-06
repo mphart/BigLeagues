@@ -21,7 +21,7 @@ public class LeagueController {
 
   @Transactional
   @PostMapping("/league")
-  ResponseEntity<League> postLeague(
+  ResponseEntity<?> postLeague(
       @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
       @RequestBody LeagueCreateDTO leagueCreation) {
 
@@ -47,14 +47,16 @@ public class LeagueController {
       return ResponseEntity.ok(response);
 
     } catch (SecurityException e) {
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e);
+    } catch (IllegalArgumentException e) {
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e);
     } catch (Exception e) {
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e);
     }
   }
 
   @GetMapping("/league/{id}")
-  ResponseEntity<League> getLeague(
+  ResponseEntity<?> getLeague(
       @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
       @PathVariable Long id) {
 
@@ -75,11 +77,11 @@ public class LeagueController {
       return ResponseEntity.ok(response);
 
     } catch (SecurityException e) {
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e);
     } catch (IllegalArgumentException e) {
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e);
     } catch (Exception e) {
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e);
     }
   }
 
