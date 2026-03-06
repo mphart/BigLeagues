@@ -1,0 +1,23 @@
+[Unit]
+Description=Sexy League Game GAMBLING ;)
+After=network.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+
+ExecStartPre=/usr/bin/mkdir -p /opt/bigleague
+ExecStartPre=/usr/bin/rm -rf /opt/bigleague/repo
+
+ExecStartPre=/usr/bin/git clone https://oauth2:glpat-_DIUJsvcLOZfbrS4-ZvmHm86MQp1OjN1YQk.01.0z0f52rgk@git.las.iastate.edu/cs309/2026spring/2_sc_7.git /opt/bigleague/repo
+
+ExecStartPre=/usr/bin/mvn -f /opt/bigleague/repo/Backend/pom.xml clean install
+
+ExecStart=/usr/bin/java -jar /opt/bigleague/repo/Backend/target/bigleagues-1.0.0.jar
+
+Restart=always
+TimeoutSec=300
+
+[Install]
+WantedBy=multi-user.target

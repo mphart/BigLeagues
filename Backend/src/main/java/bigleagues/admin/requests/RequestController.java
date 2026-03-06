@@ -18,9 +18,14 @@ class RequestController {
 
   @GetMapping("/admin/requests")
   public ResponseEntity<Vector<Request>> getRequests(@RequestParam(name = "sort", defaultValue = "asc") String sort,
-      @RequestParam(name = "sortBy", defaultValue = "time") String sortBy) {
+      @RequestParam(name = "sortBy", defaultValue = "time") String sortBy,
+      @RequestParam(name = "endpoint") String endpoint) {
     Vector<Request> res = new Vector<>();
     for (Map.Entry<String, Request> r : Request.getRequests()) {
+      if (endpoint != null) {
+        if (!endpoint.equals(r.getValue().getEndpoint()))
+          continue;
+      }
       res.add(r.getValue());
     }
 
