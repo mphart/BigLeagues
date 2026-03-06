@@ -3,8 +3,6 @@ package bigleagues.admin.requests;
 import java.time.LocalDateTime;
 import java.util.*;
 
-import org.springframework.http.*;
-
 public class Request {
   private static HashMap<String, Request> _requests = new HashMap<>();
   private String id;

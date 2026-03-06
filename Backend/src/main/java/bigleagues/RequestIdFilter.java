@@ -2,7 +2,6 @@ package bigleagues;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
