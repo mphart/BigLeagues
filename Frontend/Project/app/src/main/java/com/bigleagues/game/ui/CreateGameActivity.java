@@ -1,4 +1,4 @@
-package com.bigleagues.game;
+package com.bigleagues.game.ui;
 
 import android.content.Intent;
 import android.content.SharedPreferences;

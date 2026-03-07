@@ -5,7 +5,7 @@ import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.bigleagues.game.GamesActivity;
+import com.bigleagues.game.ui.GamesActivity;
 import com.bigleagues.league.ui.CreateLeagueActivity;
 import com.bigleagues.league.ui.LeagueActivity;
 import com.bigleagues.profile.EditUserActivity;

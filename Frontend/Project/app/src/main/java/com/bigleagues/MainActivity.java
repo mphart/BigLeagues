@@ -9,7 +9,6 @@ import android.widget.Button;
 
 import com.bigleagues.auth.LoginActivity;
 import com.bigleagues.auth.SignupActivity;
-import com.bigleagues.game.GamesActivity;
 
 public class MainActivity extends AppCompatActivity implements View.OnClickListener {
 

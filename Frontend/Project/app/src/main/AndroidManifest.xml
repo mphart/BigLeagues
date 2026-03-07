@@ -30,16 +30,16 @@
             android:name=".profile.EditUserActivity"
             android:exported="false"/>
         <activity
-            android:name=".game.GamesActivity"
+            android:name=".game.ui.GamesActivity"
             android:exported="false" />
         <activity
-            android:name=".game.GameInfoActivity"
+            android:name=".game.ui.GameInfoActivity"
             android:exported="false" />
         <activity
             android:name=".auth.LoginActivity"
             android:exported="false" />
         <activity
-            android:name=".game.CreateGameActivity"
+            android:name=".game.ui.CreateGameActivity"
             android:exported="false" />
         <activity
             android:name=".HomeActivity"

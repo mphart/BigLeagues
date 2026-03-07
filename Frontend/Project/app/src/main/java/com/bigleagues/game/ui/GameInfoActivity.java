@@ -1,4 +1,4 @@
-package com.bigleagues.game;
+package com.bigleagues.game.ui;
 
 import android.content.Context;
 import android.content.Intent;
@@ -23,7 +23,6 @@ import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.R;
 import com.bigleagues.data.VolleySingleton;
 
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
