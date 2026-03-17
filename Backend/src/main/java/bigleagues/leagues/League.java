@@ -1,9 +1,12 @@
 package bigleagues.leagues;
 
+import bigleagues.teams.Team;
 import bigleagues.users.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
+
+import java.util.List;
 
 @Entity
 @Table(name = "leagues")
@@ -25,6 +28,9 @@ public class League {
   private User commissioner;
   @ManyToOne()
   private User createdBy;
+  //Owning side of league and team relation
+  @OneToMany(mappedBy = "league")
+  private List<Team> teams;
 
   private int zipcode;
   private String state;
