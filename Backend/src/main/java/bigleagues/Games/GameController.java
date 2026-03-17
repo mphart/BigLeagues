@@ -1,6 +1,8 @@
 package bigleagues.Games;
 
 import bigleagues.auth.AccessToken;
+import bigleagues.leagues.League;
+import bigleagues.leagues.LeagueRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
@@ -26,9 +28,11 @@ import java.util.Objects;
 public class GameController {
 
   private final GameRepository gameRepository;
+  private final LeagueRepository leagueRepository;
 
-  public GameController(GameRepository gameRepository) {
+  public GameController(GameRepository gameRepository, LeagueRepository leagueRepository) {
     this.gameRepository = gameRepository;
+    this.leagueRepository = leagueRepository;
   }
 
   // GET /games
@@ -57,7 +61,7 @@ public class GameController {
         // Converts the games into gameDTOs with the specified fields
         response.add(new GameDTO(
             game.getGameID(),
-            game.getLeagueID(),
+            getLeagueID(game),
             game.getTeam1ID(),
             game.getTeam2ID(),
             game.getStatus().name(),
@@ -76,7 +80,7 @@ public class GameController {
     }
   }
 
-  // GET /games/{leagueID}
+  // GET /games/league/{leagueID}
   // Allows you to search games in a specified league ONLY
   // Send gameID as well
   @GetMapping("/league/{leagueID}")
@@ -97,7 +101,7 @@ public class GameController {
       // Validates token; throws error if invalid
       token.getRequiredContent();
       // Fetches games by LeagueID
-      List<Game> games = gameRepository.findAllByLeagueID(leagueID);
+      List<Game> games = gameRepository.findAllByLeague_Id(leagueID);
       // Returns 404 if no games exist for this league
       if (games.isEmpty()) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No games in that league");
@@ -108,7 +112,7 @@ public class GameController {
       for (Game game : games) {
         response.add(new GameDTO(
             game.getGameID(),
-            game.getLeagueID(),
+            getLeagueID(game),
             game.getTeam1ID(),
             game.getTeam2ID(),
             game.getStatus().name(),
@@ -154,7 +158,7 @@ public class GameController {
       }
 
       // Converts games into gameDTOs with the specified fields
-      GameDTO response = new GameDTO(game.getGameID(), game.getLeagueID(), game.getTeam1ID(), game.getTeam2ID(),
+      GameDTO response = new GameDTO(game.getGameID(), getLeagueID(game), game.getTeam1ID(), game.getTeam2ID(),
           game.getStatus().name(), game.getTime().toString(), game.getLocation());
 
       // Returns a 200 OK on success
@@ -198,7 +202,7 @@ public class GameController {
       for (Game game : games) {
         response.add(new GameDTO(
             game.getGameID(),
-            game.getLeagueID(),
+            getLeagueID(game),
             game.getTeam1ID(),
             game.getTeam2ID(),
             game.getStatus().name(),
@@ -263,8 +267,13 @@ public class GameController {
       // Validates token; throws error if invalid
       token.getRequiredContent();
 
+      League league = leagueRepository.findById(req.leagueID()).orElse(null);
+      if (league == null) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No league with that ID");
+      }
+
       // Create a game (Auto set to "Scheduled")
-      Game game = new Game(req.leagueID(), req.team1ID(), req.team2ID(), Instant.parse(req.time()), req.location());
+      Game game = new Game(league, req.team1ID(), req.team2ID(), Instant.parse(req.time()), req.location());
       // Save the game in the game repo
       gameRepository.save(game);
       // 200 OK
@@ -332,7 +341,7 @@ public class GameController {
       // Save the changes
       gameRepository.save(game);
       // Create a gameDTO object to return
-      GameDTO response = new GameDTO(game.getGameID(), game.getLeagueID(), game.getTeam1ID(), game.getTeam2ID(),
+      GameDTO response = new GameDTO(game.getGameID(), getLeagueID(game), game.getTeam1ID(), game.getTeam2ID(),
           game.getStatus().name(), game.getTime().toString(), game.getLocation());
       // Returns 200 OK on success
       return ResponseEntity.ok(response);
@@ -388,5 +397,9 @@ public class GameController {
     } catch (Exception e) {
       return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to delete game: " + e.getMessage());
     }
+  }
+
+  private Long getLeagueID(Game game) {
+    return game.getLeague() != null ? game.getLeague().getId() : null;
   }
 }

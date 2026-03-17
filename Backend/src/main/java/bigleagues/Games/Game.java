@@ -5,6 +5,7 @@ package bigleagues.Games;
  * @author Dylan Kramer
  */
 
+import bigleagues.leagues.League;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -22,9 +23,9 @@ public class Game {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long gameID;
 
-    //Foreign key - WILL be @ManyToOne relation when Leagues are created
-    @Column(nullable = true)
-    private Long leagueID;
+    @ManyToOne
+    @JoinColumn(name = "league_id")
+    private League league;
 
     //foreign keys - WILL become @ManyToOne relation when Team is created
     //First team playing a game
@@ -48,8 +49,8 @@ public class Game {
     private String location;
 
 
-    public Game(Long leagueID, Long team1ID, Long team2ID, Instant time, String location) {
-        this.leagueID = leagueID;
+    public Game(League league, Long team1ID, Long team2ID, Instant time, String location) {
+        this.league = league;
         this.team1ID = team1ID;
         this.team2ID = team2ID;
         this.status = GameStatus.SCHEDULED;

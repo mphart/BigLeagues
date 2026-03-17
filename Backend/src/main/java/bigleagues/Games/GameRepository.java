@@ -8,7 +8,7 @@ import java.util.List;
 
 @Repository
 public interface GameRepository extends JpaRepository<Game, Long> {
-    List<Game> findAllByLeagueID(Long leagueID);
+    List<Game> findAllByLeague_Id(Long leagueID);
     Game findByGameID(Long gameID);
 
     List<Game> findAllByTimeAfter(Instant now);
