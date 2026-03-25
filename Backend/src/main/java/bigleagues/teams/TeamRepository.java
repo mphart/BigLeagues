@@ -1,18 +1,14 @@
 package bigleagues.teams;
 
+import bigleagues.leagues.League;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
 @Repository
-public interface TeamRepository {
-    List<Team> findAllTeams();
+public interface TeamRepository extends JpaRepository<Team, Long> {
+    Team findByName(String name);
+    void deleteByName(String name);
 
-    Team findTeamByName(String name);
-
-    Team findTeamById(Long id);
-
-    void deleteTeamById(Long id);
-
-    void deleteTeamByName(String name);
 }
