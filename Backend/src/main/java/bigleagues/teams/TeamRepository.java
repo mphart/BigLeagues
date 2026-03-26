@@ -8,7 +8,6 @@ import java.util.List;
 
 @Repository
 public interface TeamRepository extends JpaRepository<Team, Long> {
-    Team findByName(String name);
+    Team findByNameIgnoreCase(String name);
     void deleteByName(String name);
-
 }
