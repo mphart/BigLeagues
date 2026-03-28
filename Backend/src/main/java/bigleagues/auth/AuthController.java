@@ -13,11 +13,33 @@ import org.springframework.web.bind.annotation.RestController;
 import bigleagues.users.User;
 import bigleagues.users.UserRepository;
 
+/**
+ * REST controller responsible for handling user authentication.
+ * Provides an endpoint to authenticate users and issue access tokens
+ * via Basic Authentication.
+ */
 @RestController
 public class AuthController {
+
   @Autowired
   UserRepository ur;
 
+  /**
+   * Authenticates a user using Basic Authentication credentials and generates an
+   * access token.
+   * <p>
+   * Expects an {@code Authorization} header in the format:
+   * {@code Basic <base64-encoded-credentials>},
+   * where the credentials are {@code username:password}.
+   *
+   * @param authHeader the {@code Authorization} HTTP header containing the Basic
+   *                   Auth credentials
+   * @return a {@link ResponseEntity} containing the generated {@link AccessToken}
+   *         as a Base64 string if successful,
+   *         an {@code UNAUTHORIZED} status if the header is missing or invalid,
+   *         or a {@code BAD_REQUEST} status if the credentials cannot be decoded
+   *         or verified
+   */
   @GetMapping("/auth/tok")
   public ResponseEntity<String> login(
       @RequestHeader(value = org.springframework.http.HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
