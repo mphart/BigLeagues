@@ -14,6 +14,8 @@ import jakarta.transaction.Transactional;
  * REST controller for managing leagues.
  * Provides endpoints to create, retrieve, update, and delete league entities.
  * All endpoints require a valid Bearer token for authorization.
+ *
+ * @author Brady Bangasser
  */
 @RestController
 public class LeagueController {

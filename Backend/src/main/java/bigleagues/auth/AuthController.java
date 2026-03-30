@@ -17,6 +17,8 @@ import bigleagues.users.UserRepository;
  * REST controller responsible for handling user authentication.
  * Provides an endpoint to authenticate users and issue access tokens
  * via Basic Authentication.
+ *
+ * @author Brady Bangasser
  */
 @RestController
 public class AuthController {

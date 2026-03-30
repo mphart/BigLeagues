@@ -16,6 +16,9 @@ import java.util.Map;
  * REST controller for managing user accounts and profiles.
  * Provides endpoints to create, read, update, and delete users,
  * as well as retrieve data associated with the currently authenticated user.
+ *
+ * @author Brady Bangasser
+ * @author Dylan Kramer
  */
 @RestController
 public class UserController {
