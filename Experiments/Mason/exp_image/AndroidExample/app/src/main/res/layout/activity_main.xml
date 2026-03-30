@@ -22,4 +22,11 @@
         android:layout_gravity="center"
         android:text="Image Request" />
 
+    <Button android:id="@+id/btnVideoRequest"
+        android:layout_width="200dp"
+        android:layout_height="80dp"
+        android:layout_marginBottom="20dp"
+        android:layout_gravity="center"
+        android:text="Video Request" />
+
 </androidx.appcompat.widget.LinearLayoutCompat>
