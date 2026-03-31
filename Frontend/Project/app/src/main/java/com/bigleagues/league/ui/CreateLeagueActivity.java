@@ -1,7 +1,6 @@
 package com.bigleagues.league.ui;
 
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
@@ -14,8 +13,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.bigleagues.R;
-import com.bigleagues.game.CreateGameActivity;
-import com.bigleagues.game.GamesActivity;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.league.LeagueService;
 import com.bigleagues.league.model.League;
 
@@ -23,6 +21,7 @@ public class CreateLeagueActivity extends AppCompatActivity {
     private EditText nameEdt, sportEdt, zipcodeEdt;
     private Spinner stateSpinner;
     private Button submitBtn, cancelBtn;
+    private SessionManager sessionManager;
 
     // Simple state list
     String[] states = {
@@ -43,6 +42,8 @@ public class CreateLeagueActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_create_league);
+
+        sessionManager = new SessionManager(this);
 
         nameEdt = findViewById(R.id.name_edt);
         sportEdt = findViewById(R.id.sport_edt);
@@ -92,14 +93,12 @@ public class CreateLeagueActivity extends AppCompatActivity {
             return;
         }
 
-        if (state.equals("Select State")) {
+        if (state.equals("Select a state")) {
             Toast.makeText(this, "Please select a state", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
-        Long userId = prefs.getLong("user_id", -1L);
-
+        Long userId = sessionManager.getUserId();
 
         League l = new League(
                 name,

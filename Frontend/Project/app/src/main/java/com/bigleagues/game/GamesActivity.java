@@ -4,7 +4,6 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -18,6 +17,7 @@ import com.android.volley.Response;
 import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonArrayRequest;
 import com.bigleagues.R;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.data.VolleySingleton;
 
 import org.json.JSONArray;
@@ -37,15 +37,17 @@ public class GamesActivity extends AppCompatActivity {
     private Button btnCreateGame;
     private LinearLayout gameListLayout;
     private TextView gameListHeader;
+    private SessionManager sessionManager;
 
     // API URL for fetching JSON data
     private static final String GET_GAMES_ARRAY = "http://coms-3090-020.class.las.iastate.edu:8080/games/league/";
-//    private static final String GET_GAMES_ARRAY = "http://10.0.2.2:3000/games";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_games);
+
+        sessionManager = new SessionManager(this);
 
         // Initializing UI components
         btnCreateGame = findViewById(R.id.btnCreateGame);
@@ -153,13 +155,11 @@ public class GamesActivity extends AppCompatActivity {
                 }) {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                // Define headers if needed
                 HashMap<String, String> headers = new HashMap<>();
-
-                SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
-                String token = prefs.getString("token", "abcd");
-                headers.put("Authorization", "Bearer ".concat(token));
-
+                String token = sessionManager.getAccessToken();
+                if (token != null) {
+                    headers.put("Authorization", "Bearer " + token);
+                }
                 headers.put("Content-Type", "application/json");
                 return headers;
             }
