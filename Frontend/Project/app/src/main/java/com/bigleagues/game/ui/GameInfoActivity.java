@@ -2,7 +2,6 @@ package com.bigleagues.game.ui;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -21,6 +20,7 @@ import com.android.volley.Response;
 import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.R;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.data.VolleySingleton;
 
 import org.json.JSONException;
@@ -38,6 +38,7 @@ public class GameInfoActivity extends AppCompatActivity {
     Button backButton, saveButton, deleteButton;
 
     JSONObject game = null;
+    private SessionManager sessionManager;
     private static final String GET_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
     private static final String UPDATE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
     private static final String DELETE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
@@ -46,6 +47,8 @@ public class GameInfoActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_game_info);
+
+        sessionManager = new SessionManager(this);
 
         // Initializing UI components
         headingText = findViewById(R.id.txt_gameinfo_header);
@@ -140,13 +143,11 @@ public class GameInfoActivity extends AppCompatActivity {
                 }) {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                // Define headers if needed
                 HashMap<String, String> headers = new HashMap<>();
-
-                SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
-                String token = prefs.getString("token", "abcd");
-                headers.put("Authorization", "Bearer ".concat(token));
-
+                String token = sessionManager.getAccessToken();
+                if (token != null) {
+                    headers.put("Authorization", "Bearer " + token);
+                }
                 headers.put("Content-Type", "application/json");
                 return headers;
             }
@@ -186,13 +187,11 @@ public class GameInfoActivity extends AppCompatActivity {
                 }) {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                // Define headers if needed
                 HashMap<String, String> headers = new HashMap<>();
-
-                SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
-                String token = prefs.getString("token", "abcd");
-                headers.put("Authorization", "Bearer ".concat(token));
-
+                String token = sessionManager.getAccessToken();
+                if (token != null) {
+                    headers.put("Authorization", "Bearer " + token);
+                }
                 headers.put("Content-Type", "application/json");
                 return headers;
             }
@@ -228,13 +227,11 @@ public class GameInfoActivity extends AppCompatActivity {
                 }) {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                // Define headers if needed
                 HashMap<String, String> headers = new HashMap<>();
-
-                SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
-                String token = prefs.getString("token", "abcd");
-                headers.put("Authorization", "Bearer ".concat(token));
-
+                String token = sessionManager.getAccessToken();
+                if (token != null) {
+                    headers.put("Authorization", "Bearer " + token);
+                }
                 headers.put("Content-Type", "application/json");
                 return headers;
             }
