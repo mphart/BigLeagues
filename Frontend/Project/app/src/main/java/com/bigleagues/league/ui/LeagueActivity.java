@@ -16,6 +16,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bigleagues.HomeActivity;
 import com.bigleagues.R;
 import com.bigleagues.auth.LoginActivity;
+import com.bigleagues.chat.ui.ChatActivity;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.league.LeagueService;
 import com.bigleagues.league.model.League;
 import com.bigleagues.league.model.LeagueRuleText;
@@ -31,12 +33,15 @@ public class LeagueActivity extends AppCompatActivity {
     private RecyclerView rvRulesPreview;
     private RulesPreviewAdapter rulesAdapter;
     private Button btnDelete, btnEdit;
+    private SessionManager sessionManager;
     private LeagueService service;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_league);
+
+        sessionManager = new SessionManager(this);
 
         service = new LeagueService(this);
 
@@ -139,10 +144,12 @@ public class LeagueActivity extends AppCompatActivity {
 
     private void setupClickListeners(@Nullable League league) {
         btnLeagueChat.setOnClickListener(v -> {
-            // TODO: startActivity(new Intent(this, LeagueChatActivity.class));
-            Toast.makeText(getApplicationContext(),
-                    "League Chat has not been implemented yet",
-                    Toast.LENGTH_SHORT).show();
+            Intent intent = new Intent(this, ChatActivity.class);
+            intent.putExtra(ChatActivity.EXTRA_CHAT_TYPE, "LEAGUE");
+            intent.putExtra(ChatActivity.EXTRA_ROOM_ID, league.id);
+            intent.putExtra(ChatActivity.EXTRA_USERNAME, sessionManager.getUsername());
+            intent.putExtra(ChatActivity.EXTRA_CHAT_NAME, league.name);
+            startActivity(intent);
         });
 
         btnViewMembers.setOnClickListener(v -> {
