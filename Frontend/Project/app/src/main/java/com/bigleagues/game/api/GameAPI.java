@@ -4,10 +4,20 @@ import static android.content.Context.MODE_PRIVATE;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.Log;
+import android.widget.Toast;
 
 import com.android.volley.AuthFailureError;
+import com.android.volley.Request;
+import com.android.volley.Response;
 import com.android.volley.VolleyError;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.bigleagues.data.StatusCode;
+import com.bigleagues.data.VolleySingleton;
 import com.bigleagues.game.model.Game;
+
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -15,6 +25,9 @@ import java.util.Map;
 
 public class GameAPI {
 
+    private static final String GET_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
+    private static final String UPDATE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
+    private static final String DELETE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
 
     public interface Callback<T> {
         void onSuccess(T data);
@@ -57,16 +70,82 @@ public class GameAPI {
         return "Unknown error";
     }
 
-    public Game getGameArray(long leagueID){
+    public void getGameArray(long leagueID){
 
     }
 
-    public Game getGame(long gameID, Callback<Game> cb){
+    public void getGame(long gameID, Callback<Game> cb){
+        JsonObjectRequest req = new JsonObjectRequest(
+                Request.Method.GET,
+                GET_GAME_URL.concat(""+gameID),
+                null,
+                response -> {
+                        // Log the response for debugging purposes
+                        Log.d("Volley Response", response.toString());
+                        try{
+                            String location = response.getString("location");
+                            long team1ID = response.getLong("team1ID");
+                            long team2ID = response.getLong("team2ID");
+                            String isodatetime = response.getString("time");
+                            String date = isodatetime.split("T")[0];
+                            String time = isodatetime.split("T")[1].substring(0,5);
+                            int status = response.getInt("status");
+                            Game g = new Game(team1ID, team2ID, location, date, time, status, 0);
+                            cb.onSuccess(g);
+                        } catch(JSONException e){
+                            cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON Exception");
+                        }
+                },
+                error -> {
+                        cb.onError(
+                                error.networkResponse == null ? StatusCode.UNKNOWN.getCode() : error.networkResponse.statusCode,
+                                parseError(error)
+                        );
+                }
+        ){
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
 
+        // Adding request to the Volley request queue
+        VolleySingleton.getInstance(ctx).addToRequestQueue(req);
     }
 
     public void updateGame(long gameID, Game newGame, Callback<Game> cb){
+        JSONObject body = new JSONObject();
+        try{
+            body.put("status", newGame.status);
+            body.put("location", newGame.location);
+            body.put("time", newGame.date+"T"+newGame.time+":00Z");
+        } catch(JSONException e){
+            cb.onError(StatusCode.JSON_EXCEPTION.getCode(), e.getMessage());
+        }
 
+        JsonObjectRequest req = new JsonObjectRequest(
+                Request.Method.PUT,
+                UPDATE_GAME_URL.concat(""+gameID),
+                body,
+                response -> {
+                    Log.d("Volley Response", response.toString());
+                    cb.onSuccess(newGame);
+                },
+                error -> {
+                    Log.e("Volley Error", error.toString());
+                    cb.onError(
+                            error.networkResponse == null ? StatusCode.UNKNOWN.getCode() : error.networkResponse.statusCode,
+                            parseError(error)
+                    );
+                }) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return getHeaders();
+            }
+        };
+
+        // Adding request to the Volley request queue
+        VolleySingleton.getInstance(ctx).addToRequestQueue(req);
     }
 
     public void createGame(Game g, Callback<Long> cb){
@@ -74,7 +153,30 @@ public class GameAPI {
     }
 
     public void deleteGame(long gameID, Callback<Game> cb){
+        JsonObjectRequest req = new JsonObjectRequest(
+                Request.Method.DELETE,
+                DELETE_GAME_URL.concat(""+gameID),
+                null,
+                response -> {
+                        // Log the response for debugging purposes
+                        Log.d("Volley Response", response.toString());
+                        cb.onSuccess(null);
+                },
+                error -> {
+                        // Log the error details
+                        Log.e("Volley Error", error.toString());
+                        cb.onError(
+                                error.networkResponse == null ? StatusCode.UNKNOWN.getCode() : error.networkResponse.statusCode,
+                                parseError(error)
+                        );
+                }) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return getHeaders();
+            }
+        };
 
+        // Adding request to the Volley request queue
+        VolleySingleton.getInstance(ctx).addToRequestQueue(req);
     }
-
 }
