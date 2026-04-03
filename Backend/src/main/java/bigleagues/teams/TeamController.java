@@ -7,6 +7,12 @@ package bigleagues.teams;
 import bigleagues.auth.AccessToken;
 import bigleagues.leagues.League;
 import bigleagues.leagues.LeagueRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.transaction.Transactional;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
@@ -17,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 @RestController
+@Tag(name = "Teams", description = "CRUD operations for teams")
 public class TeamController {
 
     private final TeamRepository teamRepository;
@@ -26,7 +33,13 @@ public class TeamController {
         this.teamRepository = teamRepository;
         this.leagueRepository = leagueRepository;
     }
-
+    @Operation(summary = "Create a team", description = "Creates a new team with a unique name, sport, and valid league ID. Requires a valid Bearer token.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Team created successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"id\": 1, \"name\": \"Hawks\", \"sport\": \"Basketball\", \"leagueId\": 2}"))),
+            @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or expired token"))),
+            @ApiResponse(responseCode = "400", description = "Missing required fields, blank fields, duplicate team name, or league not found", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Team name already exists"))),
+            @ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "IllegalArgumentException: <reason>")))
+    })
     @Transactional
     @PostMapping("/team")
     ResponseEntity<?> postTeam(
@@ -78,7 +91,13 @@ public class TeamController {
                     .body(e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
-
+    @Operation(summary = "Get team by name", description = "Returns a team matching the given team name (case-insensitive). Requires a valid Bearer token.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved team", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"id\": 1, \"name\": \"Hawks\", \"sport\": \"Basketball\", \"leagueId\": 2}"))),
+            @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token"))),
+            @ApiResponse(responseCode = "404", description = "No team found with the given name", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Team not found"))),
+            @ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Failed to fetch team: <reason>")))
+    })
     // GET /teams/{teamName}
     // Allows you to search for a team by team name
     @GetMapping("/team/{teamName}")
@@ -112,6 +131,14 @@ public class TeamController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to fetch team: " + e.getMessage());
         }
     }
+
+    @Operation(summary = "Update a team", description = "Updates the name and/or sport of an existing team. Team ID and league ID cannot be changed. Requires a valid Bearer token.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Team updated successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"id\": 1, \"name\": \"NewName\", \"sport\": \"Soccer\", \"leagueId\": 2}"))),
+            @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or expired token"))),
+            @ApiResponse(responseCode = "400", description = "No fields provided, blank fields, duplicate team name, or team not found", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Team name already exists"))),
+            @ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "IllegalArgumentException: <reason>")))
+    })
     //PUT mapping for teams to update name or sport
     //CANNOT update leagueID or teamID
     @Transactional
@@ -173,8 +200,13 @@ public class TeamController {
                     .body(e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
-
-
+    @Operation(summary = "Delete a team", description = "Deletes the team with the given ID. Requires a valid Bearer token.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Team deleted successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"Deleted successfully\"}"))),
+            @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token"))),
+            @ApiResponse(responseCode = "400", description = "Team not found with the given ID", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Team with ID 5 does not exist"))),
+            @ApiResponse(responseCode = "500", description = "Database or server error during deletion", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Failed to delete team due to database error")))
+    })
     // DELETE /teams/{teamID}
     @DeleteMapping("/team/{teamID}")
     public ResponseEntity<?> deleteTeamByTeamID(
