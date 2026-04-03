@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
         android:usesCleartextTraffic="true"
@@ -40,6 +43,12 @@
             android:exported="false" />
         <activity
             android:name=".game.ui.CreateGameActivity"
+            android:exported="false" />
+        <activity
+            android:name=".stream.ui.HostStreamActivity"
+            android:exported="false" />
+        <activity
+            android:name=".stream.ui.ViewStreamActivity"
             android:exported="false" />
         <activity
             android:name=".HomeActivity"
