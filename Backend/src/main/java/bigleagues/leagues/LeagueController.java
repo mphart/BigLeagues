@@ -10,17 +10,43 @@ import bigleagues.users.User;
 import bigleagues.users.UserRepository;
 import jakarta.transaction.Transactional;
 
+/**
+ * REST controller for managing leagues.
+ * Provides endpoints to create, retrieve, update, and delete league entities.
+ * All endpoints require a valid Bearer token for authorization.
+ *
+ * @author Brady Bangasser
+ */
 @RestController
 public class LeagueController {
 
   private final UserRepository userRepository;
   private final LeagueRepository leagueRepository;
+  private final LeagueMemberRepository leagueMemberRepository;
 
-  public LeagueController(UserRepository userRepository, LeagueRepository leagueRepository) {
+  /**
+   * Constructs a new {@code LeagueController} with the required repositories.
+   *
+   * @param userRepository   the repository for accessing user data
+   * @param leagueRepository the repository for accessing league data
+   */
+  public LeagueController(UserRepository userRepository, LeagueRepository leagueRepository,
+      LeagueMemberRepository leagueMemberRepository) {
     this.userRepository = userRepository;
     this.leagueRepository = leagueRepository;
+    this.leagueMemberRepository = leagueMemberRepository;
   }
 
+  /**
+   * Creates a new league.
+   * The authenticated user will be set as the creator of the league.
+   *
+   * @param authHeader     the Authorization header containing the Bearer token
+   * @param leagueCreation a DTO containing the details for the new league,
+   *                       including the commissioner's ID
+   * @return a {@link ResponseEntity} containing the newly created {@link League},
+   *         or an error status (UNAUTHORIZED, BAD_REQUEST) if creation fails
+   */
   @Transactional
   @PostMapping("/league")
   ResponseEntity<?> postLeague(
@@ -57,6 +83,15 @@ public class LeagueController {
     }
   }
 
+  /**
+   * Retrieves a specific league by its unique identifier.
+   *
+   * @param authHeader the Authorization header containing the Bearer token
+   * @param id         the unique identifier of the league to retrieve
+   * @return a {@link ResponseEntity} containing the requested {@link League},
+   *         or an error status (NOT_FOUND, UNAUTHORIZED, BAD_REQUEST) if
+   *         retrieval fails
+   */
   @GetMapping("/league/{id}")
   ResponseEntity<?> getLeague(
       @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
@@ -89,6 +124,18 @@ public class LeagueController {
     }
   }
 
+  /**
+   * Updates an existing league's details.
+   * Replaces the specified league's properties with the ones provided in the
+   * request body.
+   *
+   * @param authHeader     the Authorization header containing the Bearer token
+   * @param id             the unique identifier of the league to update
+   * @param leagueCreation a DTO containing the updated league details
+   * @author Brady Bangasser
+   * @return a {@link ResponseEntity} containing the updated {@link League},
+   *         or an error status if the update fails
+   */
   @Transactional
   @PutMapping("/league/{id}")
   ResponseEntity<League> putLeague(
@@ -132,6 +179,17 @@ public class LeagueController {
     }
   }
 
+  /**
+   * Deletes a specific league.
+   * Only the designated commissioner of the league is authorized to delete it.
+   *
+   * @param authHeader the Authorization header containing the Bearer token
+   * @param id         the unique identifier of the league to delete
+   * @return a {@link ResponseEntity} containing the deleted {@link League}
+   *         details if successful,
+   *         or an UNAUTHORIZED status if the requesting user is not the
+   *         commissioner or token is invalid
+   */
   @DeleteMapping("/league/{id}")
   ResponseEntity<League> deleteLeague(
       @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
@@ -151,6 +209,7 @@ public class LeagueController {
 
       League response = leagueRepository.findById(id).get();
 
+      // Verify that the user attempting to delete is the league's commissioner
       if (!response.getCommissioner().getId().equals(token.getRequiredContent().getSub())) {
         throw new SecurityException();
       }

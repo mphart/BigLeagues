@@ -15,14 +15,33 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
+/**
+ * REST controller for managing user accounts and profiles.
+ * Provides endpoints to create, read, update, and delete users,
+ * as well as retrieve data associated with the currently authenticated user.
+ *
+ * @author Brady Bangasser
+ * @author Dylan Kramer
+ */
 @RestController
 @Tag(name = "Users", description = "CRUD operations for users")
 public class UserController {
 
   private final UserRepository userRepository;
+  private final LeagueRepository leagueRepository;
+  private final LeagueMemberRepository leagueMemberRepository;
 
-  public UserController(UserRepository userRepository) {
+  /**
+   * Constructs a new {@code UserController} with the specified repositories.
+   *
+   * @param userRepository   the repository used for user data access operations
+   * @param leagueRepository the repository used for league data access operations
+   */
+  public UserController(UserRepository userRepository, LeagueRepository leagueRepository,
+      LeagueMemberRepository leagueMemberRepository) {
     this.userRepository = userRepository;
+    this.leagueRepository = leagueRepository;
+    this.leagueMemberRepository = leagueMemberRepository;
   }
   @Operation(summary = "Get current user", description = "Returns the profile of the currently authenticated user based on their Bearer token.")
   @ApiResponses({
@@ -138,7 +157,6 @@ public class UserController {
   })
   @Transactional
   @PostMapping(path = "/user")
-
   public ResponseEntity<Map<String, String>> createUser(@RequestBody UserUpdateDTO req) {
     if (req == null)
       // Returns JSON objects

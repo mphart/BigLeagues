@@ -27,6 +27,18 @@ public class League {
   @ManyToOne()
   private User commissioner;
   @ManyToOne()
+
+  @OneToMany(mappedBy = "league", cascade = CascadeType.ALL, orphanRemoval = true)
+  private List<LeagueMember> members = new ArrayList<>();
+
+  public void addMember(User user, Permission permissions) {
+    LeagueMember membership = new LeagueMember();
+    membership.setUser(user);
+    membership.setLeague(this);
+    membership.setPermissionLevel(permissions);
+    this.members.add(membership);
+  }
+
   private User createdBy;
   //Owning side of league and team relation
   @OneToMany(mappedBy = "league")
