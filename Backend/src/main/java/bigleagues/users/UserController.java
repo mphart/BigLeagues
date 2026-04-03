@@ -1,9 +1,12 @@
 package bigleagues.users;
 
 import bigleagues.auth.AccessToken;
-import bigleagues.leagues.LeagueMember;
-import bigleagues.leagues.LeagueMemberRepository;
-import bigleagues.leagues.LeagueRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 
@@ -21,6 +24,7 @@ import java.util.Map;
  * @author Dylan Kramer
  */
 @RestController
+@Tag(name = "Users", description = "CRUD operations for users")
 public class UserController {
 
   private final UserRepository userRepository;
@@ -39,47 +43,13 @@ public class UserController {
     this.leagueRepository = leagueRepository;
     this.leagueMemberRepository = leagueMemberRepository;
   }
-
-  /**
-   * Retrieves the leagues associated with the currently authenticated user.
-   *
-   * @param authHeader the Authorization header containing the Bearer token
-   * @return a {@link ResponseEntity} containing the user's leagues, or an error
-   *         status if the token is invalid or missing
-   */
-  @GetMapping("/user/leagues")
-  public ResponseEntity<?> getCurrentUserLeagues(
-      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader) {
-
-    if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
-    }
-
-    try {
-      String tokenString = authHeader.substring(7);
-      AccessToken token = AccessToken.parse(tokenString);
-
-      Long userId = token.getRequiredContent().getSub();
-
-      var response = leagueMemberRepository.findAllLeaguesByUserId(userId);
-
-      return ResponseEntity.ok(response);
-
-    } catch (SecurityException e) {
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token: " + e.getMessage());
-    } catch (Exception e) {
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Malformed token");
-    }
-  }
-
-  /**
-   * Retrieves the profile information of the currently authenticated user.
-   *
-   * @param authHeader the Authorization header containing the Bearer token
-   * @return a {@link ResponseEntity} containing a {@link UserDTO} representing
-   *         the user,
-   *         or an error status if the user is not found or the token is invalid
-   */
+  @Operation(summary = "Get current user", description = "Returns the profile of the currently authenticated user based on their Bearer token.")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "Successfully retrieved current user", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"id\": 1, \"username\": \"dkramer1\", \"email\": \"dkramer1@iastate.edu\"}"))),
+          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or expired token: <reason>"))),
+          @ApiResponse(responseCode = "404", description = "User not found", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "User not found"))),
+          @ApiResponse(responseCode = "400", description = "Malformed token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Malformed token")))
+  })
   @GetMapping("/user")
   public ResponseEntity<?> getCurrentUser(
       @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader) {
@@ -110,18 +80,13 @@ public class UserController {
       return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Malformed token");
     }
   }
-
-  /**
-   * Updates the profile information of the currently authenticated user.
-   * Allows updating of the username, email, and password. If updating the
-   * password,
-   * the current password must be provided and valid.
-   *
-   * @param authHeader    the Authorization header containing the Bearer token
-   * @param updateRequest a {@link UserUpdateDTO} containing the fields to update
-   * @return a {@link ResponseEntity} containing the updated {@link UserDTO},
-   *         or an error status if validation fails or the token is invalid
-   */
+  @Operation(summary = "Update current user", description = "Updates the username, email, and/or password of the currently authenticated user. To change the password, currentPassword must also be provided.")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "User updated successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"id\": 1, \"username\": \"newUsername\", \"email\": \"newemail@iastate.edu\"}"))),
+          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or expired token"))),
+          @ApiResponse(responseCode = "403", description = "Incorrect current password provided", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Incorrect current password"))),
+          @ApiResponse(responseCode = "404", description = "User not found", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "User not found"))),
+          @ApiResponse(responseCode = "400", description = "Current password missing when updating password, or other bad request", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Current password is required to set a new password")))})
   @Transactional
   @PutMapping("/user")
   public ResponseEntity<?> updateCurrentUser(
@@ -183,16 +148,13 @@ public class UserController {
     }
   }
 
-  /**
-   * Creates a new user account.
-   * Validates that all required fields are present and ensures that the requested
-   * username and email are not already in use.
-   *
-   * @param req a {@link UserUpdateDTO} containing the user's registration details
-   * @return a {@link ResponseEntity} containing a success message if the account
-   *         is created,
-   *         or a bad request status mapping to the specific validation error
-   */
+
+
+  @Operation(summary = "Create a user", description = "Registers a new user account. Username and email must be unique.")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "Account created successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"account created successfully\"}"))),
+          @ApiResponse(responseCode = "400", description = "Missing required fields, duplicate username, or duplicate email", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"error\": \"Bad request\", \"message\": \"Username already exists.\"}")))
+  })
   @Transactional
   @PostMapping(path = "/user")
   public ResponseEntity<Map<String, String>> createUser(@RequestBody UserUpdateDTO req) {
@@ -226,15 +188,14 @@ public class UserController {
     return ResponseEntity.ok(Map.of("message", "account created successfully"));
   }
 
-  /**
-   * Deletes a user account by their username.
-   *
-   * @param username the path variable representing the username of the account to
-   *                 delete
-   * @return a {@link ResponseEntity} containing a success message if the account
-   *         is deleted,
-   *         or a not found status if the username does not exist
-   */
+
+  @Operation(summary = "Delete a user", description = "Deletes the user account with the given username.")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "Account deleted successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"Account deleted successfully\"}"))),
+          @ApiResponse(responseCode = "404", description = "Username not found", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"username doesn't exist\"}")))
+  })
+  // Delete a user using their username
+  // Format: DELETE /users/{username}
   @Transactional
   @DeleteMapping(path = "/user/{username}")
   ResponseEntity<Map<String, String>> deleteUser(@PathVariable String username) {
