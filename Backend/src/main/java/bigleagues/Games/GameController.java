@@ -1,6 +1,11 @@
 package bigleagues.Games;
 
 import bigleagues.auth.AccessToken;
+import io.swagger.v3.oas.annotations.OpenAPIDefinition;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.transaction.Transactional;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
@@ -23,6 +28,7 @@ import java.util.Objects;
  */
 @RestController
 @RequestMapping("/games")
+@Tag(name = "Games", description = "CRUD operations for games")
 public class GameController {
 
   private final GameRepository gameRepository;
@@ -31,7 +37,13 @@ public class GameController {
     this.gameRepository = gameRepository;
   }
 
-  // GET /games
+
+  @Operation(summary = "List all games", description = "Returns a list of all games in the system. Requires a valid Bearer token.")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "Successfully retrieved all games"),
+          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token"),
+          @ApiResponse(responseCode = "400", description = "Failed to retrieve games due to a bad request")
+  })
   @GetMapping
   public ResponseEntity<?> listGames(
       @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
@@ -76,6 +88,14 @@ public class GameController {
     }
   }
 
+
+  @Operation(summary = "List games by leagueID", description = "Returns all games belonging to the specified league. Requires a valid Bearer token.")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "Successfully retrieved games for the league"),
+          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token"),
+          @ApiResponse(responseCode = "404", description = "No games found for the given league ID"),
+          @ApiResponse(responseCode = "400", description = "Failed to retrieve games due to a bad request")
+  })
   // GET /games/{leagueID}
   // Allows you to search games in a specified league ONLY
   // Send gameID as well
@@ -128,6 +148,14 @@ public class GameController {
     }
   }
 
+
+  @Operation(summary = "Get game by gameID", description = "Returns a single game matching the given game ID. Requires a valid Bearer token.")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "Successfully retrieved the game"),
+          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token"),
+          @ApiResponse(responseCode = "404", description = "No game found with the given ID"),
+          @ApiResponse(responseCode = "400", description = "Failed to retrieve game due to a bad request")
+  })
   // Allows you to search games by GameID
   @GetMapping("/{gameID}")
   public ResponseEntity<?> listGamesByGameID(
@@ -169,6 +197,13 @@ public class GameController {
     }
   }
 
+  @Operation(summary = "List upcoming games", description = "Returns all games scheduled after the current time. Requires a valid Bearer token.")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "Successfully retrieved upcoming games"),
+          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token"),
+          @ApiResponse(responseCode = "404", description = "No upcoming games found"),
+          @ApiResponse(responseCode = "400", description = "Failed to retrieve upcoming games due to a bad request")
+  })
   // Allows you to search by upcoming games
   @GetMapping("/upcoming")
   public ResponseEntity<?> listUpcomingGames(
@@ -229,6 +264,12 @@ public class GameController {
    * "location": "Lied Rec"
    * }
    */
+  @Operation(summary = "Create a game", description = "Schedules a new game. Requires leagueID, team1ID, team2ID, time (ISO-8601), and location. Requires a valid Bearer token.")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "Game scheduled successfully"),
+          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token"),
+          @ApiResponse(responseCode = "400", description = "Invalid request body — missing fields, duplicate team IDs, or null league/team IDs")
+  })
   @Transactional
   @PostMapping
   public ResponseEntity<?> createGame(
@@ -280,6 +321,13 @@ public class GameController {
     }
   }
 
+  @Operation(summary = "Update a game", description = "Updates the status, time, and/or location of an existing game. GameID, leagueID, team1ID, and team2ID cannot be changed. Requires a valid Bearer token.")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "Game updated successfully"),
+          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token"),
+          @ApiResponse(responseCode = "404", description = "No game found with the given ID"),
+          @ApiResponse(responseCode = "400", description = "Attempted to update protected fields or invalid status value")
+  })
   // PUT /games/{gameID}
   // Status, Time, Location
   @PutMapping("/{gameID}")
@@ -347,6 +395,13 @@ public class GameController {
     }
   }
 
+  @Operation(summary = "Delete a game", description = "Deletes the game with the given ID. Requires a valid Bearer token.")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "Game deleted successfully"),
+          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token"),
+          @ApiResponse(responseCode = "404", description = "No game found with the given ID"),
+          @ApiResponse(responseCode = "500", description = "Database or server error during deletion")
+  })
   // DELETE /games/{gameID}
   // Delete by gameID?
   @DeleteMapping("/{gameID}")

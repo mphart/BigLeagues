@@ -28,7 +28,7 @@ public class TeamController {
     }
 
     @Transactional
-    @PostMapping("/teams")
+    @PostMapping("/team")
     ResponseEntity<?> postTeam(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
             @RequestBody TeamCreateDTO teamCreation) {
@@ -81,7 +81,7 @@ public class TeamController {
 
     // GET /teams/{teamName}
     // Allows you to search for a team by team name
-    @GetMapping("/teams/{teamName}")
+    @GetMapping("/team/{teamName}")
     public ResponseEntity<?> listTeamByTeamID(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
             @PathVariable String teamName) {
@@ -115,7 +115,7 @@ public class TeamController {
     //PUT mapping for teams to update name or sport
     //CANNOT update leagueID or teamID
     @Transactional
-    @PutMapping("/teams/{teamID}")
+    @PutMapping("/team/{teamID}")
     ResponseEntity<?> teamUpdateByTeamID(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
             @PathVariable Long teamID, @RequestBody TeamCreateDTO teamCreation) {
@@ -176,7 +176,7 @@ public class TeamController {
 
 
     // DELETE /teams/{teamID}
-    @DeleteMapping("/teams/{teamID}")
+    @DeleteMapping("/team/{teamID}")
     public ResponseEntity<?> deleteTeamByTeamID(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
             @PathVariable Long teamID) {
