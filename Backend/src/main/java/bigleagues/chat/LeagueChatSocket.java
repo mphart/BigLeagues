@@ -7,7 +7,9 @@ import jakarta.websocket.*;
 import jakarta.websocket.server.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.RequestHeader;
 
 import java.io.IOException;
 import java.util.List;
@@ -15,7 +17,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Controller
-@ServerEndpoint(value = "/chat/league/{leagueId}")
+@ServerEndpoint(value = "/chat/league/{leagueId}", configurator = AuthHandshakeConfig.class)
 public class LeagueChatSocket {
 
     private static Map<Long, Map<Session, String>> leagueSessionMap = new ConcurrentHashMap<>();

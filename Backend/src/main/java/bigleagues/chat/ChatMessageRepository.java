@@ -1,4 +1,8 @@
 package bigleagues.chat;
+/**
+ * Repository for chat messages
+ * @author Dylan Kramer
+ */
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;

@@ -1,5 +1,8 @@
 package bigleagues.chat;
-
+/**
+ * Models the chat messages
+ * @author Dylan Kramer
+ */
 import jakarta.persistence.*;
 import lombok.*;
 import java.util.Date;

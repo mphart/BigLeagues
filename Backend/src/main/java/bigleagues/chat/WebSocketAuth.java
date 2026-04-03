@@ -1,4 +1,10 @@
 package bigleagues.chat;
+/**
+ * This class uses our bearer auth to protect the chats.
+ * This stops anybody who isn't a registered user from using either chat websockets.
+ * It also stops username spoofing as it pulls username from session info
+ * @author Dylan Kramer
+ */
 
 import bigleagues.auth.AccessToken;
 import bigleagues.users.User;
@@ -28,20 +34,21 @@ public class WebSocketAuth {
 
         return user.getUsername();
     }
-
+    //Extracts bearer token from header
     private String extractToken(Session session) {
-        Map<String, List<String>> params = session.getRequestParameterMap();
-        List<String> values = params.get("token");
+        //Grabs users session bearer token for auth
+        String authHeader = (String) session.getUserProperties().get("Authorization");
 
-        if (values == null || values.isEmpty()) {
-            throw new SecurityException("Missing websocket token");
+        if (authHeader == null || authHeader.isEmpty()) {
+            throw new SecurityException("Missing auth token");
+        }
+        if (!authHeader.startsWith("Bearer ")) {
+            throw new SecurityException("Invalid auth header format");
         }
 
-        String token = values.get(0);
-        if (token == null || token.isBlank()) {
-            throw new SecurityException("Missing websocket token");
-        }
-
-        return token.trim();
+        return authHeader.substring(7).trim();
     }
+
+
+
 }

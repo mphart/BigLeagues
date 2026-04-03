@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Controller
-@ServerEndpoint(value = "/chat/team/{teamId}")
+@ServerEndpoint(value = "/chat/team/{teamId}", configurator = AuthHandshakeConfig.class)
 public class TeamChatSocket {
 
     private static Map<Long, Map<Session, String>> teamSessionMap = new ConcurrentHashMap<>();
@@ -38,7 +38,7 @@ public class TeamChatSocket {
 
         teamSessionMap.computeIfAbsent(teamId, k -> new ConcurrentHashMap<>());
         teamUsernameMap.computeIfAbsent(teamId, k -> new ConcurrentHashMap<>());
-
+        //NO duplicate sessions allowed; checks if that user is already in chat
         if (teamUsernameMap.get(teamId).containsKey(username)) {
             session.getBasicRemote().sendText("Username already connected to this team chat");
             session.close();
@@ -47,7 +47,7 @@ public class TeamChatSocket {
 
         teamSessionMap.get(teamId).put(session, username);
         teamUsernameMap.get(teamId).put(username, session);
-
+        //pulls chat history via repo
         String history = getChatHistory("TEAM", teamId);
         if (!history.isEmpty()) {
             sendToUser(teamId, username, history);

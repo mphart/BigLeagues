@@ -1,4 +1,8 @@
 package bigleagues.chat;
+/**
+ * Basic necessary config file for the web socket
+ * @author Dylan Kramer
+ */
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
