@@ -10,6 +10,13 @@ import bigleagues.users.User;
 import bigleagues.users.UserRepository;
 import jakarta.transaction.Transactional;
 
+// --- Added Swagger Imports ---
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 /**
  * REST controller for managing leagues.
  * Provides endpoints to create, retrieve, update, and delete league entities.
@@ -18,18 +25,13 @@ import jakarta.transaction.Transactional;
  * @author Brady Bangasser
  */
 @RestController
+@Tag(name = "League Management", description = "Endpoints for creating, retrieving, updating, and deleting leagues")
 public class LeagueController {
 
   private final UserRepository userRepository;
   private final LeagueRepository leagueRepository;
   private final LeagueMemberRepository leagueMemberRepository;
 
-  /**
-   * Constructs a new {@code LeagueController} with the required repositories.
-   *
-   * @param userRepository   the repository for accessing user data
-   * @param leagueRepository the repository for accessing league data
-   */
   public LeagueController(UserRepository userRepository, LeagueRepository leagueRepository,
       LeagueMemberRepository leagueMemberRepository) {
     this.userRepository = userRepository;
@@ -39,18 +41,17 @@ public class LeagueController {
 
   /**
    * Creates a new league.
-   * The authenticated user will be set as the creator of the league.
-   *
-   * @param authHeader     the Authorization header containing the Bearer token
-   * @param leagueCreation a DTO containing the details for the new league,
-   *                       including the commissioner's ID
-   * @return a {@link ResponseEntity} containing the newly created {@link League},
-   *         or an error status (UNAUTHORIZED, BAD_REQUEST) if creation fails
    */
+  @Operation(summary = "Create a new league", description = "Creates a new league and assigns the authenticated user as the creator.")
+  @ApiResponses(value = {
+      @ApiResponse(responseCode = "200", description = "League successfully created"),
+      @ApiResponse(responseCode = "400", description = "Invalid request data or user does not exist"),
+      @ApiResponse(responseCode = "401", description = "Unauthorized - Missing or invalid Bearer token")
+  })
   @Transactional
   @PostMapping("/league")
   ResponseEntity<?> postLeague(
-      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @Parameter(description = "Bearer token for authorization") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
       @RequestBody LeagueCreateDTO leagueCreation) {
 
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
@@ -85,17 +86,17 @@ public class LeagueController {
 
   /**
    * Retrieves a specific league by its unique identifier.
-   *
-   * @param authHeader the Authorization header containing the Bearer token
-   * @param id         the unique identifier of the league to retrieve
-   * @return a {@link ResponseEntity} containing the requested {@link League},
-   *         or an error status (NOT_FOUND, UNAUTHORIZED, BAD_REQUEST) if
-   *         retrieval fails
    */
+  @Operation(summary = "Get a league by ID", description = "Fetches a specific league using its unique ID.")
+  @ApiResponses(value = {
+      @ApiResponse(responseCode = "200", description = "League found and returned"),
+      @ApiResponse(responseCode = "404", description = "League not found"),
+      @ApiResponse(responseCode = "401", description = "Unauthorized - Missing or invalid Bearer token")
+  })
   @GetMapping("/league/{id}")
   ResponseEntity<?> getLeague(
-      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
-      @PathVariable Long id) {
+      @Parameter(description = "Bearer token for authorization") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @Parameter(description = "ID of the league to retrieve") @PathVariable Long id) {
 
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -126,21 +127,19 @@ public class LeagueController {
 
   /**
    * Updates an existing league's details.
-   * Replaces the specified league's properties with the ones provided in the
-   * request body.
-   *
-   * @param authHeader     the Authorization header containing the Bearer token
-   * @param id             the unique identifier of the league to update
-   * @param leagueCreation a DTO containing the updated league details
-   * @author Brady Bangasser
-   * @return a {@link ResponseEntity} containing the updated {@link League},
-   *         or an error status if the update fails
    */
+  @Operation(summary = "Update a league", description = "Updates the properties of an existing league. Requires authorization.")
+  @ApiResponses(value = {
+      @ApiResponse(responseCode = "200", description = "League successfully updated"),
+      @ApiResponse(responseCode = "400", description = "Invalid request data"),
+      @ApiResponse(responseCode = "401", description = "Unauthorized - Missing or invalid Bearer token")
+  })
   @Transactional
   @PutMapping("/league/{id}")
   ResponseEntity<League> putLeague(
-      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
-      @PathVariable Long id, @RequestBody LeagueCreateDTO leagueCreation) {
+      @Parameter(description = "Bearer token for authorization") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @Parameter(description = "ID of the league to update") @PathVariable Long id,
+      @RequestBody LeagueCreateDTO leagueCreation) {
 
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -181,19 +180,17 @@ public class LeagueController {
 
   /**
    * Deletes a specific league.
-   * Only the designated commissioner of the league is authorized to delete it.
-   *
-   * @param authHeader the Authorization header containing the Bearer token
-   * @param id         the unique identifier of the league to delete
-   * @return a {@link ResponseEntity} containing the deleted {@link League}
-   *         details if successful,
-   *         or an UNAUTHORIZED status if the requesting user is not the
-   *         commissioner or token is invalid
    */
+  @Operation(summary = "Delete a league", description = "Deletes a league from the database. Only the commissioner can perform this action.")
+  @ApiResponses(value = {
+      @ApiResponse(responseCode = "200", description = "League successfully deleted"),
+      @ApiResponse(responseCode = "400", description = "Failed to delete league"),
+      @ApiResponse(responseCode = "401", description = "Unauthorized - Token invalid or user is not the commissioner")
+  })
   @DeleteMapping("/league/{id}")
   ResponseEntity<League> deleteLeague(
-      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
-      @PathVariable Long id) {
+      @Parameter(description = "Bearer token for authorization") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @Parameter(description = "ID of the league to delete") @PathVariable Long id) {
 
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();

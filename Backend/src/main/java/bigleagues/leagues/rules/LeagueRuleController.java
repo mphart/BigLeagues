@@ -12,6 +12,13 @@ import bigleagues.users.User;
 import bigleagues.users.UserRepository;
 import jakarta.transaction.Transactional;
 
+// --- Added Swagger Imports ---
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 /**
  * REST Controller for managing the rules and regulations associated with
  * specific leagues.
@@ -21,6 +28,7 @@ import jakarta.transaction.Transactional;
  * @author Brady Bangasser
  */
 @RestController
+@Tag(name = "League Rules", description = "Endpoints for managing rules and regulations of specific leagues")
 public class LeagueRuleController {
 
   /** Repository for performing CRUD operations on LeagueRule entities. */
@@ -55,17 +63,17 @@ public class LeagueRuleController {
    * It validates the user's existence and maps the provided rule data to the
    * specified league ID.
    * </p>
-   *
-   * @param authHeader         the Bearer token used for user authentication
-   * @param leagueId           the unique ID of the league receiving the rule
-   * @param leagueRuleCreation the data transfer object containing the rule text
-   * @return a {@link ResponseEntity} containing the created rule DTO,
-   *         or a 401/400 error status if validation fails
    */
+  @Operation(summary = "Create a new league rule", description = "Adds a new rule to a specific league. Requires Bearer token authentication.")
+  @ApiResponses(value = {
+      @ApiResponse(responseCode = "200", description = "Rule successfully created"),
+      @ApiResponse(responseCode = "400", description = "Invalid request data or unexpected error"),
+      @ApiResponse(responseCode = "401", description = "Unauthorized - Missing or invalid Bearer token")
+  })
   @PostMapping("/league/{id}/rule")
   public ResponseEntity<?> postLeagueRule(
-      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
-      @PathVariable("id") Long leagueId,
+      @Parameter(description = "Bearer token for authorization") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @Parameter(description = "The unique ID of the league receiving the rule") @PathVariable("id") Long leagueId,
       @RequestBody LeagueRuleDTO leagueRuleCreation) {
 
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {

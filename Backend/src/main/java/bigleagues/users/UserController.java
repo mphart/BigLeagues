@@ -10,6 +10,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 
+import bigleagues.leagues.*;
+
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 
@@ -43,12 +45,13 @@ public class UserController {
     this.leagueRepository = leagueRepository;
     this.leagueMemberRepository = leagueMemberRepository;
   }
+
   @Operation(summary = "Get current user", description = "Returns the profile of the currently authenticated user based on their Bearer token.")
   @ApiResponses({
-          @ApiResponse(responseCode = "200", description = "Successfully retrieved current user", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"id\": 1, \"username\": \"dkramer1\", \"email\": \"dkramer1@iastate.edu\"}"))),
-          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or expired token: <reason>"))),
-          @ApiResponse(responseCode = "404", description = "User not found", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "User not found"))),
-          @ApiResponse(responseCode = "400", description = "Malformed token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Malformed token")))
+      @ApiResponse(responseCode = "200", description = "Successfully retrieved current user", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"id\": 1, \"username\": \"dkramer1\", \"email\": \"dkramer1@iastate.edu\"}"))),
+      @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or expired token: <reason>"))),
+      @ApiResponse(responseCode = "404", description = "User not found", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "User not found"))),
+      @ApiResponse(responseCode = "400", description = "Malformed token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Malformed token")))
   })
   @GetMapping("/user")
   public ResponseEntity<?> getCurrentUser(
@@ -80,13 +83,14 @@ public class UserController {
       return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Malformed token");
     }
   }
+
   @Operation(summary = "Update current user", description = "Updates the username, email, and/or password of the currently authenticated user. To change the password, currentPassword must also be provided.")
   @ApiResponses({
-          @ApiResponse(responseCode = "200", description = "User updated successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"id\": 1, \"username\": \"newUsername\", \"email\": \"newemail@iastate.edu\"}"))),
-          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or expired token"))),
-          @ApiResponse(responseCode = "403", description = "Incorrect current password provided", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Incorrect current password"))),
-          @ApiResponse(responseCode = "404", description = "User not found", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "User not found"))),
-          @ApiResponse(responseCode = "400", description = "Current password missing when updating password, or other bad request", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Current password is required to set a new password")))})
+      @ApiResponse(responseCode = "200", description = "User updated successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"id\": 1, \"username\": \"newUsername\", \"email\": \"newemail@iastate.edu\"}"))),
+      @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or expired token"))),
+      @ApiResponse(responseCode = "403", description = "Incorrect current password provided", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Incorrect current password"))),
+      @ApiResponse(responseCode = "404", description = "User not found", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "User not found"))),
+      @ApiResponse(responseCode = "400", description = "Current password missing when updating password, or other bad request", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Current password is required to set a new password"))) })
   @Transactional
   @PutMapping("/user")
   public ResponseEntity<?> updateCurrentUser(
@@ -148,12 +152,10 @@ public class UserController {
     }
   }
 
-
-
   @Operation(summary = "Create a user", description = "Registers a new user account. Username and email must be unique.")
   @ApiResponses({
-          @ApiResponse(responseCode = "200", description = "Account created successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"account created successfully\"}"))),
-          @ApiResponse(responseCode = "400", description = "Missing required fields, duplicate username, or duplicate email", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"error\": \"Bad request\", \"message\": \"Username already exists.\"}")))
+      @ApiResponse(responseCode = "200", description = "Account created successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"account created successfully\"}"))),
+      @ApiResponse(responseCode = "400", description = "Missing required fields, duplicate username, or duplicate email", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"error\": \"Bad request\", \"message\": \"Username already exists.\"}")))
   })
   @Transactional
   @PostMapping(path = "/user")
@@ -188,11 +190,10 @@ public class UserController {
     return ResponseEntity.ok(Map.of("message", "account created successfully"));
   }
 
-
   @Operation(summary = "Delete a user", description = "Deletes the user account with the given username.")
   @ApiResponses({
-          @ApiResponse(responseCode = "200", description = "Account deleted successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"Account deleted successfully\"}"))),
-          @ApiResponse(responseCode = "404", description = "Username not found", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"username doesn't exist\"}")))
+      @ApiResponse(responseCode = "200", description = "Account deleted successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"Account deleted successfully\"}"))),
+      @ApiResponse(responseCode = "404", description = "Username not found", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"username doesn't exist\"}")))
   })
   // Delete a user using their username
   // Format: DELETE /users/{username}
