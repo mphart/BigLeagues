@@ -16,6 +16,7 @@ import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.R;
 import com.bigleagues.data.VolleySingleton;
+import com.bigleagues.game.api.GameAPI;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -28,6 +29,8 @@ public class CreateGameActivity extends AppCompatActivity {
     EditText team1IDText, team2IDText, locationText, dateText, timeText;
     Button submitBtn, cancelBtn;
 
+    private GameAPI api = new GameAPI(this);
+
     private static final String GAMES_POST_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games";
 
     @Override
@@ -35,34 +38,9 @@ public class CreateGameActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_create_game);
 
-        team1IDText = findViewById(R.id.team1ID_edt);
-        team2IDText = findViewById(R.id.team2ID_edt);
-        locationText = findViewById(R.id.location_edt);
-        dateText = findViewById(R.id.date_edt);
-        timeText = findViewById(R.id.time_edt);
-        submitBtn = findViewById(R.id.btn_submit);
-        cancelBtn = findViewById(R.id.btn_cancel);
+        bindViews();
 
-        cancelBtn.setOnClickListener(new View.OnClickListener(){
-            @Override
-            public void onClick(View view) {
-                Intent intent = new Intent(CreateGameActivity.this, GamesActivity.class);
-                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", 0));
-                startActivity(intent);
-            }
-        });
-
-        submitBtn.setOnClickListener(new View.OnClickListener(){
-            @Override
-            public void onClick(View view) {
-                if(validateForm()){
-                    postNewGame();
-                    Intent intent = new Intent(CreateGameActivity.this, GamesActivity.class);
-                    intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", 0));
-                    startActivity(intent);
-                }
-            }
-        });
+        setClickListeners();
     }
 
     private void postNewGame(){
@@ -131,4 +109,40 @@ public class CreateGameActivity extends AppCompatActivity {
     private boolean validateForm(){
         return true;
     }
+
+    private void bindViews(){
+        team1IDText = findViewById(R.id.team1ID_edt);
+        team2IDText = findViewById(R.id.team2ID_edt);
+        locationText = findViewById(R.id.location_edt);
+        dateText = findViewById(R.id.date_edt);
+        timeText = findViewById(R.id.time_edt);
+        submitBtn = findViewById(R.id.btn_submit);
+        cancelBtn = findViewById(R.id.btn_cancel);
+    }
+
+    private void setClickListeners(){
+        cancelBtn.setOnClickListener(new View.OnClickListener(){
+            @Override
+            public void onClick(View view) {
+                Intent intent = new Intent(CreateGameActivity.this, GamesActivity.class);
+                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", 0));
+                startActivity(intent);
+            }
+        });
+
+        submitBtn.setOnClickListener(new View.OnClickListener(){
+            @Override
+            public void onClick(View view) {
+                if(validateForm()){
+                    postNewGame();
+                    Intent intent = new Intent(CreateGameActivity.this, GamesActivity.class);
+                    intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", 0));
+                    startActivity(intent);
+                }
+            }
+        });
+    }
 }
+
+
+

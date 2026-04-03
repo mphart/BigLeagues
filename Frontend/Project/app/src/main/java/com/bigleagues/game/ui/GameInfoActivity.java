@@ -48,15 +48,7 @@ public class GameInfoActivity extends AppCompatActivity {
         setContentView(R.layout.activity_game_info);
 
         // Initializing UI components
-        headingText = findViewById(R.id.txt_gameinfo_header);
-        teamsText = findViewById(R.id.txt_gameinfo_teams);
-        locationText = findViewById(R.id.edt_gameinfo_location);
-        dateText = findViewById(R.id.edt_gameinfo_date);
-        timeText = findViewById(R.id.edt_gameinfo_time);
-        statusDrop = findViewById(R.id.spn_gameinfo_status);
-        backButton = findViewById(R.id.btn_gameinfo_back);
-        saveButton = findViewById(R.id.btn_gameinfo_save);
-        deleteButton = findViewById(R.id.btn_gameinfo_delete);
+        bindViews();
 
         String[] states = {"IN_PROGRESS","COMPLETED","SCHEDULED"};
         ArrayAdapter<String> stateAdapter =
@@ -71,37 +63,7 @@ public class GameInfoActivity extends AppCompatActivity {
         // set the current game based on the id passed by the gamelist page
         getGameById(getIntent().getLongExtra("GAME_ID", 0));
 
-        backButton.setOnClickListener(new View.OnClickListener(){
-            @Override
-            public void onClick(View view) {
-                Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
-                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", -1));
-                startActivity(intent);
-            }
-        });
-
-        deleteButton.setOnClickListener(new View.OnClickListener(){
-            @Override
-            public void onClick(View view) {
-                deleteGameById(getIntent().getLongExtra("GAME_ID", -1));
-
-                Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
-                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", -1));
-                startActivity(intent);
-            }
-        });
-
-        saveButton.setOnClickListener(new View.OnClickListener(){
-            @Override
-            public void onClick(View view) {
-                updateGameById(getIntent().getLongExtra("GAME_ID", -1));
-
-                Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
-                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", -1));
-                startActivity(intent);
-            }
-        });
-
+        setOnClickListeners();
 
     }
 
@@ -243,4 +205,50 @@ public class GameInfoActivity extends AppCompatActivity {
         // Adding request to the Volley request queue
         VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(req);
     }
+
+    private void bindViews(){
+        headingText = findViewById(R.id.txt_gameinfo_header);
+        teamsText = findViewById(R.id.txt_gameinfo_teams);
+        locationText = findViewById(R.id.edt_gameinfo_location);
+        dateText = findViewById(R.id.edt_gameinfo_date);
+        timeText = findViewById(R.id.edt_gameinfo_time);
+        statusDrop = findViewById(R.id.spn_gameinfo_status);
+        backButton = findViewById(R.id.btn_gameinfo_back);
+        saveButton = findViewById(R.id.btn_gameinfo_save);
+        deleteButton = findViewById(R.id.btn_gameinfo_delete);
+    }
+
+    private void setOnClickListeners(){
+        backButton.setOnClickListener(new View.OnClickListener(){
+            @Override
+            public void onClick(View view) {
+                Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
+                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", -1));
+                startActivity(intent);
+            }
+        });
+
+        deleteButton.setOnClickListener(new View.OnClickListener(){
+            @Override
+            public void onClick(View view) {
+                deleteGameById(getIntent().getLongExtra("GAME_ID", -1));
+
+                Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
+                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", -1));
+                startActivity(intent);
+            }
+        });
+
+        saveButton.setOnClickListener(new View.OnClickListener(){
+            @Override
+            public void onClick(View view) {
+                updateGameById(getIntent().getLongExtra("GAME_ID", -1));
+
+                Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
+                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", -1));
+                startActivity(intent);
+            }
+        });
+    }
+
 }

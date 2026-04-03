@@ -5,6 +5,7 @@ public class ApiEndpoints {
     public static final String BASE_URL = "http://coms-3090-020.class.las.iastate.edu:8080";
     public static final String LEAGUE = "/league";
     public static final String USER = "/user";
+    public static final String GAME = "/game";
 
     public static String leagueById(long id) {
         return BASE_URL + LEAGUE + "/" + id;
