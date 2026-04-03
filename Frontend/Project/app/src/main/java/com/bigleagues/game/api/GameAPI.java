@@ -5,17 +5,20 @@ import static android.content.Context.MODE_PRIVATE;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
 import com.android.volley.Response;
 import com.android.volley.VolleyError;
+import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.data.StatusCode;
 import com.bigleagues.data.VolleySingleton;
 import com.bigleagues.game.model.Game;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -24,7 +27,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class GameAPI {
-
+    private static final String GET_GAMES_ARRAY = "http://coms-3090-020.class.las.iastate.edu:8080/games/league/";
     private static final String GET_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
     private static final String UPDATE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
     private static final String DELETE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
@@ -71,8 +74,31 @@ public class GameAPI {
         return "Unknown error";
     }
 
-    public void getGameArray(long leagueID){
+    public void getGameArray(long leagueID, Callback<JSONArray> cb){
+        JsonArrayRequest jsonArrReq = new JsonArrayRequest(
+                Request.Method.GET, // HTTP method (GET request)
+                GET_GAMES_ARRAY.concat(""+leagueID), // API URL
+                null, // Request body
+                response -> {
+                    // Log the response for debugging purposes
+                    Log.d("Volley Response", response.toString());
+                    cb.onSuccess(response);
+                },
+                error -> {
+                    Log.e("Volley Error", error.toString());
+                    cb.onError(
+                            error.networkResponse == null ? StatusCode.UNKNOWN.getCode() : error.networkResponse.statusCode,
+                            parseError(error)
+                    );
+                }) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return getHeaders();
+            }
+        };
 
+        // Adding request to the Volley request queue
+        VolleySingleton.getInstance(ctx).addToRequestQueue(jsonArrReq);
     }
 
     public void getGame(long gameID, Callback<Game> cb){
