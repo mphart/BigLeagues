@@ -2,13 +2,13 @@ package com.bigleagues.game.model;
 
 public class Game {
 
-    long team1ID;
-    long team2ID;
-    String location;
-    String date;
-    String time;
-    int status;
-    int result;
+    public long team1ID;
+    public long team2ID;
+    public String location;
+    public String date;
+    public String time;
+    public int status;
+    public int result;
 
     public Game(
             long team1ID,
