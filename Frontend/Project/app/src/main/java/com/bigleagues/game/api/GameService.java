@@ -5,15 +5,13 @@ import static android.content.Context.MODE_PRIVATE;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
-import android.widget.TextView;
-import android.widget.Toast;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
-import com.android.volley.Response;
 import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.toolbox.JsonObjectRequest;
+import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.data.StatusCode;
 import com.bigleagues.data.VolleySingleton;
 import com.bigleagues.game.model.Game;
@@ -26,12 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
-public class GameAPI {
-    private static final String GET_GAMES_ARRAY = "http://coms-3090-020.class.las.iastate.edu:8080/games/league/";
-    private static final String GET_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
-    private static final String UPDATE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
-    private static final String DELETE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
-    private static final String GAMES_POST_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games";
+public class GameService {
 
     public interface Callback<T> {
         void onSuccess(T data);
@@ -41,7 +34,7 @@ public class GameAPI {
     private Context ctx;
 //    private SessionManager session;
 
-    public GameAPI(Context ctx){
+    public GameService(Context ctx){
         this.ctx = ctx;
     }
 
@@ -77,7 +70,7 @@ public class GameAPI {
     public void getGameArray(long leagueID, Callback<JSONArray> cb){
         JsonArrayRequest jsonArrReq = new JsonArrayRequest(
                 Request.Method.GET, // HTTP method (GET request)
-                GET_GAMES_ARRAY.concat(""+leagueID), // API URL
+                ApiEndpoints.GET_GAMES_ARRAY.concat(""+leagueID), // API URL
                 null, // Request body
                 response -> {
                     // Log the response for debugging purposes
@@ -104,7 +97,7 @@ public class GameAPI {
     public void getGame(long gameID, Callback<Game> cb){
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.GET,
-                GET_GAME_URL.concat(""+gameID),
+                ApiEndpoints.GET_GAME_URL.concat(""+gameID),
                 null,
                 response -> {
                     // Log the response for debugging purposes
@@ -153,7 +146,7 @@ public class GameAPI {
 
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.PUT,
-                UPDATE_GAME_URL.concat(""+gameID),
+                ApiEndpoints.UPDATE_GAME_URL.concat(""+gameID),
                 body,
                 response -> {
                     Log.d("Volley Response", response.toString());
@@ -191,7 +184,7 @@ public class GameAPI {
 
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.POST,
-                GAMES_POST_URL,
+                ApiEndpoints.GAMES_POST_URL,
                 body,
                 response -> {
                     try {
@@ -225,7 +218,7 @@ public class GameAPI {
     public void deleteGame(long gameID, Callback<Game> cb){
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.DELETE,
-                DELETE_GAME_URL.concat(""+gameID),
+                ApiEndpoints.DELETE_GAME_URL.concat(""+gameID),
                 null,
                 response -> {
                         // Log the response for debugging purposes

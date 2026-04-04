@@ -1,8 +1,6 @@
 package com.bigleagues.game.ui;
 
-import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -15,22 +13,9 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.android.volley.AuthFailureError;
-import com.android.volley.Request;
-import com.android.volley.Response;
-import com.android.volley.VolleyError;
-import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.R;
-import com.bigleagues.data.VolleySingleton;
-import com.bigleagues.game.api.GameAPI;
+import com.bigleagues.game.api.GameService;
 import com.bigleagues.game.model.Game;
-import com.bigleagues.league.ui.CreateLeagueActivity;
-
-import org.json.JSONException;
-import org.json.JSONObject;
-
-import java.util.HashMap;
-import java.util.Map;
 
 public class GameInfoActivity extends AppCompatActivity {
 
@@ -39,7 +24,7 @@ public class GameInfoActivity extends AppCompatActivity {
     Spinner statusDrop;
     Button backButton, saveButton, deleteButton;
 
-    GameAPI api = new GameAPI(this);
+    GameService api = new GameService(this);
     Game currGame;
 
     @Override
@@ -52,7 +37,7 @@ public class GameInfoActivity extends AppCompatActivity {
 
         // set the current game based on the id passed by the gamelist page
         long gameID = getIntent().getLongExtra("GAME_ID", 0);
-        api.getGame(gameID, new GameAPI.Callback<Game>(){
+        api.getGame(gameID, new GameService.Callback<Game>(){
             @Override
             public void onSuccess(Game game) {
                 locationText.setText(game.location);
@@ -109,7 +94,7 @@ public class GameInfoActivity extends AppCompatActivity {
             @Override
             public void onClick(View view) {
                 long gameID = getIntent().getLongExtra("GAME_ID", -1);
-                api.deleteGame(gameID, new GameAPI.Callback<Game>(){
+                api.deleteGame(gameID, new GameService.Callback<Game>(){
                     @Override
                     public void onSuccess(Game data) {
                         Toast.makeText(GameInfoActivity.this, "Deleted", Toast.LENGTH_SHORT).show();
@@ -138,7 +123,7 @@ public class GameInfoActivity extends AppCompatActivity {
                         statusDrop.getSelectedItemPosition(),
                         0
                 );
-                api.updateGame(gameID, g, new GameAPI.Callback<Game>(){
+                api.updateGame(gameID, g, new GameService.Callback<Game>(){
                     @Override
                     public void onSuccess(Game data) {
                         Toast.makeText(GameInfoActivity.this, "Updated", Toast.LENGTH_SHORT).show();

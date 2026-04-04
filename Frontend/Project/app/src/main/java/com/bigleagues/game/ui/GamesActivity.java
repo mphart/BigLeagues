@@ -2,32 +2,20 @@ package com.bigleagues.game.ui;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.android.volley.AuthFailureError;
-import com.android.volley.Request;
-import com.android.volley.Response;
-import com.android.volley.VolleyError;
-import com.android.volley.toolbox.JsonArrayRequest;
 import com.bigleagues.R;
-import com.bigleagues.data.VolleySingleton;
-import com.bigleagues.game.api.GameAPI;
+import com.bigleagues.game.api.GameService;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-
-import java.util.HashMap;
-import java.util.Map;
 
 public class GamesActivity extends AppCompatActivity {
     // UI components
@@ -35,7 +23,7 @@ public class GamesActivity extends AppCompatActivity {
     private LinearLayout gameListLayout;
     private TextView gameListHeader;
 
-    GameAPI api = new GameAPI(this);
+    GameService api = new GameService(this);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,7 +45,7 @@ public class GamesActivity extends AppCompatActivity {
         });
 
         long leagueID = getIntent().getLongExtra("LEAGUE_ID", 0);
-        api.getGameArray(leagueID, new GameAPI.Callback<JSONArray>(){
+        api.getGameArray(leagueID, new GameService.Callback<JSONArray>(){
             @Override
             public void onSuccess(JSONArray data) {
                 gameListHeader.setText("Showing "+data.length()+" games");
