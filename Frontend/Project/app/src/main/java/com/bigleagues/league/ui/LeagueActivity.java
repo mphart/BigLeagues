@@ -27,6 +27,11 @@ import com.google.android.material.button.MaterialButton;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Activity for displaying the details of a specific league.
+ * It shows information like league name, sport, location, commissioner, and a preview of rules.
+ * Users can access league chat, edit or delete the league (if permitted), and view members/games.
+ */
 public class LeagueActivity extends AppCompatActivity {
     private TextView tvLeagueName, tvSportTitle, tvLeagueMeta, tvLeagueStatus;
     private MaterialButton btnLeagueChat, btnViewMembers, btnViewRules, btnSeeAllRules, btnViewGame;
@@ -42,7 +47,6 @@ public class LeagueActivity extends AppCompatActivity {
         setContentView(R.layout.activity_league);
 
         sessionManager = new SessionManager(this);
-
         service = new LeagueService(this);
 
         bindViews();
@@ -56,7 +60,7 @@ public class LeagueActivity extends AppCompatActivity {
             return;
         }
 
-        LeagueService service = new LeagueService(this);
+        // Fetch league data from the server
         service.getLeague(leagueId, new LeagueService.Callback<League>() {
             @Override
             public void onSuccess(League league) {
@@ -73,6 +77,9 @@ public class LeagueActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Binds UI components from the layout to class variables.
+     */
     private void bindViews() {
         tvLeagueName = findViewById(R.id.tvLeagueName);
         tvSportTitle = findViewById(R.id.tvSportTitle);
@@ -86,15 +93,16 @@ public class LeagueActivity extends AppCompatActivity {
         btnDelete = findViewById(R.id.btn_league_delete);
         btnEdit = findViewById(R.id.btn_league_edit);
 
-
         rvRulesPreview = findViewById(R.id.rvRulesPreview);
         btnSeeAllRules = findViewById(R.id.btnSeeAllRules);
     }
 
+    /**
+     * Initializes the RecyclerView for showing a preview of league rules.
+     */
     private void setupRulesPreview() {
         rulesAdapter = new RulesPreviewAdapter(rule -> {
             // Optional: open rule detail screen or expand/collapse
-            // For now, do nothing or show a dialog.
         });
 
         rvRulesPreview.setLayoutManager(new LinearLayoutManager(this));
@@ -102,11 +110,12 @@ public class LeagueActivity extends AppCompatActivity {
         rvRulesPreview.setNestedScrollingEnabled(false);
     }
 
+    /**
+     * Populates the UI with data from the fetched {@link League} object.
+     * @param league The league data to display.
+     */
     private void renderLeague(League league) {
         tvLeagueName.setText(league.name != null ? league.name : "League");
-
-        // You didn’t include sport in the model; set from league name, intent extra, or default:
-        // If you *do* have sport elsewhere, plug it in here.
         tvSportTitle.setText(league.sport != null ? league.sport : "Sport");
 
         String meta = "Location: " + league.state
@@ -114,16 +123,12 @@ public class LeagueActivity extends AppCompatActivity {
         tvLeagueMeta.setText(meta);
 
         String commissionerText = "Commissioner : " + (league.commissioner.username != null ? league.commissioner.username : "N/A");
-        // You can also add draft/week info if you have it.
         tvLeagueStatus.setText(commissionerText);
-
-        // TODO: connect to games to load next game
 
         // Rules preview list (top 3)
         List<LeagueRuleText> preview = buildRulesPreview(league, 3);
         rulesAdapter.submitList(preview);
 
-        // If there are no rules, you may want to hide the section/buttons:
         boolean hasRules = league.rules != null
                 && league.rules.ruleBook != null
                 && !league.rules.ruleBook.isEmpty();
@@ -133,6 +138,12 @@ public class LeagueActivity extends AppCompatActivity {
         btnViewRules.setEnabled(hasRules);
     }
 
+    /**
+     * Creates a subset of the league rules for the preview section.
+     * @param league The league containing rules.
+     * @param maxCount Maximum number of rules to include in the preview.
+     * @return A list of rules for preview.
+     */
     private List<LeagueRuleText> buildRulesPreview(League league, int maxCount) {
         if (league == null || league.rules == null || league.rules.ruleBook == null) {
             return new ArrayList<>();
@@ -142,6 +153,10 @@ public class LeagueActivity extends AppCompatActivity {
         return new ArrayList<>(all.subList(0, end));
     }
 
+    /**
+     * Sets up click listeners for various buttons in the activity.
+     * @param league The league object context for the actions.
+     */
     private void setupClickListeners(@Nullable League league) {
         btnLeagueChat.setOnClickListener(v -> {
             Intent intent = new Intent(this, ChatActivity.class);
@@ -153,14 +168,12 @@ public class LeagueActivity extends AppCompatActivity {
         });
 
         btnViewMembers.setOnClickListener(v -> {
-            // TODO: startActivity(new Intent(this, MembersActivity.class));
             Toast.makeText(getApplicationContext(),
                     "Members has not been implemented yet",
                     Toast.LENGTH_SHORT).show();
         });
 
         btnViewGame.setOnClickListener(v -> {
-            // TODO: startActivity(new Intent(this, MembersActivity.class));
             Toast.makeText(getApplicationContext(),
                     "Games from league has not been implemented yet",
                     Toast.LENGTH_SHORT).show();
@@ -200,8 +213,11 @@ public class LeagueActivity extends AppCompatActivity {
         btnSeeAllRules.setOnClickListener(v -> openRules(league));
     }
 
+    /**
+     * Navigates to the rules screen or shows a message if not implemented.
+     * @param league The league context.
+     */
     private void openRules(@Nullable League league) {
-        // TODO: Create a RulesActivity that shows ALL rules and the structured settings
         Toast.makeText(getApplicationContext(),
                 "Rules has not been implemented yet",
                 Toast.LENGTH_SHORT).show();

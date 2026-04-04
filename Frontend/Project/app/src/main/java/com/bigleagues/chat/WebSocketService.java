@@ -19,14 +19,25 @@ import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * An Android Service that manages WebSocket connections for chat functionality.
+ * It handles connecting to, disconnecting from, and sending messages over multiple WebSocket connections,
+ * each identified by a unique key. Received messages are dispatched via {@link ChatManager}.
+ */
 public class WebSocketService extends Service {
 
+    /** Action to initiate a WebSocket connection. */
     public static final String ACTION_CONNECT = "com.bigleagues.chat.CONNECT";
+    /** Action to close a WebSocket connection. */
     public static final String ACTION_DISCONNECT = "com.bigleagues.chat.DISCONNECT";
+    /** Action to send a message over an existing WebSocket connection. */
     public static final String ACTION_SEND_MESSAGE = "com.bigleagues.chat.SEND_MESSAGE";
 
+    /** Intent extra key for the unique identifier of the chat session. */
     public static final String EXTRA_KEY = "key";
+    /** Intent extra key for the WebSocket server URL. */
     public static final String EXTRA_URL = "url";
+    /** Intent extra key for the JSON message to be sent. */
     public static final String EXTRA_MESSAGE = "message";
 
     private final Map<String, WebSocketClient> webSockets = new HashMap<>();
@@ -76,6 +87,11 @@ public class WebSocketService extends Service {
         return null;
     }
 
+    /**
+     * Establishes a WebSocket connection for the given key and URL.
+     * @param key Unique identifier for this connection.
+     * @param url WebSocket server URL.
+     */
     private void connectWebSocket(String key, String url) {
         if (key == null || url == null) {
             Log.e("WebSocketService", "Missing key or url");
@@ -133,6 +149,10 @@ public class WebSocketService extends Service {
         }
     }
 
+    /**
+     * Disconnects and removes the WebSocket connection associated with the given key.
+     * @param key The key of the connection to close.
+     */
     private void disconnectWebSocket(String key) {
         WebSocketClient client = webSockets.get(key);
         if (client != null) {
@@ -141,6 +161,11 @@ public class WebSocketService extends Service {
         }
     }
 
+    /**
+     * Sends a message over the WebSocket connection associated with the given key.
+     * @param key The key of the connection to use.
+     * @param messageJson The JSON string representation of the message.
+     */
     private void sendMessage(String key, String messageJson) {
         if (key == null || messageJson == null) {
             Log.e("WebSocketService", "Missing key or messageJson");

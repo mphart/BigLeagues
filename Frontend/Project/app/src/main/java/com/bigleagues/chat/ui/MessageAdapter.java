@@ -14,21 +14,36 @@ import com.bigleagues.chat.model.Message;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Adapter class for the RecyclerView in ChatActivity that displays chat messages.
+ */
 public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageViewHolder> {
 
     private final List<Message> messages = new ArrayList<>();
 
+    /**
+     * Adds a single message to the list and notifies the adapter.
+     * @param message The message to add.
+     */
     public void addMessage(Message message) {
         messages.add(message);
         notifyItemInserted(messages.size() - 1);
     }
 
+    /**
+     * Replaces the current message list with a new one and notifies the adapter.
+     * @param newMessages The new list of messages.
+     */
     public void setMessages(List<Message> newMessages) {
         messages.clear();
         messages.addAll(newMessages);
         notifyDataSetChanged();
     }
 
+    /**
+     * Gets the current list of messages.
+     * @return The list of messages.
+     */
     public List<Message> getMessages() {
         return messages;
     }
@@ -54,6 +69,9 @@ public class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.MessageV
         return messages.size();
     }
 
+    /**
+     * ViewHolder class for chat message items.
+     */
     static class MessageViewHolder extends RecyclerView.ViewHolder {
         TextView usernameText;
         TextView contentText;

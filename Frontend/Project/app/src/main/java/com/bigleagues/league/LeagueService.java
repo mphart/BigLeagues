@@ -19,10 +19,28 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Service class for handling all league-related API requests.
+ * Provides methods for fetching, creating, updating, and deleting league information.
+ */
 public class LeagueService {
 
+    /**
+     * Generic callback interface for league API operations.
+     * @param <T> The type of data returned on success.
+     */
     public interface Callback<T> {
+        /**
+         * Called when the API request is successful.
+         * @param data The result data from the request.
+         */
         void onSuccess(T data);
+
+        /**
+         * Called when the API request fails.
+         * @param statusCode The HTTP status code of the error, or -1 for network errors.
+         * @param message A descriptive error message.
+         */
         void onError(int statusCode, String message);
     }
 
@@ -30,11 +48,20 @@ public class LeagueService {
     private final SessionManager session;
     private final Gson gson = new Gson();
 
+    /**
+     * Constructs a new LeagueService.
+     * @param ctx The context used to access system services and app-specific storage.
+     */
     public LeagueService(Context ctx) {
         this.ctx = ctx.getApplicationContext();
         this.session = new SessionManager(this.ctx);
     }
 
+    /**
+     * Generates authentication headers including the Bearer token.
+     * @return A map containing the Authorization and Content-Type headers.
+     * @throws AuthFailureError If the access token is missing from the session.
+     */
     private Map<String, String> authHeaders() throws AuthFailureError {
         String token = session.getAccessToken();
 
@@ -49,6 +76,12 @@ public class LeagueService {
         return headers;
     }
 
+    /**
+     * Converts a {@link League} object into a {@link JSONObject} for API requests.
+     * @param league The league object to convert.
+     * @return A JSON object containing league data.
+     * @throws JSONException If there is an error during JSON construction.
+     */
     private JSONObject leagueWriteBody(League league) throws JSONException {
         JSONObject body = new JSONObject();
 
@@ -81,6 +114,11 @@ public class LeagueService {
 
     /* ---------------- GET LEAGUE ---------------- */
 
+    /**
+     * Fetches a league by its unique identifier.
+     * @param id The ID of the league to retrieve.
+     * @param cb Callback to handle success or error.
+     */
     public void getLeague(long id, Callback<League> cb) {
 
         String url = ApiEndpoints.leagueById(id);
@@ -111,6 +149,11 @@ public class LeagueService {
 
     /* ---------------- CREATE LEAGUE ---------------- */
 
+    /**
+     * Creates a new league.
+     * @param dto The league data to create.
+     * @param cb Callback to handle the response containing the new league ID.
+     */
     public void createLeague(League dto, Callback<Long> cb) {
         String url = ApiEndpoints.BASE_URL + ApiEndpoints.LEAGUE;
         Log.d("CREATE", "Url: " + url);
@@ -153,6 +196,12 @@ public class LeagueService {
 
     /* ---------------- PUT LEAGUE ---------------- */
 
+    /**
+     * Updates an existing league.
+     * @param id The ID of the league to update.
+     * @param dto The new league data.
+     * @param cb Callback to handle the updated league data.
+     */
     public void putLeague(long id, League dto, Callback<League> cb) {
         String url = ApiEndpoints.leagueById(id);
 
@@ -188,6 +237,11 @@ public class LeagueService {
 
     /* ---------------- DELETE LEAGUE ---------------- */
 
+    /**
+     * Deletes a league by its ID.
+     * @param id The ID of the league to delete.
+     * @param cb Callback to handle the deleted league data or error.
+     */
     public void deleteLeague(long id, Callback<League> cb) {
 
         String url = ApiEndpoints.leagueById(id);
@@ -216,6 +270,11 @@ public class LeagueService {
 
     /* ---------------- ERROR PARSER ---------------- */
 
+    /**
+     * Utility method to extract a meaningful error message from Volley errors.
+     * @param error The VolleyError object.
+     * @return A string containing the error message or raw error body.
+     */
     private String parseError(com.android.volley.VolleyError error) {
 
         if (error.networkResponse != null && error.networkResponse.data != null) {

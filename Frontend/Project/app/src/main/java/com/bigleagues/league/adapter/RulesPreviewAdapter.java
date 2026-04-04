@@ -13,24 +13,42 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bigleagues.R;
 import com.bigleagues.league.model.LeagueRuleText;
 
+/**
+ * Adapter class for a RecyclerView that displays a preview list of league rules.
+ * Extends {@link ListAdapter} for efficient list updates using {@link DiffUtil}.
+ */
 public class RulesPreviewAdapter extends ListAdapter<LeagueRuleText, RulesPreviewAdapter.VH> {
 
+    /**
+     * Interface for handling click events on individual rule items.
+     */
     public interface OnRuleClick {
+        /**
+         * Called when a rule item is clicked.
+         * @param rule The rule object that was clicked.
+         */
         void onClick(LeagueRuleText rule);
     }
 
     private final OnRuleClick onRuleClick;
 
+    /**
+     * Constructs a new RulesPreviewAdapter.
+     * @param onRuleClick The callback for rule click events.
+     */
     public RulesPreviewAdapter(OnRuleClick onRuleClick) {
         super(DIFF);
         this.onRuleClick = onRuleClick;
     }
 
+    /**
+     * DiffUtil callback for calculating the difference between two rule lists.
+     */
     private static final DiffUtil.ItemCallback<LeagueRuleText> DIFF =
             new DiffUtil.ItemCallback<LeagueRuleText>() {
                 @Override
                 public boolean areItemsTheSame(@NonNull LeagueRuleText oldItem, @NonNull LeagueRuleText newItem) {
-                    // If you have IDs later, use them. For now, title+category is a decent stand-in.
+                    // Use category and title as a composite key for identity
                     String o = (oldItem.category + "::" + oldItem.title);
                     String n = (newItem.category + "::" + newItem.title);
                     return o.equals(n);
@@ -59,6 +77,9 @@ public class RulesPreviewAdapter extends ListAdapter<LeagueRuleText, RulesPrevie
         holder.bind(rule, onRuleClick);
     }
 
+    /**
+     * ViewHolder class for league rule preview items.
+     */
     static class VH extends RecyclerView.ViewHolder {
         private final TextView tvRuleTitle;
         private final TextView tvRuleCategory;
@@ -71,6 +92,11 @@ public class RulesPreviewAdapter extends ListAdapter<LeagueRuleText, RulesPrevie
             tvRuleDesc = itemView.findViewById(R.id.tvRuleDesc);
         }
 
+        /**
+         * Binds rule data to the UI components and sets up the click listener.
+         * @param rule The rule data.
+         * @param click The click listener.
+         */
         void bind(LeagueRuleText rule, OnRuleClick click) {
             tvRuleTitle.setText(rule.title != null ? rule.title : "Rule");
             tvRuleCategory.setText(rule.category != null ? rule.category : "");

@@ -26,6 +26,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Activity for editing user profile information such as username, email, and password.
+ * It also provides functionality to delete the user account.
+ */
 public class EditUserActivity  extends AppCompatActivity {
     private EditText usernameEdt, emailEdt, newpswdEdt, oldpswdEdt;
     private Button updateAcBtn, deleteAcBtn, cancelBtn;
@@ -71,6 +75,9 @@ public class EditUserActivity  extends AppCompatActivity {
 
     }
 
+    /**
+     * Collects data from input fields and sends a PUT request to update user profile information.
+     */
     private void sendUpdateUser(){
         JSONObject body = new JSONObject();
         try{
@@ -148,6 +155,10 @@ public class EditUserActivity  extends AppCompatActivity {
         VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);
     }
 
+    /**
+     * Sends a DELETE request to remove the user account based on the provided username.
+     * @param username The username of the account to be deleted.
+     */
     private void sendDelUser(String username){
         if (username == null || username.isEmpty()) {
             Toast.makeText(this, "Cannot delete: username not found in session", Toast.LENGTH_SHORT).show();
