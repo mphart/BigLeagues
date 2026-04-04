@@ -1,0 +1,15 @@
+com.bigleagues
+com.bigleagues.auth
+com.bigleagues.chat
+com.bigleagues.chat.model
+com.bigleagues.chat.ui
+com.bigleagues.data
+com.bigleagues.game.api
+com.bigleagues.game.model
+com.bigleagues.game.ui
+com.bigleagues.league
+com.bigleagues.league.adapter
+com.bigleagues.league.model
+com.bigleagues.league.ui
+com.bigleagues.profile
+com.example.androidexample
