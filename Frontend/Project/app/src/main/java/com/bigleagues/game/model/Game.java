@@ -2,6 +2,8 @@ package com.bigleagues.game.model;
 
 public class Game {
 
+    public long id;
+    public long leagueID;
     public long team1ID;
     public long team2ID;
     public String location;
@@ -11,6 +13,8 @@ public class Game {
     public int result;
 
     public Game(
+            long id,
+            long leagueID,
             long team1ID,
             long team2ID,
             String location,
@@ -19,6 +23,8 @@ public class Game {
             String status,
             int result
     ){
+        this.id = id;
+        this.leagueID = leagueID;
         this.team1ID = team1ID;
         this.team2ID = team2ID;
         this.location = location;

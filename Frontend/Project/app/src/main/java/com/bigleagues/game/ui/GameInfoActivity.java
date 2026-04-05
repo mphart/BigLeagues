@@ -16,6 +16,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.bigleagues.R;
 import com.bigleagues.game.api.GameService;
 import com.bigleagues.game.model.Game;
+import com.bigleagues.game.model.GameStatus;
 
 public class GameInfoActivity extends AppCompatActivity {
 
@@ -115,12 +116,14 @@ public class GameInfoActivity extends AppCompatActivity {
             @Override
             public void onClick(View view) {
                 long gameID = getIntent().getLongExtra("GAME_ID", -1);
+                long leagueID = getIntent().getLongExtra("LEAGUE_ID", -1);
                 Game g = new Game(
+                        gameID, leagueID,
                         0,0,
                         locationText.getText().toString(),
                         dateText.getText().toString(),
                         timeText.getText().toString(),
-                        statusDrop.getSelectedItemPosition(),
+                        statusDrop.getSelectedItem().toString(),
                         0
                 );
                 api.updateGame(gameID, g, new GameService.Callback<Game>(){

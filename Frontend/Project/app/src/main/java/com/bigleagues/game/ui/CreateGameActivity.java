@@ -60,12 +60,14 @@ public class CreateGameActivity extends AppCompatActivity {
             public void onClick(View view) {
                 if(validateForm()){
                     Game g = new Game(
+                            -1, // we don't know this yet
+                            getIntent().getLongExtra("LEAGUE_ID", 0),
                             Integer.parseInt(team1IDText.getText().toString().trim()),
                             Integer.parseInt(team2IDText.getText().toString().trim()),
                             locationText.getText().toString().trim(),
                             dateText.getText().toString().trim(),
                             timeText.getText().toString().trim(),
-                            GameStatus.SCHEDULED.getStatus(),
+                            "SCHEDULED",
                             0
                     );
                     long leagueID = getIntent().getLongExtra("LEAGUE_ID", 0);

@@ -1,8 +1,11 @@
 package com.bigleagues.game.adapter;
 
+import android.content.Context;
+import android.content.Intent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -10,14 +13,19 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.R;
 import com.bigleagues.game.model.Game;
+import com.bigleagues.game.ui.CreateGameActivity;
+import com.bigleagues.game.ui.GameInfoActivity;
+import com.bigleagues.game.ui.GamesActivity;
 
 import java.util.List;
 
 public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder> {
 
     private List<Game> gameList;
+    private Context ctx;
 
-    public GameAdapter(List<Game> gameList) {
+    public GameAdapter(Context ctx, List<Game> gameList) {
+        this.ctx = ctx;
         this.gameList = gameList;
     }
 
@@ -33,8 +41,18 @@ public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder
     @Override
     public void onBindViewHolder(GameViewHolder holder, int position) {
         Game game = gameList.get(position);
-        holder.textGameName.setText(game.getName());
-        holder.textGameDate.setText(game.getDate());
+        holder.textId.setText(game.location);
+        holder.textTeams.setText("Team #" + game.team1ID + " vs Team#" + game.team2ID);
+        holder.textStatus.setText(game.status);
+        holder.detailsButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Intent intent = new Intent(ctx, GameInfoActivity.class);
+                intent.putExtra("GAME_ID", game.id);
+                intent.putExtra("LEAGUE_ID", game.leagueID);
+                ctx.startActivity(intent);
+            }
+        });
     }
 
     @Override
@@ -42,12 +60,15 @@ public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder
 
     // Holds references to views inside item_game.xml
     static class GameViewHolder extends RecyclerView.ViewHolder {
-        TextView textGameName, textGameDate;
+        TextView textId, textTeams, textStatus;
+        Button detailsButton;
 
         public GameViewHolder(View itemView) {
             super(itemView);
-            textGameName = itemView.findViewById(R.id.textGameName);
-            textGameDate = itemView.findViewById(R.id.textGameDate);
+            textId = itemView.findViewById(R.id.textMatchId);
+            textTeams = itemView.findViewById(R.id.textTeams);
+            textStatus = itemView.findViewById(R.id.textStatus);
+            detailsButton = itemView.findViewById(R.id.buttonSeeMore);
         }
     }
 }

@@ -38,14 +38,14 @@ public class GameService {
     }
 
     private Context ctx;
-//    private SessionManager session;
+//    private SessionManager session; TODO
 
     public GameService(Context ctx){
         this.ctx = ctx;
     }
 
     private Map<String, String> authHeaders() throws AuthFailureError {
-//        String token = session.getToken();
+//        String token = session.getToken(); not yet implemented TODO
         SharedPreferences prefs = ctx.getSharedPreferences("app", MODE_PRIVATE);
         String token = prefs.getString("token", "abcd");
 
@@ -85,6 +85,8 @@ public class GameService {
                         try {
                             json = response.getJSONObject(i);
                             Game g = new Game(
+                                    json.getLong("id"),
+                                    json.getLong("leagueID"),
                                     json.getLong("team1ID"),
                                     json.getLong("team2ID"),
                                     json.getString("location"),
@@ -111,7 +113,7 @@ public class GameService {
                 }) {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                return getHeaders();
+                return authHeaders();
             }
         };
 
@@ -128,14 +130,16 @@ public class GameService {
                     // Log the response for debugging purposes
                     Log.d("Volley Response", response.toString());
                     try{
+                        long id = response.getLong("id");
+                        long leagueID = response.getLong("leagueID");
                         String location = response.getString("location");
                         long team1ID = response.getLong("team1ID");
                         long team2ID = response.getLong("team2ID");
                         String isodatetime = response.getString("time");
                         String date = isodatetime.split("T")[0];
                         String time = isodatetime.split("T")[1].substring(0,5);
-                        int status = response.getInt("status");
-                        Game g = new Game(team1ID, team2ID, location, date, time, status, 0);
+                        String status = response.getString("status");
+                        Game g = new Game(id, leagueID, team1ID, team2ID, location, date, time, status, 0);
                         cb.onSuccess(g);
                     } catch(JSONException e){
                         cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON Exception");
@@ -186,7 +190,7 @@ public class GameService {
                 }) {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                return getHeaders();
+                return authHeaders();
             }
         };
 
@@ -220,6 +224,7 @@ public class GameService {
                                 StatusCode.JSON_EXCEPTION.getCode(),
                                 "JSON error"
                         );
+                        Log.e("Volley Error", e.getMessage());
                     }
                 },
                 error -> {
@@ -232,7 +237,7 @@ public class GameService {
         {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                return getHeaders();
+                return authHeaders();
             }
         };
 
@@ -260,7 +265,7 @@ public class GameService {
                 }) {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                return getHeaders();
+                return authHeaders();
             }
         };
 

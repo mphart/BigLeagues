@@ -4,6 +4,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -30,7 +31,6 @@ public class GamesActivity extends AppCompatActivity {
     private TextView gameListHeader;
     RecyclerView recyclerView;
 
-
     GameService api = new GameService(this);
 
     @Override
@@ -49,12 +49,14 @@ public class GamesActivity extends AppCompatActivity {
             public void onSuccess(List<Game> data) {
                 gameListHeader.setText("Showing "+data.size()+" games");
 
+                recyclerView.setLayoutManager(new LinearLayoutManager(GamesActivity.this));
+                GameAdapter adapter = new GameAdapter(GamesActivity.this, data);
+                recyclerView.setAdapter(adapter);
+
                 if(data.size() <= 0){
                     TextView newTV = new TextView(GamesActivity.this);
                     newTV.setText("No games found :(");
                     gameListLayout.addView(newTV);
-                } else {
-                    addListOfGames(data);
                 }
             }
             @Override
@@ -64,74 +66,10 @@ public class GamesActivity extends AppCompatActivity {
         });
     }
 
-    private void addListOfGames(List<Game> games){
-
-    }
-
-    private void displayListOfGames(JSONArray games){
-        for(int i = 0; i < games.length(); i++){
-            LinearLayout matchLayout = new LinearLayout(this);
-            TextView idTextView = new TextView(this);
-            TextView teamsTextView = new TextView(this);
-            TextView statusTextView = new TextView(this);
-            Button seeMoreButton = new Button(this);
-
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, // Width
-                    LinearLayout.LayoutParams.WRAP_CONTENT  // Height
-            );
-            params.setMargins(80,10,80,10);
-            params.weight = 1f;
-            matchLayout.setLayoutParams(params);
-
-            JSONObject json;
-            try {
-                json = games.getJSONObject(i);
-
-                idTextView.setText(Long.toString(json.getLong("id")));
-
-                String team1ID = ""+json.getLong("team1ID");
-                String team2ID = ""+json.getLong("team2ID");
-                teamsTextView.setText("Team#"+team1ID+" vs "+"Team#"+team2ID);
-
-                seeMoreButton.setText("See More");
-                seeMoreButton.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        Intent intent = new Intent(GamesActivity.this, GameInfoActivity.class);
-                        intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", 0));
-                        try {
-                            intent.putExtra("GAME_ID", json.getLong("id"));
-                        } catch (JSONException e) {
-                            throw new RuntimeException(e);
-                        }
-                        startActivity(intent);
-                    }
-                });
-
-                statusTextView.setText(json.getString("status"));
-            } catch (JSONException e) {
-                throw new RuntimeException(e);
-            }
-
-            matchLayout.addView(idTextView);
-            matchLayout.addView(teamsTextView);
-            matchLayout.addView(statusTextView);
-            matchLayout.addView(seeMoreButton);
-            gameListLayout.addView(matchLayout);
-        }
-    }
-
     private void bindViews(){
         btnCreateGame = findViewById(R.id.btnCreateGame);
-//        gameListLayout = findViewById(R.id.game_list);
         gameListHeader = findViewById(R.id.game_list_header);
-
         recyclerView = findViewById(R.id.recyclerViewGames);
-        recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        List<Game> games = null;
-        GameAdapter adapter = new GameAdapter(games);
-        recyclerView.setAdapter(adapter);
     }
 
     private void setOnClickListeners(){
