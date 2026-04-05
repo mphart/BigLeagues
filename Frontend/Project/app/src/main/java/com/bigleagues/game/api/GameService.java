@@ -3,32 +3,34 @@ package com.bigleagues.game.api;
 import static android.content.Context.MODE_PRIVATE;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.util.Log;
+import android.view.View;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
 import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.toolbox.JsonObjectRequest;
+import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.data.StatusCode;
 import com.bigleagues.data.VolleySingleton;
 import com.bigleagues.game.model.Game;
+import com.bigleagues.game.ui.GameInfoActivity;
+import com.bigleagues.game.ui.GamesActivity;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class GameService {
-    private static final String GET_GAMES_ARRAY = "http://coms-3090-020.class.las.iastate.edu:8080/games/league/";
-    private static final String GET_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
-    private static final String UPDATE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
-    private static final String DELETE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
-    private static final String GAMES_POST_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games";
 
     public interface Callback<T> {
         void onSuccess(T data);
@@ -71,15 +73,34 @@ public class GameService {
         return "Unknown error";
     }
 
-    public void getGameArray(long leagueID, Callback<JSONArray> cb){
+    public void getGameArray(long leagueID, Callback<List<Game>> cb){
         JsonArrayRequest jsonArrReq = new JsonArrayRequest(
                 Request.Method.GET, // HTTP method (GET request)
-                GET_GAMES_ARRAY.concat(""+leagueID), // API URL
+                ApiEndpoints.GET_GAMES_ARRAY.concat(""+leagueID), // API URL
                 null, // Request body
                 response -> {
+                    List<Game> games = new ArrayList<>();
+                    for(int i = 0; i < response.length(); i++){
+                        JSONObject json;
+                        try {
+                            json = response.getJSONObject(i);
+                            Game g = new Game(
+                                    json.getLong("team1ID"),
+                                    json.getLong("team2ID"),
+                                    json.getString("location"),
+                                    "",
+                                    "",
+                                    json.getString("status"),
+                                    0
+                            );
+                            games.add(g);
+                        } catch (JSONException e) {
+                            cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON[] error");
+                        }
+                    }
                     // Log the response for debugging purposes
                     Log.d("Volley Response", response.toString());
-                    cb.onSuccess(response);
+                    cb.onSuccess(games);
                 },
                 error -> {
                     Log.e("Volley Error", error.toString());
@@ -101,7 +122,7 @@ public class GameService {
     public void getGame(long gameID, Callback<Game> cb){
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.GET,
-                GET_GAME_URL.concat(""+gameID),
+                ApiEndpoints.GET_GAME_URL.concat(""+gameID),
                 null,
                 response -> {
                     // Log the response for debugging purposes
@@ -150,7 +171,7 @@ public class GameService {
 
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.PUT,
-                UPDATE_GAME_URL.concat(""+gameID),
+                ApiEndpoints.UPDATE_GAME_URL.concat(""+gameID),
                 body,
                 response -> {
                     Log.d("Volley Response", response.toString());
@@ -188,7 +209,7 @@ public class GameService {
 
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.POST,
-                GAMES_POST_URL,
+                ApiEndpoints.GAMES_POST_URL,
                 body,
                 response -> {
                     try {
@@ -222,7 +243,7 @@ public class GameService {
     public void deleteGame(long gameID, Callback<Game> cb){
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.DELETE,
-                DELETE_GAME_URL.concat(""+gameID),
+                ApiEndpoints.DELETE_GAME_URL.concat(""+gameID),
                 null,
                 response -> {
                         // Log the response for debugging purposes

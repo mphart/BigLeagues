@@ -1,6 +1,8 @@
 package com.bigleagues.game.ui;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -11,17 +13,23 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.bigleagues.R;
+import com.bigleagues.game.adapter.GameAdapter;
 import com.bigleagues.game.api.GameService;
+import com.bigleagues.game.model.Game;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+
+import java.util.List;
 
 public class GamesActivity extends AppCompatActivity {
     // UI components
     private Button btnCreateGame;
     private LinearLayout gameListLayout;
     private TextView gameListHeader;
+    RecyclerView recyclerView;
+
 
     GameService api = new GameService(this);
 
@@ -31,34 +39,24 @@ public class GamesActivity extends AppCompatActivity {
         setContentView(R.layout.activity_games);
 
         // Initializing UI components
-        btnCreateGame = findViewById(R.id.btnCreateGame);
-        gameListLayout = findViewById(R.id.game_list);
-        gameListHeader = findViewById(R.id.game_list_header);
+        bindViews();
 
-        btnCreateGame.setOnClickListener(new View.OnClickListener(){
-            @Override
-            public void onClick(View view) {
-                Intent intent = new Intent(GamesActivity.this, CreateGameActivity.class);
-                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", 0));
-                startActivity(intent);
-            }
-        });
+        setOnClickListeners();
 
         long leagueID = getIntent().getLongExtra("LEAGUE_ID", 0);
-        api.getGameArray(leagueID, new GameService.Callback<JSONArray>(){
+        api.getGameArray(leagueID, new GameService.Callback<List<Game>>(){
             @Override
-            public void onSuccess(JSONArray data) {
-                gameListHeader.setText("Showing "+data.length()+" games");
+            public void onSuccess(List<Game> data) {
+                gameListHeader.setText("Showing "+data.size()+" games");
 
-                if(data.length() <= 0){
+                if(data.size() <= 0){
                     TextView newTV = new TextView(GamesActivity.this);
                     newTV.setText("No games found :(");
                     gameListLayout.addView(newTV);
                 } else {
-                    displayListOfGames(data);
+                    addListOfGames(data);
                 }
             }
-
             @Override
             public void onError(int statusCode, String message) {
                 Toast.makeText(GamesActivity.this, "Failed to GET: "+message, Toast.LENGTH_SHORT).show();
@@ -66,7 +64,7 @@ public class GamesActivity extends AppCompatActivity {
         });
     }
 
-    private void addListOfGames(JSONArray games){
+    private void addListOfGames(List<Game> games){
 
     }
 
@@ -122,5 +120,28 @@ public class GamesActivity extends AppCompatActivity {
             matchLayout.addView(seeMoreButton);
             gameListLayout.addView(matchLayout);
         }
+    }
+
+    private void bindViews(){
+        btnCreateGame = findViewById(R.id.btnCreateGame);
+//        gameListLayout = findViewById(R.id.game_list);
+        gameListHeader = findViewById(R.id.game_list_header);
+
+        recyclerView = findViewById(R.id.recyclerViewGames);
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        List<Game> games = null;
+        GameAdapter adapter = new GameAdapter(games);
+        recyclerView.setAdapter(adapter);
+    }
+
+    private void setOnClickListeners(){
+        btnCreateGame.setOnClickListener(new View.OnClickListener(){
+            @Override
+            public void onClick(View view) {
+                Intent intent = new Intent(GamesActivity.this, CreateGameActivity.class);
+                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", 0));
+                startActivity(intent);
+            }
+        });
     }
 }

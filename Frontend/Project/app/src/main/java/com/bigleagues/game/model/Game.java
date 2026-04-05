@@ -7,7 +7,7 @@ public class Game {
     public String location;
     public String date;
     public String time;
-    public int status;
+    public String status;
     public int result;
 
     public Game(
@@ -16,7 +16,7 @@ public class Game {
             String location,
             String date,
             String time,
-            int status,
+            String status,
             int result
     ){
         this.team1ID = team1ID;
