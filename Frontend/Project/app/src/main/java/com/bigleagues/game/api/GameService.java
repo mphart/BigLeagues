@@ -5,12 +5,9 @@ import static android.content.Context.MODE_PRIVATE;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
-import android.widget.TextView;
-import android.widget.Toast;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
-import com.android.volley.Response;
 import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.toolbox.JsonObjectRequest;
@@ -26,7 +23,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
-public class GameAPI {
+public class GameService {
     private static final String GET_GAMES_ARRAY = "http://coms-3090-020.class.las.iastate.edu:8080/games/league/";
     private static final String GET_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
     private static final String UPDATE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
@@ -41,7 +38,7 @@ public class GameAPI {
     private Context ctx;
 //    private SessionManager session;
 
-    public GameAPI(Context ctx){
+    public GameService(Context ctx){
         this.ctx = ctx;
     }
 
