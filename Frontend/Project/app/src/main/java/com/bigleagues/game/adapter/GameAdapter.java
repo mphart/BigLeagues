@@ -1,5 +1,7 @@
 package com.bigleagues.game.adapter;
 
+import static android.view.View.INVISIBLE;
+
 import android.content.Context;
 import android.content.Intent;
 import android.view.LayoutInflater;
@@ -16,6 +18,7 @@ import com.bigleagues.game.model.Game;
 import com.bigleagues.game.ui.CreateGameActivity;
 import com.bigleagues.game.ui.GameInfoActivity;
 import com.bigleagues.game.ui.GamesActivity;
+import com.bigleagues.game.ui.SubmitStatsActivity;
 
 import java.util.List;
 
@@ -41,10 +44,12 @@ public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder
     @Override
     public void onBindViewHolder(GameViewHolder holder, int position) {
         Game game = gameList.get(position);
+        // text views
         holder.textId.setText(game.location);
         holder.textTeams.setText("Team #" + game.team1ID + " vs Team#" + game.team2ID);
         holder.textStatus.setText(game.status);
-        if(!game.status.equals("CANCELLED")){
+        // button
+        if(game.status.equals("SCHEDULED") || game.status.equals("CANCELLED")){
             holder.detailsButton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
@@ -54,6 +59,19 @@ public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder
                     ctx.startActivity(intent);
                 }
             });
+        } else if(game.status.equals("IN_PROGRESS")){
+            holder.detailsButton.setText("Close");
+            holder.detailsButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    Intent intent = new Intent(ctx, SubmitStatsActivity.class);
+                    intent.putExtra("GAME_ID", game.id);
+                    intent.putExtra("LEAGUE_ID", game.leagueID);
+                    ctx.startActivity(intent);
+                }
+            });
+        } else {
+            holder.detailsButton.setVisibility(INVISIBLE);
         }
     }
 

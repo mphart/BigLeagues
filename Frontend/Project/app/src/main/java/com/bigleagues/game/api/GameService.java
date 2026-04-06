@@ -204,6 +204,7 @@ public class GameService {
             body.put("time", g.date+"T"+g.time+":00.000Z");
         } catch (JSONException e) {
             cb.onError(StatusCode.JSON_EXCEPTION.getCode(), e.getMessage());
+            Log.e("GameService", e.getMessage());
         }
 
         JsonObjectRequest req = new JsonObjectRequest(

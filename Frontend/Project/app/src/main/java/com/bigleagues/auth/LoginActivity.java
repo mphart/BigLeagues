@@ -20,6 +20,7 @@ import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.StringRequest;
 import com.bigleagues.HomeActivity;
 import com.bigleagues.R;
+import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.data.VolleySingleton;
 
 import org.json.JSONObject;
@@ -30,9 +31,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class LoginActivity extends AppCompatActivity {
-
-    private static final String AUTH_TOKEN_URL = "http://coms-3090-020.class.las.iastate.edu:8080/auth/tok";
-    private static final String AUTH_USER_URL = "http://coms-3090-020.class.las.iastate.edu:8080/user";
 
     private Button submitBtn, forgotPassword;
     private EditText usernameText, passwordText;
@@ -66,7 +64,7 @@ public class LoginActivity extends AppCompatActivity {
         // Creating a new String request
         StringRequest stringRequest = new StringRequest(
                 Request.Method.GET,
-                AUTH_TOKEN_URL,
+                ApiEndpoints.AUTH_TOKEN_URL,
                 new Response.Listener<String>() {
                     @Override
                     public void onResponse(String response) {
@@ -115,7 +113,7 @@ public class LoginActivity extends AppCompatActivity {
         // send request
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.GET,
-                AUTH_USER_URL,
+                ApiEndpoints.AUTH_USER_URL,
                 null,
                 new Response.Listener<JSONObject>(){
                     @Override

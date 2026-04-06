@@ -70,7 +70,7 @@ public class GameStatsService {
         return "Unknown error";
     }
 
-    public void getUserStats(long userID, GameService.Callback<List<GameStat>> cb){
+    public void getUserStats(long userID, GameStatsService.Callback<List<GameStat>> cb){
         JsonArrayRequest jsonArrReq = new JsonArrayRequest(
                 Request.Method.GET, // HTTP method (GET request)
                 ApiEndpoints.GET_USER_STATS_URL + userID,
@@ -113,7 +113,7 @@ public class GameStatsService {
         VolleySingleton.getInstance(ctx).addToRequestQueue(jsonArrReq);
     }
 
-    public void getGameStats(long gameID, GameService.Callback<List<GameStat>> cb){
+    public void getGameStats(long gameID, GameStatsService.Callback<List<GameStat>> cb){
         JsonArrayRequest jsonArrReq = new JsonArrayRequest(
                 Request.Method.GET, // HTTP method (GET request)
                 ApiEndpoints.GET_GAME_STATS_URL + gameID,
@@ -156,7 +156,7 @@ public class GameStatsService {
         VolleySingleton.getInstance(ctx).addToRequestQueue(jsonArrReq);
     }
 
-    public void updateStat(long gameID, List<GameStat> stats, GameService.Callback<Game> cb){
+    public void updateStat(long gameID, List<GameStat> stats, GameStatsService.Callback<Game> cb){
         JSONArray body = new JSONArray();
         try{
             for(int i = 0; i < stats.size(); i++){
@@ -200,7 +200,7 @@ public class GameStatsService {
         VolleySingleton.getInstance(ctx).addToRequestQueue(req);
     }
 
-    public void createStat(List<GameStat> stats, GameService.Callback<Long> cb){
+    public void createStat(List<GameStat> stats, GameStatsService.Callback<Long> cb){
         JSONArray body = new JSONArray();
         try{
             for(int i = 0; i < stats.size(); i++){
@@ -254,7 +254,7 @@ public class GameStatsService {
         VolleySingleton.getInstance(ctx).addToRequestQueue(req);
     }
 
-    public void deleteStat(long statID, GameService.Callback<Long> cb){
+    public void deleteStat(long statID, GameStatsService.Callback<Long> cb){
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.DELETE,
                 ApiEndpoints.DELETE_STATS_URL + statID,
