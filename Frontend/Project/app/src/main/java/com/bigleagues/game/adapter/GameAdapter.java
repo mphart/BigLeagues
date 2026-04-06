@@ -71,7 +71,16 @@ public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder
                 }
             });
         } else {
-            holder.detailsButton.setVisibility(INVISIBLE);
+            holder.detailsButton.setText("Results");
+            holder.detailsButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    Intent intent = new Intent(ctx, SubmitStatsActivity.class);
+                    intent.putExtra("GAME_ID", game.id);
+                    intent.putExtra("LEAGUE_ID", game.leagueID);
+                    ctx.startActivity(intent);
+                }
+            });
         }
     }
 

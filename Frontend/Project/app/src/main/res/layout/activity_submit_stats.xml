@@ -92,7 +92,7 @@
                 </TextView>
 
                 <EditText
-                    android:id="@+id/spnSubmitGameStatsUser"
+                    android:id="@+id/edtSubmitGameStatsUser"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:ems="10"

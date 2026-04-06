@@ -3,7 +3,10 @@ package com.bigleagues.game.ui;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -27,8 +30,12 @@ public class SubmitStatsActivity extends AppCompatActivity {
     TextView headingText;
     Button addButton, submitButton, backButton;
     RecyclerView statContainer;
+    Spinner spnStatType;
+    EditText edtStatValue;
 
     GameStatsService statService;
+    GameService gameService;
+    Game currGame;
 
     List<GameStat> statsList;
 
@@ -41,16 +48,29 @@ public class SubmitStatsActivity extends AppCompatActivity {
         setContentView(R.layout.activity_submit_stats);
 
         statService = new GameStatsService(this);
+        gameService = new GameService(this);
         statsList = new ArrayList<GameStat>();
         gameID = getIntent().getLongExtra("GAME_ID", 0);
         leagueID = getIntent().getLongExtra("LEAGUE_ID", -1);
+
+        gameService.getGame(gameID, new GameService.Callback<Game>() {
+                    @Override
+                    public void onSuccess(Game data) {
+                        currGame = data;
+                    }
+                    @Override
+                    public void onError(int statusCode, String message) {
+                        Toast.makeText(SubmitStatsActivity.this, "Failed to GET: "+message, Toast.LENGTH_SHORT).show();
+                        Intent intent = new Intent(SubmitStatsActivity.this, GamesActivity.class);
+                        intent.putExtra("LEAGUE_ID", leagueID);
+                        startActivity(intent);
+                    }
+                });
 
         // Initializing UI components
         bindViews();
 
         setOnClickListeners();
-
-
     }
 
     private void bindViews(){
@@ -59,6 +79,20 @@ public class SubmitStatsActivity extends AppCompatActivity {
         submitButton = findViewById(R.id.btnSubmitGameStatsSubmit);
         backButton = findViewById(R.id.btnSubmitGameStatsBack);
         statContainer = findViewById(R.id.recyclerSubmitStats);
+
+        spnStatType = findViewById(R.id.spnSubmitGameStatsType);
+        edtStatValue = findViewById(R.id.edtSubmitGameStatsUser);
+
+        String[] states = {"team1Score","team2Score","points","assists","minutesPlayed"};
+        ArrayAdapter<String> stateAdapter =
+                new ArrayAdapter<>(
+                        this,
+                        android.R.layout.simple_spinner_item,
+                        states
+                );
+        stateAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spnStatType.setAdapter(stateAdapter);
+
 
         statContainer.setLayoutManager(new LinearLayoutManager(SubmitStatsActivity.this));
         GameStatsAdapter adapter = new GameStatsAdapter(SubmitStatsActivity.this, statsList);
@@ -88,7 +122,22 @@ public class SubmitStatsActivity extends AppCompatActivity {
                     }
                     @Override
                     public void onError(int statusCode, String message) {
-                        
+                        Toast.makeText(SubmitStatsActivity.this, "Failed to POST: "+message, Toast.LENGTH_SHORT).show();
+                        Intent intent = new Intent(SubmitStatsActivity.this, GamesActivity.class);
+                        intent.putExtra("LEAGUE_ID", leagueID);
+                        startActivity(intent);
+                    }
+                });
+
+                currGame.status = "COMPLETED";
+                gameService.updateGame(gameID, currGame, new GameService.Callback<Game>(){
+                    @Override
+                    public void onSuccess(Game data) {
+
+                    }
+                    @Override
+                    public void onError(int statusCode, String message) {
+
                     }
                 });
 
@@ -102,15 +151,14 @@ public class SubmitStatsActivity extends AppCompatActivity {
             @Override
             public void onClick(View view) {
                 statsList.add(new GameStat(
-                     -1,
+                     -1, // don't know the id
                     gameID,
-                    -1,
-                    "team1Score",
-                    12
+                    -1, // TODO
+                    spnStatType.getSelectedItem().toString(),
+                    Integer.parseInt(edtStatValue.getText().toString())
                 ));
+                edtStatValue.setText("");
             }
         });
-
-
     }
 }
