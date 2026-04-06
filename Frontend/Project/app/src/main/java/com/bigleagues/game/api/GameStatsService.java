@@ -125,7 +125,7 @@ public class GameStatsService {
                         try {
                             json = response.getJSONObject(i);
                             GameStat stat = new GameStat(
-                                    json.getLong("id"),
+                                    json.getLong("statID"),
                                     json.getLong("gameID"),
                                     json.getLong("userID"),
                                     json.getString("statName"),
@@ -133,6 +133,7 @@ public class GameStatsService {
                             );
                             stats.add(stat);
                         } catch (JSONException e) {
+                            Log.e("StatsService", e.getMessage());
                             cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON[] error");
                         }
                     }
