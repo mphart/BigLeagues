@@ -1,12 +1,11 @@
 package com.bigleagues.data;
 
 public class ApiEndpoints {
-    public static final String MOCK_BASE_URL = "http://10.0.2.2:8081"; // emulator -> localhost
+    public static final String MOCK_BASE_URL = "http://10.0.2.2:8080"; // emulator -> localhost
     public static final String BASE_URL = "http://coms-3090-020.class.las.iastate.edu:";
     public static final String PORT = "8080";
     public static final String LEAGUE = "/league";
     public static final String USER = "/user";
-    public static final String GAME = "/game";
 
     public static final String AUTH_TOKEN_URL = BASE_URL + PORT + "/auth/tok";
     public static final String AUTH_USER_URL = BASE_URL + PORT + "/user";
@@ -22,7 +21,7 @@ public class ApiEndpoints {
     public static final String POST_STATS_URL = BASE_URL + PORT + "/stats";
     public static final String GET_GAME_STATS_URL = BASE_URL + PORT + "/stats/game/";
     public static final String GET_USER_STATS_URL = BASE_URL + PORT + "/stats/users/";
-    public static final String PUT_STATS_URL = BASE_URL + PORT + "/stats/";
+    public static final String UPDATE_STATS_URL = BASE_URL + PORT + "/stats/";
     public static final String DELETE_STATS_URL = BASE_URL + PORT + "/stats/";
 
     public static String leagueById(long id) {

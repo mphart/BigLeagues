@@ -19,6 +19,7 @@ import com.bigleagues.game.api.GameStatsService;
 import com.bigleagues.game.model.Game;
 import com.bigleagues.game.model.GameStat;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class SubmitStatsActivity extends AppCompatActivity {
@@ -27,21 +28,29 @@ public class SubmitStatsActivity extends AppCompatActivity {
     Button addButton, submitButton, backButton;
     RecyclerView statContainer;
 
-    GameStatsService statService = new GameStatsService(this);
+    GameStatsService statService;
 
     List<GameStat> statsList;
+
+    long gameID;
+    long leagueID;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_submit_stats);
 
+        statService = new GameStatsService(this);
+        statsList = new ArrayList<GameStat>();
+        gameID = getIntent().getLongExtra("GAME_ID", 0);
+        leagueID = getIntent().getLongExtra("LEAGUE_ID", -1);
+
         // Initializing UI components
         bindViews();
 
         setOnClickListeners();
 
-        long gameID = getIntent().getLongExtra("GAME_ID", 0);
+
     }
 
     private void bindViews(){
@@ -57,8 +66,6 @@ public class SubmitStatsActivity extends AppCompatActivity {
     }
 
     private void setOnClickListeners(){
-        long gameID = getIntent().getLongExtra("GAME_ID", -1);
-        long leagueID = getIntent().getLongExtra("LEAGUE_ID", -1);
 
         backButton.setOnClickListener(new View.OnClickListener(){
             @Override
@@ -81,7 +88,7 @@ public class SubmitStatsActivity extends AppCompatActivity {
                     }
                     @Override
                     public void onError(int statusCode, String message) {
-
+                        
                     }
                 });
 
@@ -101,10 +108,6 @@ public class SubmitStatsActivity extends AppCompatActivity {
                     "team1Score",
                     12
                 ));
-
-                Intent intent = new Intent(SubmitStatsActivity.this, GamesActivity.class);
-                intent.putExtra("LEAGUE_ID", leagueID);
-                startActivity(intent);
             }
         });
 

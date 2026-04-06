@@ -23,7 +23,7 @@ import com.bigleagues.game.ui.SubmitStatsActivity;
 
 import java.util.List;
 
-public class GameStatsAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder> {
+public class GameStatsAdapter extends RecyclerView.Adapter<GameStatsAdapter.GameViewHolder> {
 
     private List<GameStat> statList;
     private Context ctx;
@@ -35,16 +35,19 @@ public class GameStatsAdapter extends RecyclerView.Adapter<GameAdapter.GameViewH
 
     // Inflates item_game.xml for each item
     @Override
-    public GameAdapter.GameViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
+    public GameStatsAdapter.GameViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.item_game_stat, parent, false);
-        return new GameAdapter.GameViewHolder(view);
+        return new GameStatsAdapter.GameViewHolder(view);
     }
 
     // Binds data to the views in item_game.xml
     @Override
-    public void onBindViewHolder(GameAdapter.GameViewHolder holder, int position) {
+    public void onBindViewHolder(GameStatsAdapter.GameViewHolder holder, int position) {
         GameStat stat = statList.get(position);
+        holder.textType.setText(stat.statName);
+        holder.textUser.setText(""+stat.userID);
+        holder.textValue.setText(stat.statValue);
     }
 
     @Override

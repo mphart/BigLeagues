@@ -177,7 +177,7 @@ public class GameStatsService {
 
         JsonArrayRequest req = new JsonArrayRequest(
                 Request.Method.PUT,
-                ApiEndpoints.UPDATE_GAME_URL + gameID,
+                ApiEndpoints.UPDATE_STATS_URL + gameID,
                 body,
                 response -> {
                     Log.d("Volley Response", response.toString());
