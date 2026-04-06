@@ -64,6 +64,7 @@ public class GameController {
                 game.getLeagueID(),
                 game.getTeam1ID(),
                 game.getTeam2ID(),
+                game.getWinningTeamID(),
                 game.getStatus().name(),
                 game.getTime().toString(),
                 game.getLocation()));
@@ -109,6 +110,7 @@ public class GameController {
                 game.getLeagueID(),
                 game.getTeam1ID(),
                 game.getTeam2ID(),
+                game.getWinningTeamID(),
                 game.getStatus().name(),
                 game.getTime().toString(),
                 game.getLocation()));
@@ -147,8 +149,15 @@ public class GameController {
       if (game == null) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No games with that ID exists");
       }
-      GameDTO response = new GameDTO(game.getGameID(), game.getLeagueID(), game.getTeam1ID(), game.getTeam2ID(),
-              game.getStatus().name(), game.getTime().toString(), game.getLocation());
+      GameDTO response = new GameDTO(
+              game.getGameID(),
+              game.getLeagueID(),
+              game.getTeam1ID(),
+              game.getTeam2ID(),
+              game.getWinningTeamID(),
+              game.getStatus().name(),
+              game.getTime().toString(),
+              game.getLocation());
       return ResponseEntity.ok(response);
     } catch (IllegalArgumentException e) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or malformed Bearer token");
@@ -188,6 +197,7 @@ public class GameController {
                 game.getLeagueID(),
                 game.getTeam1ID(),
                 game.getTeam2ID(),
+                game.getWinningTeamID(),
                 game.getStatus().name(),
                 game.getTime().toString(),
                 game.getLocation()));
@@ -282,6 +292,10 @@ public class GameController {
                   .body("Invalid status. Allowed values: SCHEDULED, IN_PROGRESS, COMPLETED");
         }
       }
+      //Sets the winning team to the correct teamID
+      if (req.winningTeamID() != null) {
+        game.setWinningTeamID(req.winningTeamID());
+      }
       if (req.time() != null) {
         game.setTime(Instant.parse(req.time()));
       }
@@ -289,8 +303,15 @@ public class GameController {
         game.setLocation(req.location());
       }
       gameRepository.save(game);
-      GameDTO response = new GameDTO(game.getGameID(), game.getLeagueID(), game.getTeam1ID(), game.getTeam2ID(),
-              game.getStatus().name(), game.getTime().toString(), game.getLocation());
+      GameDTO response = new GameDTO(
+              game.getGameID(),
+              game.getLeagueID(),
+              game.getTeam1ID(),
+              game.getTeam2ID(),
+              game.getWinningTeamID(),
+              game.getStatus().name(),
+              game.getTime().toString(),
+              game.getLocation());
       return ResponseEntity.ok(response);
     } catch (IllegalArgumentException e) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or malformed Bearer token");
