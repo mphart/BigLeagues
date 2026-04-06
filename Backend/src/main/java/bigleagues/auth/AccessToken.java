@@ -8,7 +8,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.security.MessageDigest;
 import java.time.Instant;
-import java.util.Base64;
+import java.util.*;
 
 public class AccessToken {
 
@@ -16,6 +16,8 @@ public class AccessToken {
   private static final Base64.Decoder B64_DEC = Base64.getUrlDecoder();
 
   private static final String HMAC_ALG = "HmacSHA256";
+
+  private static HashSet<AccessToken> issued = new HashSet<>();
 
   private class Header {
     public KeyManager.Key key;
