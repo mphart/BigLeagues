@@ -44,15 +44,17 @@ public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder
         holder.textId.setText(game.location);
         holder.textTeams.setText("Team #" + game.team1ID + " vs Team#" + game.team2ID);
         holder.textStatus.setText(game.status);
-        holder.detailsButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                Intent intent = new Intent(ctx, GameInfoActivity.class);
-                intent.putExtra("GAME_ID", game.id);
-                intent.putExtra("LEAGUE_ID", game.leagueID);
-                ctx.startActivity(intent);
-            }
-        });
+        if(!game.status.equals("CANCELLED")){
+            holder.detailsButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    Intent intent = new Intent(ctx, GameInfoActivity.class);
+                    intent.putExtra("GAME_ID", game.id);
+                    intent.putExtra("LEAGUE_ID", game.leagueID);
+                    ctx.startActivity(intent);
+                }
+            });
+        }
     }
 
     @Override
