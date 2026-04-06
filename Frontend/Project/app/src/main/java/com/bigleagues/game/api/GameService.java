@@ -3,10 +3,8 @@ package com.bigleagues.game.api;
 import static android.content.Context.MODE_PRIVATE;
 
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.util.Log;
-import android.view.View;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
@@ -17,10 +15,7 @@ import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.data.StatusCode;
 import com.bigleagues.data.VolleySingleton;
 import com.bigleagues.game.model.Game;
-import com.bigleagues.game.ui.GameInfoActivity;
-import com.bigleagues.game.ui.GamesActivity;
 
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -47,7 +42,7 @@ public class GameService {
     private Map<String, String> authHeaders() throws AuthFailureError {
 //        String token = session.getToken(); not yet implemented TODO
         SharedPreferences prefs = ctx.getSharedPreferences("app", MODE_PRIVATE);
-        String token = prefs.getString("token", "abcd");
+        String token = prefs.getString("token", null);
 
         if (token == null || token.isEmpty()) {
             throw new AuthFailureError("Missing token, please sign in");
@@ -213,7 +208,7 @@ public class GameService {
 
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.POST,
-                ApiEndpoints.GAMES_POST_URL,
+                ApiEndpoints.POST_GAME_URL,
                 body,
                 response -> {
                     try {

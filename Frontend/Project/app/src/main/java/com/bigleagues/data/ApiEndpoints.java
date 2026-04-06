@@ -11,7 +11,13 @@ public class ApiEndpoints {
     public static final String GET_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
     public static final String UPDATE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
     public static final String DELETE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
-    public static final String GAMES_POST_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games";
+    public static final String POST_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games";
+
+    public static final String POST_STATS_URL = "http://coms-3090-020.class.las.iastate.edu:8080/stats";
+    public static final String GET_GAME_STATS_URL = "http://coms-3090-020.class.las.iastate.edu:8080/stats/game/";
+    public static final String GET_USER_STATS_URL = "http://coms-3090-020.class.las.iastate.edu:8080/stats/users/";
+    public static final String PUT_STATS_URL = "http://coms-3090-020.class.las.iastate.edu:8080/stats/";
+    public static final String DELETE_STATS_URL = "http://coms-3090-020.class.las.iastate.edu:8080/stats/";
 
     public static String leagueById(long id) {
         return BASE_URL + LEAGUE + "/" + id;
