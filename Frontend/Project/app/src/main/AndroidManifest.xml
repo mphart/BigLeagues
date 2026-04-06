@@ -48,6 +48,9 @@
             android:name=".game.ui.SubmitStatsActivity"
             android:exported="false" />
         <activity
+            android:name=".game.ui.ViewStatsActivity"
+            android:exported="false" />
+        <activity
             android:name=".stream.ui.HostStreamActivity"
             android:exported="false" />
         <activity

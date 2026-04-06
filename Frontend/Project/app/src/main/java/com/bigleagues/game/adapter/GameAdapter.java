@@ -19,6 +19,7 @@ import com.bigleagues.game.ui.CreateGameActivity;
 import com.bigleagues.game.ui.GameInfoActivity;
 import com.bigleagues.game.ui.GamesActivity;
 import com.bigleagues.game.ui.SubmitStatsActivity;
+import com.bigleagues.game.ui.ViewStatsActivity;
 
 import java.util.List;
 
@@ -75,7 +76,7 @@ public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder
             holder.detailsButton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    Intent intent = new Intent(ctx, SubmitStatsActivity.class);
+                    Intent intent = new Intent(ctx, ViewStatsActivity.class);
                     intent.putExtra("GAME_ID", game.id);
                     intent.putExtra("LEAGUE_ID", game.leagueID);
                     ctx.startActivity(intent);

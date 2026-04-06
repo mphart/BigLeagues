@@ -93,6 +93,7 @@ public class SubmitStatsActivity extends AppCompatActivity {
         stateAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spnStatType.setAdapter(stateAdapter);
 
+        headingText.setText("Submit stats for Match #"+gameID);
 
         statContainer.setLayoutManager(new LinearLayoutManager(SubmitStatsActivity.this));
         GameStatsAdapter adapter = new GameStatsAdapter(SubmitStatsActivity.this, statsList);
@@ -132,12 +133,10 @@ public class SubmitStatsActivity extends AppCompatActivity {
                 currGame.status = "COMPLETED";
                 gameService.updateGame(gameID, currGame, new GameService.Callback<Game>(){
                     @Override
-                    public void onSuccess(Game data) {
-
-                    }
+                    public void onSuccess(Game data) {}
                     @Override
                     public void onError(int statusCode, String message) {
-
+                        Toast.makeText(SubmitStatsActivity.this, "Failed to UPDATE: "+message, Toast.LENGTH_SHORT).show();
                     }
                 });
 
@@ -158,6 +157,8 @@ public class SubmitStatsActivity extends AppCompatActivity {
                     Integer.parseInt(edtStatValue.getText().toString())
                 ));
                 edtStatValue.setText("");
+                statContainer.getAdapter().notifyDataSetChanged();
+                statContainer.getAdapter().notifyItemInserted(statsList.size() - 1);
             }
         });
     }

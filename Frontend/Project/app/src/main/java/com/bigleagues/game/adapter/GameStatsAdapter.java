@@ -47,7 +47,7 @@ public class GameStatsAdapter extends RecyclerView.Adapter<GameStatsAdapter.Game
         GameStat stat = statList.get(position);
         holder.textType.setText(stat.statName);
         holder.textUser.setText(""+stat.userID);
-        holder.textValue.setText(stat.statValue);
+        holder.textValue.setText(""+stat.statValue);
     }
 
     @Override
