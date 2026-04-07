@@ -1,6 +1,6 @@
 package bigleagues.teams;
 
-public record TeamResponseDTO(
+public record TeamMemberResponseDTO(
         Long userId,
         String username,
         TeamPermission permission
