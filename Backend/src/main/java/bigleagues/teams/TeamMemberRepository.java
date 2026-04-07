@@ -5,5 +5,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface TeamMemberRepository extends JpaRepository<TeamMember, Long> {
-    boolean existsByTeamIdAndUserId(Long teamId, Long userId);
+    boolean existsByTeam_IdAndUser_Id(Long teamId, Long userId);
 }
