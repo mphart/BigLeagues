@@ -46,6 +46,9 @@ public class Game {
     //EX: "State Gym, Iowa State University"
     @Column(nullable = true)
     private String location;
+    //Foreign key- set when game status is COMPLETED
+    @Column(nullable=true)
+    private Long winningTeamID;
 
 
     public Game(Long leagueID, Long team1ID, Long team2ID, Instant time, String location) {
