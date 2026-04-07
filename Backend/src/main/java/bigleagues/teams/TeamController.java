@@ -151,6 +151,36 @@ public class TeamController {
         }
     }
 
+    // GET /teams/{teamName}
+    // Allows you to search for a team by team name
+    @GetMapping("/team/members/{teamName}")
+    public ResponseEntity<?> listTeamMembers(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+            @PathVariable String teamName) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
+        }
+
+        try {
+            String tokenString = authHeader.substring(7).trim();
+            AccessToken token = AccessToken.parse(tokenString);
+            token.getRequiredContent();
+            //Fetches team by team name (NON-CASE-SENSITIVE)
+            Team fetchedTeam = teamRepository.findByNameIgnoreCase(teamName);
+            if (fetchedTeam == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Team not found");
+            }
+            //Grab all team members from the DB and return it
+            return ResponseEntity.ok(teamMemberRepository.findAllByTeam_Id(fetchedTeam.getId()).stream().map(teamMember -> teamMember.getUser()).toList());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or malformed Bearer token");
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token: " + e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to fetch team members: " + e.getMessage());
+        }
+    }
+
     @Operation(summary = "Add a member to a team", description = "Creates a team membership from a JSON request body. Requires a valid Bearer token.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Team member added successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"userId\": 5, \"username\": \"player1\", \"permission\": \"PLAYER\"}"))),
