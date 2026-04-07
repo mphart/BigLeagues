@@ -27,7 +27,10 @@ public class TeamChatSocket {
     public void onOpen(Session session, @PathParam("teamId") Long teamId) throws IOException {
         String username;
         try {
-            username = SpringContext.getBean(WebSocketAuth.class).requireUsername(session);
+            //AUTH that protects anyone that isn't part of this team from chatting
+            WebSocketAuth auth = SpringContext.getBean(WebSocketAuth.class);
+            auth.requireTeamMembership(session, teamId);
+            username = auth.requireUsername(session);
         } catch (RuntimeException e) {
             logger.warn("[TeamChat][onOpen] team={} auth failed: {}", teamId, e.getMessage());
             session.close(new CloseReason(CloseReason.CloseCodes.VIOLATED_POLICY, "Unauthorized"));
