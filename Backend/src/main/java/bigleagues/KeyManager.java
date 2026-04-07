@@ -106,10 +106,14 @@ public class KeyManager {
   }
 
   public static Key getKey(String domain) {
+    return getKey(domain, 60 * 60, 4);
+  }
+
+  public static Key getKey(String domain, int lifespan, int n) {
     _KeyManager km = store.get(domain);
 
     if (km == null) {
-      km = new _KeyManager(60 * 60, 4);
+      km = new _KeyManager(lifespan, n);
       store.put(domain, km);
     }
 

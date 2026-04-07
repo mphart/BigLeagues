@@ -1,0 +1,144 @@
+package com.bigleagues.game.ui;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.bigleagues.R;
+import com.bigleagues.game.api.GameService;
+import com.bigleagues.game.model.Game;
+
+public class GameInfoActivity extends AppCompatActivity {
+
+    TextView headingText, teamsText;
+    EditText locationText, dateText, timeText;
+    Spinner statusDrop;
+    Button backButton, saveButton, deleteButton;
+
+    GameService api = new GameService(this);
+    Game currGame;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_game_info);
+
+        // Initializing UI components
+        bindViews();
+
+        // set the current game based on the id passed by the gamelist page
+        long gameID = getIntent().getLongExtra("GAME_ID", 0);
+        api.getGame(gameID, new GameService.Callback<Game>(){
+            @Override
+            public void onSuccess(Game game) {
+                locationText.setText(game.location);
+                teamsText.setText("Team " + game.team1ID + " vs Team " + game.team2ID);
+                dateText.setText(game.date);
+                timeText.setText(game.time);
+                statusDrop.setSelection(2); // TODO
+                currGame = game;
+            }
+            @Override
+            public void onError(int statusCode, String message) {
+                Toast.makeText(GameInfoActivity.this, message, Toast.LENGTH_LONG).show();
+                Log.d("Volley", "Error: " + message);
+                currGame = null;
+            }
+        });
+
+        setOnClickListeners();
+    }
+
+    private void bindViews(){
+        headingText = findViewById(R.id.txt_gameinfo_header);
+        teamsText = findViewById(R.id.txt_gameinfo_teams);
+        locationText = findViewById(R.id.edt_gameinfo_location);
+        dateText = findViewById(R.id.edt_gameinfo_date);
+        timeText = findViewById(R.id.edt_gameinfo_time);
+        statusDrop = findViewById(R.id.spn_gameinfo_status);
+        backButton = findViewById(R.id.btn_gameinfo_back);
+        saveButton = findViewById(R.id.btn_gameinfo_save);
+        deleteButton = findViewById(R.id.btn_gameinfo_delete);
+
+        String[] states = {"IN_PROGRESS","COMPLETED","SCHEDULED"};
+        ArrayAdapter<String> stateAdapter =
+                new ArrayAdapter<>(
+                        this,
+                        android.R.layout.simple_spinner_item,
+                        states
+                );
+        stateAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        statusDrop.setAdapter(stateAdapter);
+    }
+
+    private void setOnClickListeners(){
+        backButton.setOnClickListener(new View.OnClickListener(){
+            @Override
+            public void onClick(View view) {
+                Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
+                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", -1));
+                startActivity(intent);
+            }
+        });
+
+        deleteButton.setOnClickListener(new View.OnClickListener(){
+            @Override
+            public void onClick(View view) {
+                long gameID = getIntent().getLongExtra("GAME_ID", -1);
+                api.deleteGame(gameID, new GameService.Callback<Game>(){
+                    @Override
+                    public void onSuccess(Game data) {
+                        Toast.makeText(GameInfoActivity.this, "Deleted", Toast.LENGTH_SHORT).show();
+                    }
+                    @Override
+                    public void onError(int statusCode, String message) {
+                        Toast.makeText(GameInfoActivity.this, "Failed to delete: "+message, Toast.LENGTH_SHORT).show();
+                    }
+                });
+
+                Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
+                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", -1));
+                startActivity(intent);
+            }
+        });
+
+        saveButton.setOnClickListener(new View.OnClickListener(){
+            @Override
+            public void onClick(View view) {
+                long gameID = getIntent().getLongExtra("GAME_ID", -1);
+                Game g = new Game(
+                        0,0,
+                        locationText.getText().toString(),
+                        dateText.getText().toString(),
+                        timeText.getText().toString(),
+                        statusDrop.getSelectedItemPosition(),
+                        0
+                );
+                api.updateGame(gameID, g, new GameService.Callback<Game>(){
+                    @Override
+                    public void onSuccess(Game data) {
+                        Toast.makeText(GameInfoActivity.this, "Updated", Toast.LENGTH_SHORT).show();
+                    }
+                    @Override
+                    public void onError(int statusCode, String message) {
+                        Toast.makeText(GameInfoActivity.this, "Failed to delete: "+message, Toast.LENGTH_SHORT).show();
+                    }
+                });
+
+                Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
+                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", -1));
+                startActivity(intent);
+            }
+        });
+    }
+
+}
