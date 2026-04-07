@@ -62,7 +62,7 @@ public class League {
     this.sport = sport;
   }
 
-  public LeagueCreateDTO toDTO() {
-    return new LeagueCreateDTO(this.commissioner.getId(), this.name, this.sport, this.zipcode, this.state);
+  public LeagueDTO toDTO() {
+    return new LeagueDTO(this.id, this.commissioner.getId(), this.name, this.sport, this.zipcode, this.state);
   }
 }
