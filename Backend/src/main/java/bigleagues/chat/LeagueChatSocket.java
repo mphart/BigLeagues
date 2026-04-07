@@ -29,7 +29,10 @@ public class LeagueChatSocket {
     public void onOpen(Session session, @PathParam("leagueId") Long leagueId) throws IOException {
         String username;
         try {
-            username = SpringContext.getBean(WebSocketAuth.class).requireUsername(session);
+            //Websocket auth to make sure user is actually in the league before allowing chats
+            WebSocketAuth auth = SpringContext.getBean(WebSocketAuth.class);
+            auth.requireLeagueMembership(session, leagueId);
+            username = auth.requireUsername(session);
         } catch (RuntimeException e) {
             logger.warn("[LeagueChat][onOpen] league={} auth failed: {}", leagueId, e.getMessage());
             session.close(new CloseReason(CloseReason.CloseCodes.VIOLATED_POLICY, "Unauthorized"));
