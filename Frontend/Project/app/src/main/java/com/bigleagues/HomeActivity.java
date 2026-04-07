@@ -9,11 +9,14 @@ import com.bigleagues.game.ui.GamesActivity;
 import com.bigleagues.league.ui.CreateLeagueActivity;
 import com.bigleagues.league.ui.LeagueActivity;
 import com.bigleagues.profile.EditUserActivity;
+import com.bigleagues.team.ui.CreateTeamActivity;
 import com.google.android.material.card.MaterialCardView;
 
 public class HomeActivity extends AppCompatActivity {
 
-    MaterialCardView cardProfile, cardLeague, cardGames, cardCreateLeague;
+    private static final long CREATE_TEAM_LEAGUE_ID = 15L; // Hardcode the target league ID here for now.
+
+    MaterialCardView cardProfile, cardLeague, cardGames, cardCreateLeague, cardCreateTeam;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -24,6 +27,7 @@ public class HomeActivity extends AppCompatActivity {
         cardLeague = findViewById(R.id.cardLeague);
         cardGames = findViewById(R.id.cardGames);
         cardCreateLeague = findViewById(R.id.cardCreateLeague);
+        cardCreateTeam = findViewById(R.id.cardCreateTeam);
 
         cardProfile.setOnClickListener(v ->
                 startActivity(new Intent(this, EditUserActivity.class)));
@@ -39,5 +43,11 @@ public class HomeActivity extends AppCompatActivity {
 
         cardCreateLeague.setOnClickListener(v ->
                 startActivity(new Intent(this, CreateLeagueActivity.class)));
+
+        cardCreateTeam.setOnClickListener(v -> {
+            Intent intent = new Intent(this, CreateTeamActivity.class);
+            intent.putExtra(CreateTeamActivity.EXTRA_LEAGUE_ID, CREATE_TEAM_LEAGUE_ID);
+            startActivity(intent);
+        });
     }
 }

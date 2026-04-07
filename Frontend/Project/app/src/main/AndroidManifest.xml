@@ -27,6 +27,9 @@
             android:name=".league.ui.EditLeagueActivity"
             android:exported="false" />
         <activity
+            android:name=".team.ui.CreateTeamActivity"
+            android:exported="false" />
+        <activity
             android:name=".auth.SignupActivity"
             android:exported="false" />
         <activity
