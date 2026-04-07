@@ -7,6 +7,8 @@ package bigleagues.chat;
  */
 
 import bigleagues.auth.AccessToken;
+import bigleagues.leagues.LeagueMember;
+import bigleagues.leagues.LeagueMemberRepository;
 import bigleagues.users.User;
 import bigleagues.users.UserRepository;
 import jakarta.websocket.Session;
@@ -19,20 +21,31 @@ import java.util.Map;
 public class WebSocketAuth {
 
     private final UserRepository userRepository;
+    private final LeagueMemberRepository leagueMemberRepository;
 
-    public WebSocketAuth(UserRepository userRepository) {
+    public WebSocketAuth(UserRepository userRepository, LeagueMemberRepository leagueMemberRepository) {
         this.userRepository = userRepository;
+        this.leagueMemberRepository = leagueMemberRepository;
+    }
+
+    public User requireUser(Session session){
+        String token = extractToken(session);
+        AccessToken accessToken = AccessToken.parse(token);
+        Long userID = accessToken.getRequiredContent().getSub();
+        return userRepository.findById(userID).orElseThrow(() -> new SecurityException("User not found"));
     }
 
     public String requireUsername(Session session) {
-        String token = extractToken(session);
-        AccessToken accessToken = AccessToken.parse(token);
-        Long userId = accessToken.getRequiredContent().getSub();
+        return requireUser(session).getUsername();
+    }
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new SecurityException("User not found"));
+    public void requireLeagueMembership(Session session, Long leagueId) {
+        User user = requireUser(session);
 
-        return user.getUsername();
+        boolean allowed = leagueMemberRepository.existsByLeague_Id_AndUser_Id(leagueId, user.getId());
+        if (!allowed) {
+            throw new SecurityException("User is not a member of this league");
+        }
     }
     //Extracts bearer token from header
     private String extractToken(Session session) {
