@@ -34,4 +34,13 @@ public class ApiEndpoints {
     public static String mockUserById(long id) {
         return MOCK_BASE_URL + USER + "/" + id;
     }
+    public static String leagueRules(long leagueId) {
+        return BASE_URL + LEAGUE + "/" + leagueId + "/rules";
+    }
+    public static String leagueRule(long leagueId) {
+        return BASE_URL + LEAGUE + "/" + leagueId + "/rule";
+    }
+    public static String leagueRuleById(long leagueId, long ruleId) {
+        return BASE_URL + LEAGUE + "/" + leagueId + "/rule/" + ruleId;
+    }
 }

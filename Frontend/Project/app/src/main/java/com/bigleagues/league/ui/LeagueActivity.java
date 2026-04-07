@@ -15,13 +15,13 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.HomeActivity;
 import com.bigleagues.R;
-import com.bigleagues.auth.LoginActivity;
 import com.bigleagues.chat.ui.ChatActivity;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.league.LeagueService;
-import com.bigleagues.league.model.League;
-import com.bigleagues.league.model.LeagueRuleText;
+import com.bigleagues.league.RuleService;
 import com.bigleagues.league.adapter.RulesPreviewAdapter;
+import com.bigleagues.league.model.League;
+import com.bigleagues.league.model.LeagueRule;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
@@ -33,13 +33,15 @@ import java.util.List;
  * Users can access league chat, edit or delete the league (if permitted), and view members/games.
  */
 public class LeagueActivity extends AppCompatActivity {
-    private TextView tvLeagueName, tvSportTitle, tvLeagueMeta, tvLeagueStatus;
+    private TextView tvLeagueName, tvSportTitle, tvLeagueMeta, tvLeagueStatus, tvRulesSummary;
     private MaterialButton btnLeagueChat, btnViewMembers, btnViewRules, btnSeeAllRules, btnViewGame;
     private RecyclerView rvRulesPreview;
     private RulesPreviewAdapter rulesAdapter;
     private Button btnDelete, btnEdit;
     private SessionManager sessionManager;
     private LeagueService service;
+    private RuleService ruleService;
+    private List<String> leagueRules = new ArrayList<>();
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -48,6 +50,7 @@ public class LeagueActivity extends AppCompatActivity {
 
         sessionManager = new SessionManager(this);
         service = new LeagueService(this);
+        ruleService = new RuleService(this);
 
         bindViews();
         setupRulesPreview();
@@ -95,6 +98,7 @@ public class LeagueActivity extends AppCompatActivity {
 
         rvRulesPreview = findViewById(R.id.rvRulesPreview);
         btnSeeAllRules = findViewById(R.id.btnSeeAllRules);
+        tvRulesSummary = findViewById(R.id.tvRulesSummary);
     }
 
     /**
@@ -125,32 +129,63 @@ public class LeagueActivity extends AppCompatActivity {
         String commissionerText = "Commissioner : " + (league.commissioner.username != null ? league.commissioner.username : "N/A");
         tvLeagueStatus.setText(commissionerText);
 
-        // Rules preview list (top 3)
-        List<LeagueRuleText> preview = buildRulesPreview(league, 3);
-        rulesAdapter.submitList(preview);
-
-        boolean hasRules = league.rules != null
-                && league.rules.ruleBook != null
-                && !league.rules.ruleBook.isEmpty();
-
-        rvRulesPreview.setAlpha(hasRules ? 1f : 0.6f);
-        btnSeeAllRules.setEnabled(hasRules);
-        btnViewRules.setEnabled(hasRules);
+        loadLeagueRules(league.id);
     }
 
     /**
      * Creates a subset of the league rules for the preview section.
      * @param league The league containing rules.
      * @param maxCount Maximum number of rules to include in the preview.
-     * @return A list of rules for preview.
+     * @return A list of rule text for preview.
      */
-    private List<LeagueRuleText> buildRulesPreview(League league, int maxCount) {
-        if (league == null || league.rules == null || league.rules.ruleBook == null) {
+    private List<String> buildRulesPreview(List<String> all, int maxCount) {
+        if (all == null || all.isEmpty()) {
             return new ArrayList<>();
         }
-        List<LeagueRuleText> all = league.rules.ruleBook;
         int end = Math.min(maxCount, all.size());
         return new ArrayList<>(all.subList(0, end));
+    }
+
+    private void loadLeagueRules(Long leagueId) {
+        if (leagueId == null) {
+            updateRulesPreview(new ArrayList<>());
+            return;
+        }
+
+        ruleService.getLeagueRules(leagueId, new RuleService.Callback<List<LeagueRule>>() {
+            @Override
+            public void onSuccess(List<LeagueRule> data) {
+                List<String> rules = new ArrayList<>();
+                for (LeagueRule rule : data) {
+                    if (rule != null && rule.rule != null && !rule.rule.isEmpty()) {
+                        rules.add(rule.rule);
+                    }
+                }
+                updateRulesPreview(rules);
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                Log.e("RULES", "Failed to load rules: " + statusCode + " " + message);
+                updateRulesPreview(new ArrayList<>());
+                Toast.makeText(LeagueActivity.this, "Unable to load rules", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void updateRulesPreview(List<String> rules) {
+        leagueRules = rules != null ? rules : new ArrayList<>();
+        List<String> preview = buildRulesPreview(leagueRules, 3);
+        rulesAdapter.submitList(preview);
+
+        boolean hasRules = !leagueRules.isEmpty();
+        String summary = hasRules ? (leagueRules.size() + " rule" + (leagueRules.size() == 1 ? "" : "s") + " defined")
+                : "No rules have been added yet";
+        tvRulesSummary.setText(summary);
+
+        rvRulesPreview.setAlpha(hasRules ? 1f : 0.6f);
+        btnSeeAllRules.setEnabled(hasRules);
+        btnViewRules.setEnabled(hasRules);
     }
 
     /**
@@ -218,8 +253,14 @@ public class LeagueActivity extends AppCompatActivity {
      * @param league The league context.
      */
     private void openRules(@Nullable League league) {
-        Toast.makeText(getApplicationContext(),
-                "Rules has not been implemented yet",
-                Toast.LENGTH_SHORT).show();
+        if (league == null || league.id == null) {
+            Toast.makeText(this, "League data unavailable", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        Intent intent = new Intent(this, LeagueRulesActivity.class);
+        intent.putExtra(LeagueRulesActivity.EXTRA_LEAGUE_ID, league.id);
+        intent.putExtra(LeagueRulesActivity.EXTRA_LEAGUE_NAME, league.name);
+        startActivity(intent);
     }
 }

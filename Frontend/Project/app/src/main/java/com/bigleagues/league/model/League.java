@@ -38,8 +38,8 @@ public class League {
     public List<Integer> teamIds;
     /** Optional timestamp string of when the league was created. */
     public String createdAt;
-    /** The set of rules and settings for this league. */
-    public LeagueRules rules;
+    /** Optional list of textual rules associated with this league. */
+    public List<String> rules;
 
     /**
      * Constructs a new League object with required fields.

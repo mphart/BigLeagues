@@ -106,7 +106,7 @@ public class LeagueService {
         }
 
         if (league.rules != null) {
-            body.put("rules", new JSONObject(gson.toJson(league.rules)));
+            body.put("rules", new org.json.JSONArray(league.rules));
         }
 
         return body;
