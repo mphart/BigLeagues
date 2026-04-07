@@ -111,7 +111,7 @@ public class LeagueController {
 
       League response = leagueRepository.findById(id).orElseThrow(() -> new NotFoundException());
 
-      return ResponseEntity.ok(response);
+      return ResponseEntity.ok(response.toDTO());
 
     } catch (SecurityException e) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e);
@@ -127,20 +127,20 @@ public class LeagueController {
   @PostMapping("/league/{leagueId}/member")
   @Transactional
   public ResponseEntity<?> addLeagueMember(
-          @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader,
-          @PathVariable Long leagueId,
-          @RequestParam Long userId,
-          @RequestParam Permission permission) {
+      @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader,
+      @PathVariable Long leagueId,
+      @RequestParam Long userId,
+      @RequestParam Permission permission) {
 
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
 
     League league = leagueRepository.findById(leagueId)
-            .orElseThrow(() -> new IllegalArgumentException("League not found"));
+        .orElseThrow(() -> new IllegalArgumentException("League not found"));
 
     User user = userRepository.findById(userId)
-            .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
     if (leagueMemberRepository.existsByLeague_Id_AndUser_Id(leagueId, userId)) {
       return ResponseEntity.status(HttpStatus.CONFLICT).body("User already in league");
