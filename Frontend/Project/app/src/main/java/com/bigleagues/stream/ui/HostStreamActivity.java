@@ -39,6 +39,8 @@ public class HostStreamActivity extends AppCompatActivity {
                     }
                 }
         );
+
+
     }
 
     private void checkAndRequestCameraPermission() {
