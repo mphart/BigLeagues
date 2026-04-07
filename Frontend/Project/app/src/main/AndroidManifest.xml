@@ -30,6 +30,12 @@
             android:name=".team.ui.CreateTeamActivity"
             android:exported="false" />
         <activity
+            android:name=".team.ui.TeamActivity"
+            android:exported="false" />
+        <activity
+            android:name=".team.ui.UpdateTeamActivity"
+            android:exported="false" />
+        <activity
             android:name=".auth.SignupActivity"
             android:exported="false" />
         <activity

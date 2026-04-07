@@ -10,13 +10,15 @@ import com.bigleagues.league.ui.CreateLeagueActivity;
 import com.bigleagues.league.ui.LeagueActivity;
 import com.bigleagues.profile.EditUserActivity;
 import com.bigleagues.team.ui.CreateTeamActivity;
+import com.bigleagues.team.ui.TeamActivity;
 import com.google.android.material.card.MaterialCardView;
 
 public class HomeActivity extends AppCompatActivity {
 
     private static final long CREATE_TEAM_LEAGUE_ID = 15L; // Hardcode the target league ID here for now.
+    private static final String TEAM_VIEW_NAME = "Builders"; // Change this value to view a different team.
 
-    MaterialCardView cardProfile, cardLeague, cardGames, cardCreateLeague, cardCreateTeam;
+    MaterialCardView cardProfile, cardLeague, cardGames, cardCreateLeague, cardCreateTeam, cardViewTeam;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -28,6 +30,7 @@ public class HomeActivity extends AppCompatActivity {
         cardGames = findViewById(R.id.cardGames);
         cardCreateLeague = findViewById(R.id.cardCreateLeague);
         cardCreateTeam = findViewById(R.id.cardCreateTeam);
+        cardViewTeam = findViewById(R.id.cardViewTeam);
 
         cardProfile.setOnClickListener(v ->
                 startActivity(new Intent(this, EditUserActivity.class)));
@@ -47,6 +50,12 @@ public class HomeActivity extends AppCompatActivity {
         cardCreateTeam.setOnClickListener(v -> {
             Intent intent = new Intent(this, CreateTeamActivity.class);
             intent.putExtra(CreateTeamActivity.EXTRA_LEAGUE_ID, CREATE_TEAM_LEAGUE_ID);
+            startActivity(intent);
+        });
+
+        cardViewTeam.setOnClickListener(v -> {
+            Intent intent = new Intent(this, TeamActivity.class);
+            intent.putExtra(TeamActivity.EXTRA_TEAM_NAME, TEAM_VIEW_NAME);
             startActivity(intent);
         });
     }
