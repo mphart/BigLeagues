@@ -1,6 +1,5 @@
 package bigleagues.leagues;
 
-import org.hibernate.annotations.NotFound;
 import org.springframework.data.crossstore.ChangeSetPersister.NotFoundException;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
