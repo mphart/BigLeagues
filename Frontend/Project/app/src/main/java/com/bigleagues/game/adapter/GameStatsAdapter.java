@@ -9,6 +9,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -24,6 +25,7 @@ import com.bigleagues.game.ui.GameInfoActivity;
 import com.bigleagues.game.ui.GamesActivity;
 import com.bigleagues.game.ui.SubmitStatsActivity;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class GameStatsAdapter extends RecyclerView.Adapter<GameStatsAdapter.GameViewHolder> {
@@ -53,21 +55,37 @@ public class GameStatsAdapter extends RecyclerView.Adapter<GameStatsAdapter.Game
         holder.textType.setText(stat.statName);
         holder.textUser.setText(""+stat.userID);
         holder.textValue.setText(""+stat.statValue);
-
         holder.deleteStat.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
+                notifyItemRemoved(position);
+                statList.remove(position);
                 service.deleteStat(stat.id, new GameStatsService.Callback<Long>() {
                     @Override
                     public void onSuccess(Long data) {
-                        Log.d("GameStats", "Deleted");
-                        notifyItemRemoved(position);
-                        statList.remove(position);
                         Toast.makeText(ctx, "Deleted", Toast.LENGTH_SHORT).show();
                     }
                     @Override
                     public void onError(int statusCode, String message) {
                         Toast.makeText(ctx, "Failed to DELETE: "+message, Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        });
+        holder.editStat.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                List<GameStat> updateStats = new ArrayList<>();
+                stat.statValue = Integer.parseInt(holder.textValue.getText().toString());
+                updateStats.add(stat);
+                service.updateStat(stat.gameID, updateStats, new GameStatsService.Callback<Game>() {
+                    @Override
+                    public void onSuccess(Game data) {
+                        Toast.makeText(ctx, "Updated", Toast.LENGTH_SHORT).show();
+                    }
+                    @Override
+                    public void onError(int statusCode, String message) {
+                        Toast.makeText(ctx, "Failed to UPDATE: "+message, Toast.LENGTH_SHORT).show();
                     }
                 });
             }
@@ -79,7 +97,8 @@ public class GameStatsAdapter extends RecyclerView.Adapter<GameStatsAdapter.Game
 
     // Holds references to views inside item_game.xml
     static class GameViewHolder extends RecyclerView.ViewHolder {
-        TextView textType, textUser, textValue;
+        TextView textType, textUser;
+        EditText textValue;
         Button deleteStat, editStat;
 
         public GameViewHolder(View itemView) {

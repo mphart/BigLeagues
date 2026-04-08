@@ -23,7 +23,7 @@
 <!--        android:layout_height="wrap_content">-->
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:layout_marginBottom="30dp"
@@ -111,14 +111,14 @@
 
     <Button
         android:id="@+id/btnSubmitGameStatsBack"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:text="Back" />
 
     <Button
         android:id="@+id/btnSubmitGameStatsSubmit"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:backgroundTint="@color/lime"

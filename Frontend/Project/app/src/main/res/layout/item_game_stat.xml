@@ -18,7 +18,7 @@
         android:gravity="center_vertical">
 
         <!-- Stat value bubble -->
-        <TextView
+        <EditText
             android:id="@+id/textStatValue"
             android:layout_width="48dp"
             android:layout_height="48dp"
@@ -28,6 +28,7 @@
             android:textColor="?attr/colorOnPrimary"
             android:background="@drawable/bg_stat_value"
             android:gravity="center"
+            android:inputType="number"
             android:layout_marginEnd="14dp"/>
 
         <!-- Stat type and player name -->
@@ -41,7 +42,7 @@
                 android:id="@+id/textStatType"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Home Runs"
+                android:text="StatType"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurface"/>
@@ -50,7 +51,7 @@
                 android:id="@+id/textPlayerName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="John Smith"
+                android:text="Username"
                 android:textSize="12sp"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginTop="2dp"/>
@@ -63,7 +64,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:backgroundTint="@color/blue"
-            android:text="Edit" />
+            android:text="^" />
 
         <Button
             android:id="@+id/btnDeleteStat"
@@ -71,7 +72,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:backgroundTint="@color/red"
-            android:text="Delete" />
+            android:text="X" />
 
     </LinearLayout>
 
