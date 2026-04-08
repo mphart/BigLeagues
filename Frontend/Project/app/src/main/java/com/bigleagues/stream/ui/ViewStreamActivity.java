@@ -64,7 +64,7 @@ public class ViewStreamActivity extends AppCompatActivity {
                 .build();
 
         Request request = new Request.Builder()
-                .url("wss://your-server.com/stream?role=viewer")
+                .url(ApiEndpoints.getStreamingUrl(1,1))
                 .build();
 
         webSocket = client.newWebSocket(request, new WebSocketListener() {
