@@ -174,7 +174,7 @@ public class GameService {
                 body,
                 response -> {
                     Log.d("Volley Response", response.toString());
-                    cb.onSuccess(newGame);
+                    cb.onSuccess(null);
                 },
                 error -> {
                     Log.e("Volley Error", error.toString());

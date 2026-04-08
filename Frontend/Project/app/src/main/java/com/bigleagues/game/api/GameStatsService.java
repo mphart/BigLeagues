@@ -161,28 +161,26 @@ public class GameStatsService {
         VolleySingleton.getInstance(ctx).addToRequestQueue(jsonArrReq);
     }
 
-    public void updateStat(long gameID, List<GameStat> stats, GameStatsService.Callback<Game> cb){
-        JSONArray body = new JSONArray();
+    public void updateStat(GameStat newStat, GameStatsService.Callback<Game> cb){
+        long statID = newStat.id;
+        JSONObject body = new JSONObject();
         try{
-            for(int i = 0; i < stats.size(); i++){
-                JSONObject jsonObj = new JSONObject();
-                GameStat stat = stats.get(i);
-                jsonObj.put("gameID", gameID);
-                jsonObj.put("statName", stat.statName);
-                jsonObj.put("statValue", stat.statValue);
-                if(stat.userID >= 0){
-                    jsonObj.put("userID", stat.userID);
-                }
-                body.put(jsonObj);
+            JSONObject jsonObj = new JSONObject();
+            jsonObj.put("statID", statID);
+            jsonObj.put("statName", newStat.statName);
+            jsonObj.put("statValue", newStat.statValue);
+//            Log.d("Confirmation", ""+ newStat.statValue);
+            if(newStat.userID >= 0){
+                jsonObj.put("userID", newStat.userID);
             }
         } catch(JSONException e){
             cb.onError(StatusCode.JSON_EXCEPTION.getCode(), e.getMessage());
             return;
         }
 
-        JsonArrayRequest req = new JsonArrayRequest(
+        JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.PUT,
-                ApiEndpoints.UPDATE_STATS_URL + gameID,
+                ApiEndpoints.UPDATE_STATS_URL + statID,
                 body,
                 response -> {
                     Log.d("Volley Response", response.toString());

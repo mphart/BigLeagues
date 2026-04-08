@@ -75,10 +75,10 @@ public class GameStatsAdapter extends RecyclerView.Adapter<GameStatsAdapter.Game
         holder.editStat.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                List<GameStat> updateStats = new ArrayList<>();
-                stat.statValue = Integer.parseInt(holder.textValue.getText().toString());
-                updateStats.add(stat);
-                service.updateStat(stat.gameID, updateStats, new GameStatsService.Callback<Game>() {
+                String value = holder.textValue.getText().toString();
+                stat.statValue = Integer.parseInt(value);
+                Log.d("Volley", value);
+                service.updateStat(stat, new GameStatsService.Callback<Game>() {
                     @Override
                     public void onSuccess(Game data) {
                         Toast.makeText(ctx, "Updated", Toast.LENGTH_SHORT).show();

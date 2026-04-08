@@ -71,7 +71,7 @@ public class ViewStreamActivity extends AppCompatActivity {
 
             @Override
             public void onOpen(WebSocket ws, Response response) {
-                Log.d("Viewer", "Connected to stream");
+                Log.d("WS View", "Connected to stream");
                 runOnUiThread(() -> {
                     findViewById(R.id.statusText).setVisibility(View.GONE);
                     findViewById(R.id.overlayLayout).setVisibility(View.GONE);
@@ -87,14 +87,14 @@ public class ViewStreamActivity extends AppCompatActivity {
                         pipedOutputStream.write(bytes.toByteArray());
                         pipedOutputStream.flush();
                     } catch (IOException e) {
-                        Log.e("Viewer", "Failed to write bytes to pipe: " + e.getMessage());
+                        Log.e("WS View", "Failed to write bytes to pipe: " + e.getMessage());
                     }
                 }
             }
 
             @Override
             public void onFailure(WebSocket ws, Throwable t, Response response) {
-                Log.e("Viewer", "Stream error: " + t.getMessage());
+                Log.e("WS View", "Stream error: " + t.getMessage());
                 runOnUiThread(() -> {
                     ((TextView) findViewById(R.id.statusText)).setText("Connection failed. Tap to retry.");
                     findViewById(R.id.statusText).setVisibility(View.VISIBLE);
@@ -132,7 +132,7 @@ public class ViewStreamActivity extends AppCompatActivity {
             player.play();
 
         } catch (Exception e) {
-            Log.e("Viewer", "Failed to init player: " + e.getMessage());
+            Log.e("WS View", "Failed to init player: " + e.getMessage());
         }
     }
 
