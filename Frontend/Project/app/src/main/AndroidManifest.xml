@@ -24,6 +24,9 @@
             android:name=".league.ui.LeagueActivity"
             android:exported="false" />
         <activity
+            android:name=".league.ui.LeagueRulesActivity"
+            android:exported="false" />
+        <activity
             android:name=".league.ui.CreateLeagueActivity"
             android:exported="false" />
         <activity
