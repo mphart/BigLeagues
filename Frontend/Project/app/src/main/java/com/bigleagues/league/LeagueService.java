@@ -1,15 +1,18 @@
 package com.bigleagues.league;
 
 import android.content.Context;
+import android.net.Uri;
 import android.util.Log;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
+import com.android.volley.toolbox.StringRequest;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.data.VolleySingleton;
 import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.league.model.League;
+import com.bigleagues.league.model.User;
 import com.google.gson.Gson;
 
 import org.json.JSONException;
@@ -129,8 +132,17 @@ public class LeagueService {
                 null,
                 response -> {
                     League league = gson.fromJson(response.toString(), League.class);
+                    if (league != null) {
+                        String commissionerUsername = response.optString("commissionerUsername", null);
+                        if (commissionerUsername != null && !commissionerUsername.isEmpty()) {
+                            if (league.commissioner == null) {
+                                league.commissioner = new User();
+                            }
+                            league.commissioner.username = commissionerUsername;
+                        }
+                    }
                     Log.d("GET", "Body: " + response.toString());
-                    Log.d("GET", "League: " + league.toString());
+                    Log.d("GET", "League: " + (league != null ? league.toString() : "null"));
                     cb.onSuccess(league);
                 },
                 error -> cb.onError(
@@ -180,6 +192,42 @@ public class LeagueService {
                     }
                     cb.onSuccess(id);
                 },
+                error -> cb.onError(
+                        error.networkResponse != null ? error.networkResponse.statusCode : -1,
+                        parseError(error)
+                )
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(ctx).addToRequestQueue(request);
+    }
+
+    /* ---------------- LEAGUE MEMBERS ---------------- */
+
+    /**
+     * Adds a user as a member of a league.
+     * Backend route: POST /league/{leagueId}/member?userId={id}&permission={permission}
+     * @param leagueId The league to join.
+     * @param userId The user ID joining the league.
+     * @param permission Permission enum expected by backend (OWNER|MEMBER|REF).
+     * @param cb Callback to handle completion.
+     */
+    public void addLeagueMember(long leagueId, long userId, String permission, Callback<Void> cb) {
+        String baseUrl = ApiEndpoints.BASE_URL + ApiEndpoints.LEAGUE + "/" + leagueId + "/member";
+        String url = Uri.parse(baseUrl).buildUpon()
+                .appendQueryParameter("userId", String.valueOf(userId))
+                .appendQueryParameter("permission", permission)
+                .build()
+                .toString();
+
+        StringRequest request = new StringRequest(
+                Request.Method.POST,
+                url,
+                response -> cb.onSuccess(null),
                 error -> cb.onError(
                         error.networkResponse != null ? error.networkResponse.statusCode : -1,
                         parseError(error)
@@ -279,6 +327,10 @@ public class LeagueService {
 
         if (error.networkResponse != null && error.networkResponse.data != null) {
             return new String(error.networkResponse.data, StandardCharsets.UTF_8);
+        }
+
+        if (error.networkResponse != null) {
+            return "Request failed (HTTP " + error.networkResponse.statusCode + ")";
         }
 
         if (error.getMessage() != null) {
