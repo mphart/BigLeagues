@@ -4,16 +4,19 @@ import static android.view.View.INVISIBLE;
 
 import android.content.Context;
 import android.content.Intent;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.R;
+import com.bigleagues.game.api.GameStatsService;
 import com.bigleagues.game.model.Game;
 import com.bigleagues.game.model.GameStat;
 import com.bigleagues.game.ui.CreateGameActivity;
@@ -27,8 +30,10 @@ public class GameStatsAdapter extends RecyclerView.Adapter<GameStatsAdapter.Game
 
     private List<GameStat> statList;
     private Context ctx;
+    GameStatsService service;
 
     public GameStatsAdapter(Context ctx, List<GameStat> statList) {
+        this.service = new GameStatsService(ctx);
         this.ctx = ctx;
         this.statList = statList;
     }
@@ -48,6 +53,25 @@ public class GameStatsAdapter extends RecyclerView.Adapter<GameStatsAdapter.Game
         holder.textType.setText(stat.statName);
         holder.textUser.setText(""+stat.userID);
         holder.textValue.setText(""+stat.statValue);
+
+        holder.deleteStat.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                service.deleteStat(stat.id, new GameStatsService.Callback<Long>() {
+                    @Override
+                    public void onSuccess(Long data) {
+                        Log.d("GameStats", "Deleted");
+                        notifyItemRemoved(position);
+                        statList.remove(position);
+                        Toast.makeText(ctx, "Deleted", Toast.LENGTH_SHORT).show();
+                    }
+                    @Override
+                    public void onError(int statusCode, String message) {
+                        Toast.makeText(ctx, "Failed to DELETE: "+message, Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        });
     }
 
     @Override
@@ -56,12 +80,15 @@ public class GameStatsAdapter extends RecyclerView.Adapter<GameStatsAdapter.Game
     // Holds references to views inside item_game.xml
     static class GameViewHolder extends RecyclerView.ViewHolder {
         TextView textType, textUser, textValue;
+        Button deleteStat, editStat;
 
         public GameViewHolder(View itemView) {
             super(itemView);
             textType = itemView.findViewById(R.id.textStatType);
             textUser = itemView.findViewById(R.id.textPlayerName);
             textValue = itemView.findViewById(R.id.textStatValue);
+            deleteStat = itemView.findViewById(R.id.btnDeleteStat);
+            editStat = itemView.findViewById(R.id.btnUpdateStat);
         }
     }
 }

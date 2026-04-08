@@ -282,7 +282,6 @@ public class GameStatsService {
                 return authHeaders();
             }
         };
-
         // Adding request to the Volley request queue
         VolleySingleton.getInstance(ctx).addToRequestQueue(req);
     }

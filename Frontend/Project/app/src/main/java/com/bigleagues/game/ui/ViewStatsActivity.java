@@ -30,7 +30,9 @@ public class ViewStatsActivity extends AppCompatActivity {
 
     RecyclerView statsContainer;
     Button backButton;
+    Button deleteButton;
 
+    GameService gameService;
     GameStatsService statsService;
     List<GameStat> gameStats;
 
@@ -51,6 +53,7 @@ public class ViewStatsActivity extends AppCompatActivity {
 
         setOnClickListeners();
 
+        gameService = new GameService(this);
         statsService = new GameStatsService(this);
         statsService.getGameStats(gameID, new GameStatsService.Callback<List<GameStat>>(){
             @Override
@@ -76,6 +79,7 @@ public class ViewStatsActivity extends AppCompatActivity {
     private void bindViews(){
         statsContainer = findViewById(R.id.recyclerViewStats);
         backButton = findViewById(R.id.btnViewGameStatsBack);
+        deleteButton = findViewById(R.id.btnViewGameStatsDelete);
     }
 
     private void setOnClickListeners(){
@@ -86,6 +90,23 @@ public class ViewStatsActivity extends AppCompatActivity {
                 intent.putExtra("LEAGUE_ID", leagueID);
                 startActivity(intent);
             }
+        });
+
+        deleteButton.setOnClickListener(v -> {
+            gameService.deleteGame(gameID, new GameService.Callback<Game>(){
+                @Override
+                public void onSuccess(Game data) {
+                    Toast.makeText(ViewStatsActivity.this, "Deleted", Toast.LENGTH_SHORT).show();
+                }
+                @Override
+                public void onError(int statusCode, String message) {
+                    Toast.makeText(ViewStatsActivity.this, "Failed to DELETE: "+message, Toast.LENGTH_SHORT).show();
+                }
+            });
+
+            Intent intent = new Intent(ViewStatsActivity.this, GamesActivity.class);
+            intent.putExtra("LEAGUE_ID", leagueID);
+            startActivity(intent);
         });
     }
 }
