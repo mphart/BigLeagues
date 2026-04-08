@@ -28,11 +28,11 @@ public class StreamSocket {
     @OnOpen
     public void onOpen(Session session, @PathParam("id") String leagueId, @PathParam("sid") String streamId) {
         try {
-            Ulid parsedStreamId = Ulid.from(streamId);
+            // Ulid parsedStreamId = Ulid.from(streamId);
             
-            Set<Session> ss = sessions.computeIfAbsent(parsedStreamId, k -> ConcurrentHashMap.newKeySet());
+            Set<Session> ss = sessions.computeIfAbsent(streamId, k -> ConcurrentHashMap.newKeySet());
             ss.add(session);
-            sessionStreamMap.put(session, parsedStreamId);
+            sessionStreamMap.put(session, streamId);
             
             logger.info("Session {} connected to VIDEO stream {}", session.getId(), streamId);
         } catch (IllegalArgumentException e) {
