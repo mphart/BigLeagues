@@ -25,6 +25,7 @@ public class ApiEndpoints {
     public static final String DELETE_STATS_URL = BASE_URL + PORT + "/stats/";
 
     public static final String WS_URL = "ws://coms-3090-020.class.las.iastate.edu:8080";
+    public static final String WS_MOCK = "ws://grant.misc.iastate.edu:8080";
 
     public static String leagueById(long id) {
         return BASE_URL + PORT + LEAGUE + "/" + id;
@@ -38,5 +39,5 @@ public class ApiEndpoints {
     public static String mockUserById(long id) {
         return MOCK_BASE_URL + PORT + USER + "/" + id;
     }
-    public static String getStreamingUrl(long lid, long sid){return WS_URL + "/league/" + lid + "/stream/" + sid + "/video";}
+    public static String getStreamingUrl(long lid, long sid){return WS_MOCK + "/league/" + lid + "/stream/" + sid + "/video";}
 }
