@@ -107,6 +107,20 @@ public class TeamService {
     }
 
     /**
+     * Builds the backend request body for adding a member to a team.
+     * @param userId The user to add.
+     * @param permission Permission level expected by backend enum (e.g., PLAYER).
+     * @return A JSON object containing userId and permission.
+     * @throws JSONException If there is an error during JSON construction.
+     */
+    private JSONObject addTeamMemberBody(long userId, String permission) throws JSONException {
+        JSONObject body = new JSONObject();
+        body.put("userId", userId);
+        body.put("permission", permission);
+        return body;
+    }
+
+    /**
      * Creates a new team.
      * @param teamName The team name.
      * @param sport The team sport.
@@ -232,6 +246,48 @@ public class TeamService {
                 url,
                 response -> {
                     Log.d("TEAM_DELETE", "Deleted team ID: " + teamId);
+                    cb.onSuccess(null);
+                },
+                error -> cb.onError(
+                        error.networkResponse != null ? error.networkResponse.statusCode : -1,
+                        parseError(error)
+                )
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(ctx).addToRequestQueue(request);
+    }
+
+    /**
+     * Adds a user as a member of a team.
+     * Backend route: POST /team/{teamId}/member
+     * Body: {"userId": <id>, "permission": "PLAYER|COACH|OWNER"}
+     * @param teamId The team ID.
+     * @param userId The user ID to add.
+     * @param permission Team permission enum value expected by backend.
+     * @param cb Callback to handle completion.
+     */
+    public void addTeamMember(long teamId, long userId, String permission, Callback<Void> cb) {
+        String url = ApiEndpoints.BASE_URL + ApiEndpoints.TEAM + "/" + teamId + "/member";
+
+        JSONObject body;
+        try {
+            body = addTeamMemberBody(userId, permission);
+        } catch (JSONException e) {
+            cb.onError(-1, "JSON error: " + e.getMessage());
+            return;
+        }
+
+        JsonObjectRequest request = new JsonObjectRequest(
+                Request.Method.POST,
+                url,
+                body,
+                response -> {
+                    Log.d("TEAM_MEMBER_ADD", "Added user " + userId + " to team " + teamId);
                     cb.onSuccess(null);
                 },
                 error -> cb.onError(

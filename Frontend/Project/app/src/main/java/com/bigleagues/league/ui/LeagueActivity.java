@@ -17,7 +17,6 @@ import com.bigleagues.HomeActivity;
 import com.bigleagues.R;
 import com.bigleagues.auth.LoginActivity;
 import com.bigleagues.chat.ui.ChatActivity;
-import com.bigleagues.data.SessionManager;
 import com.bigleagues.league.LeagueService;
 import com.bigleagues.league.model.League;
 import com.bigleagues.league.model.LeagueRuleText;
@@ -38,7 +37,6 @@ public class LeagueActivity extends AppCompatActivity {
     private RecyclerView rvRulesPreview;
     private RulesPreviewAdapter rulesAdapter;
     private Button btnDelete, btnEdit;
-    private SessionManager sessionManager;
     private LeagueService service;
 
     @Override
@@ -46,7 +44,6 @@ public class LeagueActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_league);
 
-        sessionManager = new SessionManager(this);
         service = new LeagueService(this);
 
         bindViews();
@@ -162,7 +159,6 @@ public class LeagueActivity extends AppCompatActivity {
             Intent intent = new Intent(this, ChatActivity.class);
             intent.putExtra(ChatActivity.EXTRA_CHAT_TYPE, "LEAGUE");
             intent.putExtra(ChatActivity.EXTRA_ROOM_ID, league.id);
-            intent.putExtra(ChatActivity.EXTRA_USERNAME, sessionManager.getUsername());
             intent.putExtra(ChatActivity.EXTRA_CHAT_NAME, league.name);
             startActivity(intent);
         });

@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121212">
+    android:background="?attr/colorSurface">
 
     <!-- Top bar -->
     <LinearLayout
@@ -17,7 +17,7 @@
         android:paddingTop="14dp"
         android:paddingEnd="12dp"
         android:paddingBottom="14dp"
-        android:background="#1C1C1E"
+        android:background="?attr/colorSurfaceVariant"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
@@ -29,7 +29,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_media_previous"
             android:contentDescription="Back"
-            app:tint="@android:color/white" />
+            app:tint="?attr/colorOnSurfaceVariant" />
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -42,7 +42,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Tyler Morris"
-                android:textColor="@android:color/white"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="22sp"
                 android:textStyle="bold" />
 
@@ -51,7 +51,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Chat"
-                android:textColor="#A0A0A0"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -83,7 +83,7 @@
         android:paddingTop="8dp"
         android:paddingEnd="10dp"
         android:paddingBottom="10dp"
-        android:background="#121212"
+        android:background="?attr/colorSurface"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
@@ -105,8 +105,8 @@
                 android:layout_weight="1"
                 android:background="@android:color/transparent"
                 android:hint="Text message"
-                android:textColor="@android:color/white"
-                android:textColorHint="#9A9A9A"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurfaceVariant"
                 android:textSize="16sp"
                 android:maxLines="4"
                 android:minLines="1"

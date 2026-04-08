@@ -7,16 +7,14 @@ import android.util.Log;
 
 import androidx.annotation.Nullable;
 
-import com.bigleagues.chat.model.ChatMessagePayload;
 import com.bigleagues.chat.model.Message;
-import com.google.gson.Gson;
-import com.google.gson.JsonSyntaxException;
 
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 
 import java.net.URI;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -37,11 +35,16 @@ public class WebSocketService extends Service {
     public static final String EXTRA_KEY = "key";
     /** Intent extra key for the WebSocket server URL. */
     public static final String EXTRA_URL = "url";
-    /** Intent extra key for the JSON message to be sent. */
+    /** Intent extra key for the plain text message to be sent. */
     public static final String EXTRA_MESSAGE = "message";
+    /** Intent extra key for chat type context. */
+    public static final String EXTRA_CHAT_TYPE = "chatType";
+    /** Intent extra key for room ID context. */
+    public static final String EXTRA_ROOM_ID = "roomId";
+    /** Intent extra key for bearer token (without Bearer prefix). */
+    public static final String EXTRA_AUTH_TOKEN = "authToken";
 
-    private final Map<String, WebSocketClient> webSockets = new HashMap<>();
-    private final Gson gson = new Gson();
+    private final Map<String, ConnectionContext> sockets = new HashMap<>();
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -54,7 +57,10 @@ public class WebSocketService extends Service {
         if (ACTION_CONNECT.equals(action)) {
             String key = intent.getStringExtra(EXTRA_KEY);
             String url = intent.getStringExtra(EXTRA_URL);
-            connectWebSocket(key, url);
+            String chatType = intent.getStringExtra(EXTRA_CHAT_TYPE);
+            long roomId = intent.getLongExtra(EXTRA_ROOM_ID, -1L);
+            String token = intent.getStringExtra(EXTRA_AUTH_TOKEN);
+            connectWebSocket(key, url, chatType, roomId, token);
 
         } else if (ACTION_DISCONNECT.equals(action)) {
             String key = intent.getStringExtra(EXTRA_KEY);
@@ -62,8 +68,8 @@ public class WebSocketService extends Service {
 
         } else if (ACTION_SEND_MESSAGE.equals(action)) {
             String key = intent.getStringExtra(EXTRA_KEY);
-            String messageJson = intent.getStringExtra(EXTRA_MESSAGE);
-            sendMessage(key, messageJson);
+            String message = intent.getStringExtra(EXTRA_MESSAGE);
+            sendMessage(key, message);
         }
 
         return START_STICKY;
@@ -73,12 +79,12 @@ public class WebSocketService extends Service {
     public void onDestroy() {
         super.onDestroy();
 
-        for (WebSocketClient client : webSockets.values()) {
-            if (client != null) {
-                client.close();
+        for (ConnectionContext context : sockets.values()) {
+            if (context != null && context.client != null) {
+                context.client.close();
             }
         }
-        webSockets.clear();
+        sockets.clear();
     }
 
     @Nullable
@@ -89,25 +95,29 @@ public class WebSocketService extends Service {
 
     /**
      * Establishes a WebSocket connection for the given key and URL.
-     * @param key Unique identifier for this connection.
-     * @param url WebSocket server URL.
      */
-    private void connectWebSocket(String key, String url) {
-        if (key == null || url == null) {
-            Log.e("WebSocketService", "Missing key or url");
+    private void connectWebSocket(String key, String url, String chatType, long roomId, String token) {
+        if (key == null || url == null || chatType == null || roomId < 0) {
+            Log.e("WebSocketService", "Missing required connect fields");
             return;
         }
 
-        WebSocketClient existing = webSockets.get(key);
-        if (existing != null && existing.isOpen()) {
+        ConnectionContext existing = sockets.get(key);
+        if (existing != null && existing.client != null && existing.client.isOpen()) {
             Log.d("WebSocketService", "Socket already connected for " + key);
             return;
         }
 
         try {
             URI serverUri = URI.create(url);
+            String normalizedType = chatType.toUpperCase(Locale.US);
 
-            WebSocketClient client = new WebSocketClient(serverUri) {
+            Map<String, String> headers = new HashMap<>();
+            if (token != null && !token.trim().isEmpty()) {
+                headers.put("Authorization", "Bearer " + token.trim());
+            }
+
+            WebSocketClient client = new WebSocketClient(serverUri, headers) {
                 @Override
                 public void onOpen(ServerHandshake handshakedata) {
                     Log.d("WebSocketService", "Connected: " + key);
@@ -116,14 +126,7 @@ public class WebSocketService extends Service {
                 @Override
                 public void onMessage(String rawMessage) {
                     try {
-                        ChatMessagePayload payload =
-                                gson.fromJson(rawMessage, ChatMessagePayload.class);
-
-                        Message message = payload.toMessage();
-                        ChatManager.getInstance().dispatchMessage(message);
-
-                    } catch (JsonSyntaxException e) {
-                        Log.e("WebSocketService", "Failed to parse incoming JSON: " + rawMessage, e);
+                        dispatchServerPayload(rawMessage, normalizedType, roomId);
                     } catch (Exception e) {
                         Log.e("WebSocketService", "Error handling incoming message", e);
                     }
@@ -132,7 +135,7 @@ public class WebSocketService extends Service {
                 @Override
                 public void onClose(int code, String reason, boolean remote) {
                     Log.d("WebSocketService", "Closed: " + key + " reason=" + reason);
-                    webSockets.remove(key);
+                    sockets.remove(key);
                 }
 
                 @Override
@@ -141,7 +144,7 @@ public class WebSocketService extends Service {
                 }
             };
 
-            webSockets.put(key, client);
+            sockets.put(key, new ConnectionContext(client));
             client.connect();
 
         } catch (Exception e) {
@@ -149,34 +152,76 @@ public class WebSocketService extends Service {
         }
     }
 
+    private void dispatchServerPayload(String rawPayload, String chatType, long roomId) {
+        if (rawPayload == null || rawPayload.trim().isEmpty()) {
+            return;
+        }
+
+        String[] lines = rawPayload.split("\\r?\\n");
+        for (String line : lines) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            Message message = parseServerLine(trimmed, chatType, roomId);
+            ChatManager.getInstance().dispatchMessage(message);
+        }
+    }
+
+    private Message parseServerLine(String raw, String chatType, long roomId) {
+        String username = "System";
+        String content = raw;
+
+        int separator = raw.indexOf(": ");
+        if (separator > 0) {
+            username = raw.substring(0, separator).trim();
+            content = raw.substring(separator + 2).trim();
+        }
+
+        return new Message(
+                null,
+                chatType,
+                roomId,
+                username,
+                content,
+                null,
+                null
+        );
+    }
+
     /**
      * Disconnects and removes the WebSocket connection associated with the given key.
-     * @param key The key of the connection to close.
      */
     private void disconnectWebSocket(String key) {
-        WebSocketClient client = webSockets.get(key);
-        if (client != null) {
-            client.close();
-            webSockets.remove(key);
+        ConnectionContext context = sockets.get(key);
+        if (context != null && context.client != null) {
+            context.client.close();
+            sockets.remove(key);
         }
     }
 
     /**
      * Sends a message over the WebSocket connection associated with the given key.
-     * @param key The key of the connection to use.
-     * @param messageJson The JSON string representation of the message.
      */
-    private void sendMessage(String key, String messageJson) {
-        if (key == null || messageJson == null) {
-            Log.e("WebSocketService", "Missing key or messageJson");
+    private void sendMessage(String key, String message) {
+        if (key == null || message == null) {
+            Log.e("WebSocketService", "Missing key or message");
             return;
         }
 
-        WebSocketClient socket = webSockets.get(key);
-        if (socket != null && socket.isOpen()) {
-            socket.send(messageJson);
+        ConnectionContext context = sockets.get(key);
+        if (context != null && context.client != null && context.client.isOpen()) {
+            context.client.send(message);
         } else {
             Log.w("WebSocketService", "Socket not open for key=" + key);
+        }
+    }
+
+    private static class ConnectionContext {
+        final WebSocketClient client;
+
+        ConnectionContext(WebSocketClient client) {
+            this.client = client;
         }
     }
 }

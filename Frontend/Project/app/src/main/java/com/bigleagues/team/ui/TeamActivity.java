@@ -11,6 +11,8 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.bigleagues.R;
+import com.bigleagues.chat.ui.ChatActivity;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.team.TeamService;
 import com.bigleagues.team.model.Team;
 import com.google.android.material.button.MaterialButton;
@@ -22,8 +24,9 @@ public class TeamActivity extends AppCompatActivity {
     public static final String EXTRA_TEAM_NAME = "TEAM_NAME";
 
     private TextView tvTeamName, tvTeamSport, tvTeamLeague, tvTeamStatus;
-    private MaterialButton btnJoinTeam, btnEditTeam;
+    private MaterialButton btnJoinTeam, btnEditTeam, btnTeamChat;
     private TeamService service;
+    private SessionManager sessionManager;
     private Team currentTeam;
 
     @Override
@@ -32,6 +35,7 @@ public class TeamActivity extends AppCompatActivity {
         setContentView(R.layout.activity_team);
 
         service = new TeamService(this);
+        sessionManager = new SessionManager(this);
         bindViews();
         setupPlaceholderClickListeners();
 
@@ -55,14 +59,39 @@ public class TeamActivity extends AppCompatActivity {
         tvTeamStatus = findViewById(R.id.tvTeamStatus);
         btnJoinTeam = findViewById(R.id.btnJoinTeam);
         btnEditTeam = findViewById(R.id.btnEditTeam);
+        btnTeamChat = findViewById(R.id.btnTeamChat);
     }
 
     /**
      * Sets up click listeners that do not depend on loaded team data yet.
      */
     private void setupPlaceholderClickListeners() {
-        btnJoinTeam.setOnClickListener(v ->
-                Toast.makeText(this, "Join team clicked", Toast.LENGTH_SHORT).show());
+        btnJoinTeam.setOnClickListener(v -> {
+            if (currentTeam == null || currentTeam.id == null) {
+                Toast.makeText(this, "Team data is still loading", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            long userId = sessionManager.getUserId();
+            if (userId < 0) {
+                Toast.makeText(this, "Unable to join team: missing user session", Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            service.addTeamMember(currentTeam.id, userId, "PLAYER", new TeamService.Callback<Void>() {
+                @Override
+                public void onSuccess(Void data) {
+                    Toast.makeText(TeamActivity.this, "Joined team", Toast.LENGTH_SHORT).show();
+                    btnJoinTeam.setEnabled(false);
+                    btnJoinTeam.setText("Joined");
+                }
+
+                @Override
+                public void onError(int statusCode, String message) {
+                    Toast.makeText(TeamActivity.this, message, Toast.LENGTH_LONG).show();
+                }
+            });
+        });
 
         btnEditTeam.setOnClickListener(v -> {
             if (currentTeam == null || currentTeam.id == null) {
@@ -77,6 +106,19 @@ public class TeamActivity extends AppCompatActivity {
             if (currentTeam.leagueId != null) {
                 intent.putExtra(UpdateTeamActivity.EXTRA_LEAGUE_ID, currentTeam.leagueId);
             }
+            startActivity(intent);
+        });
+
+        btnTeamChat.setOnClickListener(v -> {
+            if (currentTeam == null || currentTeam.id == null) {
+                Toast.makeText(this, "Team data is still loading", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            Intent intent = new Intent(TeamActivity.this, ChatActivity.class);
+            intent.putExtra(ChatActivity.EXTRA_CHAT_TYPE, "TEAM");
+            intent.putExtra(ChatActivity.EXTRA_ROOM_ID, currentTeam.id);
+            intent.putExtra(ChatActivity.EXTRA_CHAT_NAME, currentTeam.name);
             startActivity(intent);
         });
     }

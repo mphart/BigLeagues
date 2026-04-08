@@ -15,9 +15,11 @@ import com.bigleagues.R;
 import com.bigleagues.chat.ChatManager;
 import com.bigleagues.chat.ChatSocketKey;
 import com.bigleagues.chat.WebSocketService;
-import com.bigleagues.chat.model.ChatMessagePayload;
 import com.bigleagues.chat.model.Message;
-import com.google.gson.Gson;
+import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.data.SessionManager;
+
+import java.util.Locale;
 
 /**
  * Activity for displaying and interacting with a chat room.
@@ -30,16 +32,15 @@ public class ChatActivity extends AppCompatActivity {
     public static final String EXTRA_CHAT_TYPE = "chatType";
     /** Intent extra key for the room ID. */
     public static final String EXTRA_ROOM_ID = "roomId";
-    /** Intent extra key for the sender's username. */
-    public static final String EXTRA_USERNAME = "username";
     /** Intent extra key for the display name of the chat. */
     public static final String EXTRA_CHAT_NAME = "chatName";
 
     private String chatType;
     private long roomId;
-    private String username;
     private String chatName;
     private String socketKey;
+    private String accessToken;
+    private String currentUsername;
 
     private RecyclerView recyclerView;
     private MessageAdapter adapter;
@@ -48,8 +49,6 @@ public class ChatActivity extends AppCompatActivity {
     private ImageButton backButton;
     private TextView tvChatName;
     private TextView tvChatSubtitle;
-
-    private final Gson gson = new Gson();
 
     /**
      * Listener that receives new messages from ChatManager and updates the UI.
@@ -83,18 +82,17 @@ public class ChatActivity extends AppCompatActivity {
         setContentView(R.layout.activity_chat);
 
         // Get intent extras
-        chatType = getIntent().getStringExtra(EXTRA_CHAT_TYPE);
+        chatType = normalizeChatType(getIntent().getStringExtra(EXTRA_CHAT_TYPE));
         roomId = getIntent().getLongExtra(EXTRA_ROOM_ID, -1L);
-        username = getIntent().getStringExtra(EXTRA_USERNAME);
         chatName = getIntent().getStringExtra(EXTRA_CHAT_NAME);
+
+        SessionManager sessionManager = new SessionManager(this);
+        accessToken = sessionManager.getAccessToken();
+        currentUsername = sessionManager.getUsername();
 
         // Set defaults if extras are missing
         if (chatType == null || chatType.trim().isEmpty()) {
             chatType = "team";
-        }
-
-        if (username == null || username.trim().isEmpty()) {
-            username = "unknown";
         }
 
         if (chatName == null || chatName.trim().isEmpty()) {
@@ -116,6 +114,7 @@ public class ChatActivity extends AppCompatActivity {
 
         // Setup RecyclerView
         adapter = new MessageAdapter();
+        adapter.setCurrentUsername(currentUsername);
         LinearLayoutManager layoutManager = new LinearLayoutManager(this);
         layoutManager.setStackFromEnd(true);
         recyclerView.setLayoutManager(layoutManager);
@@ -128,10 +127,10 @@ public class ChatActivity extends AppCompatActivity {
         Intent serviceIntent = new Intent(this, WebSocketService.class);
         serviceIntent.setAction(WebSocketService.ACTION_CONNECT);
         serviceIntent.putExtra(WebSocketService.EXTRA_KEY, socketKey);
-        serviceIntent.putExtra(
-                WebSocketService.EXTRA_URL,
-                buildSocketUrl(chatType, roomId, username)
-        );
+        serviceIntent.putExtra(WebSocketService.EXTRA_URL, buildSocketUrl(chatType, roomId));
+        serviceIntent.putExtra(WebSocketService.EXTRA_CHAT_TYPE, chatType);
+        serviceIntent.putExtra(WebSocketService.EXTRA_ROOM_ID, roomId);
+        serviceIntent.putExtra(WebSocketService.EXTRA_AUTH_TOKEN, accessToken);
         startService(serviceIntent);
     }
 
@@ -159,7 +158,7 @@ public class ChatActivity extends AppCompatActivity {
     }
 
     /**
-     * Reads the message from input field, builds a payload, and sends it via WebSocketService.
+     * Reads the message from input field and sends plain text over WebSocket.
      */
     private void sendCurrentMessage() {
         String text = messageInput.getText().toString().trim();
@@ -167,34 +166,36 @@ public class ChatActivity extends AppCompatActivity {
             return;
         }
 
-        ChatMessagePayload payload = new ChatMessagePayload(
-                chatType,
-                roomId,
-                username,
-                text,
-                null
-        );
-
-        String json = gson.toJson(payload);
-
         Intent sendIntent = new Intent(this, WebSocketService.class);
         sendIntent.setAction(WebSocketService.ACTION_SEND_MESSAGE);
         sendIntent.putExtra(WebSocketService.EXTRA_KEY, socketKey);
-        sendIntent.putExtra(WebSocketService.EXTRA_MESSAGE, json);
+        sendIntent.putExtra(WebSocketService.EXTRA_MESSAGE, text);
         startService(sendIntent);
 
         messageInput.setText("");
     }
 
     /**
-     * Constructs the WebSocket URL for the specific chat room and user.
-     * @param chatType The type of chat.
-     * @param roomId The room ID.
-     * @param username The username of the participant.
-     * @return The formatted WebSocket URL.
+     * Constructs the WebSocket URL for the specific chat room.
+     * @param normalizedChatType chat type normalized to "league" or "team"
+     * @param roomId room ID
+     * @return backend endpoint URL
      */
-    private String buildSocketUrl(String chatType, long roomId, String username) {
-        return "ws://10.0.2.2:8080/chat/" + chatType + "/" + roomId + "/" + username;
+    private String buildSocketUrl(String normalizedChatType, long roomId) {
+        String wsBaseUrl = ApiEndpoints.BASE_URL.replaceFirst("^http", "ws");
+        return wsBaseUrl + "/chat/" + normalizedChatType + "/" + roomId;
+    }
+
+    private String normalizeChatType(String rawType) {
+        if (rawType == null) {
+            return "team";
+        }
+
+        String lower = rawType.trim().toLowerCase(Locale.US);
+        if ("league".equals(lower)) {
+            return "league";
+        }
+        return "team";
     }
 
     /**
@@ -243,7 +244,7 @@ public class ChatActivity extends AppCompatActivity {
         }
 
         if (roomId >= 0) {
-            return typeLabel + " • Room " + roomId;
+            return typeLabel + " - Room " + roomId;
         }
 
         return typeLabel;
