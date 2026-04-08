@@ -61,4 +61,9 @@ public class League {
     this.ifActive = ifActive;
     this.sport = sport;
   }
+
+  public LeagueDTO toDTO() {
+    return new LeagueDTO(this.id, this.commissioner.getUsername(), this.commissioner.getId(), this.name, this.sport,
+        this.zipcode, this.state);
+  }
 }
