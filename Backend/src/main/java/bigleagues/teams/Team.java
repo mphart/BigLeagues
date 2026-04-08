@@ -2,6 +2,7 @@ package bigleagues.teams;
 
 
 import bigleagues.leagues.League;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -28,6 +29,10 @@ public class Team {
     @ManyToOne
     @JoinColumn(name="league_id")
     private League league;
+
+    public TeamCreateDTO toDTO() {
+        return new TeamCreateDTO(this.name, this.sport, this.league.getId());
+    }
 
     public Team(String name, String sport, League league) {
         this.name = name;

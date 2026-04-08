@@ -7,6 +7,8 @@ package bigleagues.teams;
 import bigleagues.auth.AccessToken;
 import bigleagues.leagues.League;
 import bigleagues.leagues.LeagueRepository;
+import bigleagues.users.User;
+import bigleagues.users.UserRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
@@ -28,10 +30,15 @@ public class TeamController {
 
     private final TeamRepository teamRepository;
     private final LeagueRepository leagueRepository;
+    private final TeamMemberRepository teamMemberRepository;
+    private final UserRepository userRepository;
 
-    public TeamController(TeamRepository teamRepository, LeagueRepository leagueRepository) {
+    public TeamController(TeamRepository teamRepository, LeagueRepository leagueRepository,
+                          TeamMemberRepository teamMemberRepository, UserRepository userRepository) {
         this.teamRepository = teamRepository;
         this.leagueRepository = leagueRepository;
+        this.teamMemberRepository = teamMemberRepository;
+        this.userRepository = userRepository;
     }
     @Operation(summary = "Create a team", description = "Creates a new team with a unique name, sport, and valid league ID. Requires a valid Bearer token.")
     @ApiResponses({
@@ -52,7 +59,7 @@ public class TeamController {
 
         try {
             String tokenString = authHeader.substring(7);
-            AccessToken.parse(tokenString);
+            AccessToken token = AccessToken.parse(tokenString);
 
             if (teamCreation.teamName() == null || teamCreation.teamName().isBlank()) {
                 throw new IllegalArgumentException("teamName is required");
@@ -67,7 +74,7 @@ public class TeamController {
             if (teamRepository.findByNameIgnoreCase(teamCreation.teamName()) != null) {
                 throw new IllegalArgumentException("Team name already exists");
             }
-
+            //Makes sure league exists
             League league = leagueRepository.findById(teamCreation.leagueId())
                     .orElseThrow(() -> new IllegalArgumentException(
                             "League with ID " + teamCreation.leagueId() + " does not exist"));
@@ -75,6 +82,18 @@ public class TeamController {
             Team response = new Team(teamCreation.teamName(), teamCreation.sport(), league);
 
             Team saved = teamRepository.save(response);
+
+            Long creatorUserId = token.getRequiredContent().getSub();
+            User creator = userRepository.findById(creatorUserId)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "User with ID " + creatorUserId + " does not exist"));
+
+            TeamMember ownerMembership = new TeamMember();
+            ownerMembership.setTeam(saved);
+            ownerMembership.setUser(creator);
+            //Whoever created the team is saved as the "OWNER"
+            ownerMembership.setPermissionLevel(TeamPermission.OWNER);
+            teamMemberRepository.save(ownerMembership);
 
             return ResponseEntity.ok(new TeamResponseDTO(
                     saved.getId(),
@@ -129,6 +148,97 @@ public class TeamController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token: " + e.getMessage());
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to fetch team: " + e.getMessage());
+        }
+    }
+
+    // GET /teams/{teamName}
+    // Allows you to search for a team by team name
+    @GetMapping("/team/members/{teamName}")
+    public ResponseEntity<?> listTeamMembers(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+            @PathVariable String teamName) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
+        }
+
+        try {
+            String tokenString = authHeader.substring(7).trim();
+            AccessToken token = AccessToken.parse(tokenString);
+            token.getRequiredContent();
+            //Fetches team by team name (NON-CASE-SENSITIVE)
+            Team fetchedTeam = teamRepository.findByNameIgnoreCase(teamName);
+            if (fetchedTeam == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Team not found");
+            }
+            //Grab all team members from the DB and return it
+            return ResponseEntity.ok(teamMemberRepository.findAllByTeam_Id(fetchedTeam.getId()).stream().map(teamMember -> teamMember.getUser()).toList());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or malformed Bearer token");
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token: " + e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to fetch team members: " + e.getMessage());
+        }
+    }
+
+    @Operation(summary = "Add a member to a team", description = "Creates a team membership from a JSON request body. Requires a valid Bearer token.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Team member added successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"userId\": 5, \"username\": \"player1\", \"permission\": \"PLAYER\"}"))),
+            @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or expired token"))),
+            @ApiResponse(responseCode = "400", description = "Missing request fields, invalid team, invalid user, or duplicate membership", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "User is already a member of this team"))),
+            @ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "IllegalArgumentException: <reason>")))
+    })
+    @Transactional
+    @PostMapping("/team/{teamId}/member")
+    ResponseEntity<?> addTeamMember(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+            @PathVariable Long teamId,
+            @RequestBody TeamMemberResponseDTO teamMemberCreate) {
+
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        try {
+            String tokenString = authHeader.substring(7);
+            AccessToken.parse(tokenString);
+
+            if (teamMemberCreate.userId() == null) {
+                throw new IllegalArgumentException("userId is required");
+            }
+            if (teamMemberCreate.permission() == null) {
+                throw new IllegalArgumentException("permission is required");
+            }
+
+            Team team = teamRepository.findById(teamId)
+                    .orElseThrow(() -> new IllegalArgumentException("Team with ID " + teamId + " does not exist"));
+
+            User user = userRepository.findById(teamMemberCreate.userId())
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "User with ID " + teamMemberCreate.userId() + " does not exist"));
+
+            if (teamMemberRepository.existsByTeam_IdAndUser_Id(teamId, teamMemberCreate.userId())) {
+                throw new IllegalArgumentException("User is already a member of this team");
+            }
+
+            TeamMember membership = new TeamMember();
+            membership.setTeam(team);
+            membership.setUser(user);
+            membership.setPermissionLevel(teamMemberCreate.permission());
+
+            TeamMember savedMembership = teamMemberRepository.save(membership);
+
+            return ResponseEntity.ok(new TeamMemberResponseDTO(
+                    savedMembership.getUser().getId(),
+                    savedMembership.getUser().getUsername(),
+                    savedMembership.getPermissionLevel()));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 

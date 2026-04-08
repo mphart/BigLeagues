@@ -1,6 +1,5 @@
 package bigleagues.leagues;
 
-import org.hibernate.annotations.NotFound;
 import org.springframework.data.crossstore.ChangeSetPersister.NotFoundException;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
@@ -112,7 +111,7 @@ public class LeagueController {
 
       League response = leagueRepository.findById(id).orElseThrow(() -> new NotFoundException());
 
-      return ResponseEntity.ok(response);
+      return ResponseEntity.ok(response.toDTO());
 
     } catch (SecurityException e) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e);
@@ -123,6 +122,38 @@ public class LeagueController {
     } catch (Exception e) {
       return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e);
     }
+  }
+
+  @PostMapping("/league/{leagueId}/member")
+  @Transactional
+  public ResponseEntity<?> addLeagueMember(
+      @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader,
+      @PathVariable Long leagueId,
+      @RequestParam Long userId,
+      @RequestParam Permission permission) {
+
+    if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    }
+
+    League league = leagueRepository.findById(leagueId)
+        .orElseThrow(() -> new IllegalArgumentException("League not found"));
+
+    User user = userRepository.findById(userId)
+        .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+    if (leagueMemberRepository.existsByLeague_Id_AndUser_Id(leagueId, userId)) {
+      return ResponseEntity.status(HttpStatus.CONFLICT).body("User already in league");
+    }
+
+    LeagueMember member = new LeagueMember();
+    member.setLeague(league);
+    member.setUser(user);
+    member.setPermissionLevel(permission);
+
+    leagueMemberRepository.save(member);
+
+    return ResponseEntity.ok().build();
   }
 
   /**
