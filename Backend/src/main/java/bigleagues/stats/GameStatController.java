@@ -197,7 +197,11 @@ public class GameStatController {
               .body(e.getClass().getSimpleName() + ": " + e.getMessage());
     }
   }
-
+  @Operation(summary = "Update a single STAT", description = "Update a stat by StatID. Requires a valid Bearer token.")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "Successfully updated stat", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "[{\"statID\": 1, \"gameID\": 2, \"userID\": 5, \"statName\": \"points\", \"statValue\": 22.0}]"))),
+          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token")))
+  })
   @PutMapping("/{statID}")
   ResponseEntity<?> updateStat(
           @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,

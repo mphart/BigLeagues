@@ -101,7 +101,7 @@ public class TeamController {
     // GET /teams/{teamName}
     // Allows you to search for a team by team name
     @GetMapping("/team/{teamName}")
-    public ResponseEntity<?> listTeamByTeamID(
+    public ResponseEntity<?> listTeamByTeamName(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
             @PathVariable String teamName) {
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
