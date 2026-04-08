@@ -165,14 +165,8 @@ public class GameStatsService {
         long statID = newStat.id;
         JSONObject body = new JSONObject();
         try{
-            JSONObject jsonObj = new JSONObject();
-            jsonObj.put("statID", statID);
-            jsonObj.put("statName", newStat.statName);
-            jsonObj.put("statValue", newStat.statValue);
-//            Log.d("Confirmation", ""+ newStat.statValue);
-            if(newStat.userID >= 0){
-                jsonObj.put("userID", newStat.userID);
-            }
+            body.put("statName", newStat.statName);
+            body.put("statValue", newStat.statValue);
         } catch(JSONException e){
             cb.onError(StatusCode.JSON_EXCEPTION.getCode(), e.getMessage());
             return;
@@ -183,6 +177,7 @@ public class GameStatsService {
                 ApiEndpoints.UPDATE_STATS_URL + statID,
                 body,
                 response -> {
+                    Log.d("Volley Request", body.toString());
                     Log.d("Volley Response", response.toString());
                     cb.onSuccess(null);
                 },
