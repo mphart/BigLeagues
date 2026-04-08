@@ -212,16 +212,8 @@ public class GameService {
                 ApiEndpoints.POST_GAME_URL,
                 body,
                 response -> {
-                    try {
-                        Log.d("Volley Response", response.toString());
-                        cb.onSuccess(response.getLong("leagueID"));
-                    } catch(JSONException e){
-                        cb.onError(
-                                StatusCode.JSON_EXCEPTION.getCode(),
-                                "JSON error"
-                        );
-                        Log.e("Volley Error", e.getMessage());
-                    }
+                    Log.d("Volley Response", response.toString());
+                    cb.onSuccess(-1L);
                 },
                 error -> {
                     Log.e("Volley Error", error.toString());

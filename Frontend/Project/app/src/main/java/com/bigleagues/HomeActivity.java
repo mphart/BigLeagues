@@ -10,11 +10,12 @@ import com.bigleagues.league.ui.CreateLeagueActivity;
 import com.bigleagues.league.ui.LeagueActivity;
 import com.bigleagues.profile.EditUserActivity;
 import com.bigleagues.stream.ui.HostStreamActivity;
+import com.bigleagues.stream.ui.ViewStreamActivity;
 import com.google.android.material.card.MaterialCardView;
 
 public class HomeActivity extends AppCompatActivity {
 
-    MaterialCardView cardProfile, cardLeague, cardGames, cardCreateLeague, cardStream;
+    MaterialCardView cardProfile, cardLeague, cardGames, cardCreateLeague, cardStream, cardWatch;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -26,6 +27,7 @@ public class HomeActivity extends AppCompatActivity {
         cardGames = findViewById(R.id.cardGames);
         cardCreateLeague = findViewById(R.id.cardCreateLeague);
         cardStream = findViewById(R.id.cardStream);
+        cardWatch = findViewById(R.id.cardWatch);
 
         cardProfile.setOnClickListener(v ->
                 startActivity(new Intent(this, EditUserActivity.class)));
@@ -44,5 +46,8 @@ public class HomeActivity extends AppCompatActivity {
 
         cardStream.setOnClickListener(v ->
                 startActivity(new Intent(this, HostStreamActivity.class)));
+
+        cardWatch.setOnClickListener(v ->
+                startActivity(new Intent(this, ViewStreamActivity.class)));
     }
 }

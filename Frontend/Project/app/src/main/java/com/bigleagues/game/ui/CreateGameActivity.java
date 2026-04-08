@@ -58,6 +58,7 @@ public class CreateGameActivity extends AppCompatActivity {
         });
 
         submitBtn.setOnClickListener(new View.OnClickListener(){
+
             @Override
             public void onClick(View view) {
                 if(validateForm()){
@@ -83,7 +84,7 @@ public class CreateGameActivity extends AppCompatActivity {
                         }
                         @Override
                         public void onError(int statusCode, String message) {
-                            Toast.makeText(CreateGameActivity.this, message, Toast.LENGTH_SHORT).show();
+                            Toast.makeText(CreateGameActivity.this, "Create Game: "+message, Toast.LENGTH_SHORT).show();
                         }
                     });
                 }

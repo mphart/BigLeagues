@@ -24,12 +24,21 @@ import androidx.core.content.ContextCompat;
 
 import com.bigleagues.HomeActivity;
 import com.bigleagues.R;
+import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.game.ui.CreateGameActivity;
 import com.bigleagues.game.ui.GamesActivity;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.nio.ByteBuffer;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.WebSocket;
+import okhttp3.WebSocketListener;
+import okio.ByteString;
 
 public class HostStreamActivity extends AppCompatActivity {
 
@@ -39,12 +48,17 @@ public class HostStreamActivity extends AppCompatActivity {
     private Button startRecordingButton, backButton;
     private boolean isStreaming = false;
 
+    private WebSocket webSocket;
+    private OkHttpClient client;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_host_stream);
 
         bindViews();
+
+        connectWebSocket();
 
         requestPermissionLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(),
@@ -61,6 +75,7 @@ public class HostStreamActivity extends AppCompatActivity {
     private void bindViews() {
         cameraView = findViewById(R.id.previewView); // uncommented
         startRecordingButton = findViewById(R.id.recordButton);
+        backButton = findViewById(R.id.startStreamBackButton);
 
         startRecordingButton.setOnClickListener(v -> {
             if (!isStreaming) {
@@ -71,6 +86,36 @@ public class HostStreamActivity extends AppCompatActivity {
         });
         backButton.setOnClickListener(v -> {
             startActivity(new Intent(HostStreamActivity.this, HomeActivity.class));
+        });
+    }
+
+    private void connectWebSocket() {
+        client = new OkHttpClient.Builder()
+                .readTimeout(0, TimeUnit.MILLISECONDS)
+                .build();
+
+        Request request = new Request.Builder()
+                .url(ApiEndpoints.getStreamingUrl(1,1))
+                .build();
+
+        webSocket = client.newWebSocket(request, new WebSocketListener() {
+            @Override
+            public void onOpen(WebSocket ws, Response response) {
+                Log.d("WS", "Connected, ready to stream");
+            }
+
+            @Override
+            public void onFailure(WebSocket ws, Throwable t, Response response) {
+                Log.e("WS", "Connection failed: " + t.getMessage());
+                webSocket = null;
+            }
+
+            @Override
+            public void onClosing(WebSocket ws, int code, String reason) {
+                ws.close(1000, null);
+                webSocket = null;
+                Log.d("WS", "Connection closed: " + reason);
+            }
         });
     }
 
@@ -126,15 +171,18 @@ public class HostStreamActivity extends AppCompatActivity {
         }, ContextCompat.getMainExecutor(this));
     }
 
+    private int frameCount = 0;
+    private static final int FRAME_SKIP = 4; // send every 3rd frame (~10fps)
     private void processFrame(ImageProxy image) {
-        // Convert the YUV frame to a byte array
         byte[] frameBytes = imageToByteArray(image);
-
-        // TODO: This is where you'll send frameBytes over WebSocket
-        // For now, just log the size to confirm frames are coming in
-        Log.d("CameraX", "Frame captured: " + frameBytes.length + " bytes");
-
-        // IMPORTANT: always close the image when done
+        frameCount++;
+        if (frameCount % FRAME_SKIP == 0 && webSocket != null) {
+            boolean sent = webSocket.send(ByteString.of(frameBytes));
+            Log.d("CameraX", "Frame captured: " + frameBytes.length + " bytes");
+            if (!sent) {
+                Log.e("CameraX", "Failed to send frame");
+            }
+        }
         image.close();
     }
 
@@ -170,6 +218,14 @@ public class HostStreamActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        stopStream();
+        if (webSocket != null) {
+            webSocket.close(1000, "Activity destroyed");
+        }
+        if (client != null) {
+            client.dispatcher().executorService().shutdown();
+        }
+        if (cameraProvider != null) {
+            cameraProvider.unbindAll();
+        }
     }
 }

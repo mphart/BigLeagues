@@ -124,10 +124,14 @@ public class GameStatsService {
                         JSONObject json;
                         try {
                             json = response.getJSONObject(i);
+                            long userID = -1;
+                            if(json.getString("userID").equals(null)){
+                                userID = json.getLong("userID");
+                            }
                             GameStat stat = new GameStat(
                                     json.getLong("statID"),
                                     json.getLong("gameID"),
-                                    json.getLong("userID"),
+                                    userID,
                                     json.getString("statName"),
                                     json.getInt("statValue")
                             );
