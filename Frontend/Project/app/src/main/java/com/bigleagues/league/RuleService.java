@@ -5,7 +5,6 @@ import android.util.Log;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
-import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.StringRequest;
 import com.bigleagues.data.ApiEndpoints;
@@ -20,6 +19,7 @@ import org.json.JSONObject;
 
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +28,6 @@ import java.util.Map;
  * Service class for managing league rules via the backend API.
  */
 public class RuleService {
-
     /**
      * Generic callback interface for rule API operations.
      * @param <T> The type returned on success.
@@ -67,15 +66,22 @@ public class RuleService {
     public void getLeagueRules(long leagueId, Callback<List<LeagueRule>> cb) {
         String url = ApiEndpoints.leagueRules(leagueId);
 
-        JsonArrayRequest request = new JsonArrayRequest(
+        StringRequest request = new StringRequest(
                 Request.Method.GET,
                 url,
-                null,
                 response -> {
-                    Type listType = new TypeToken<List<LeagueRule>>() {}.getType();
-                    List<LeagueRule> rules = gson.fromJson(response.toString(), listType);
-                    Log.d("RULE_GET", "Fetched " + rules.size() + " rules");
-                    cb.onSuccess(rules);
+                    try {
+                        Type listType = new TypeToken<List<LeagueRule>>() {}.getType();
+                        List<LeagueRule> rules = gson.fromJson(response, listType);
+                        if (rules == null) {
+                            rules = Collections.emptyList();
+                        }
+                        Log.d("RULE_GET", "Fetched " + rules.size() + " rules");
+                        cb.onSuccess(rules);
+                    } catch (Throwable t) {
+                        Log.e("RULE_GET", "Failed to parse rules payload", t);
+                        cb.onError(-1, "Invalid rules response");
+                    }
                 },
                 error -> cb.onError(
                         error.networkResponse != null ? error.networkResponse.statusCode : -1,
