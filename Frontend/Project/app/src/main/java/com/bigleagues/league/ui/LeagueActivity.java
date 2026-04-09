@@ -199,7 +199,6 @@ public class LeagueActivity extends AppCompatActivity {
 
         rvRulesPreview.setAlpha(hasRules ? 1f : 0.6f);
         btnSeeAllRules.setEnabled(hasRules);
-        btnViewRules.setEnabled(hasRules);
     }
 
     /**
