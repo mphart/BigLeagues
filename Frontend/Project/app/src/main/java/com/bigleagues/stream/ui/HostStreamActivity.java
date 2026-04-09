@@ -10,6 +10,8 @@ import android.graphics.ImageFormat;
 import android.graphics.Rect;
 import android.graphics.YuvImage;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.util.Size;
 import android.view.Surface;
@@ -129,6 +131,8 @@ public class HostStreamActivity extends AppCompatActivity {
 
     private void initEncoder() {
         streamingEncoder = new StreamingEncoder(this, chunk -> {
+            Log.d("WS", "onChunkReady fired, isStreaming=" + isStreaming + " webSocket=" + (webSocket != null));
+            Log.d("WS", "Chunk size: " + chunk.length + " bytes (" + (chunk.length / 1024) + " KB)");
             if (webSocket != null && isStreaming) {
                 boolean sent = webSocket.send(ByteString.of(chunk));
                 Log.d("Camera", "Sent fMP4 chunk: " + chunk.length + " bytes, success=" + sent);
@@ -164,12 +168,18 @@ public class HostStreamActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(WebSocket ws, Throwable t, Response response) {
-                Log.e("WS", "WebSocket error: " + t.getMessage());
+                Log.e("WS", "WebSocket error: " + (t != null ? t.getMessage() : "null"));
+                Log.e("WS", "Response: " + (response != null ? response.code() : "null")); // add this
                 webSocket = null;
                 runOnUiThread(() -> {
                     recordButton.setEnabled(false);
                     Toast.makeText(HostStreamActivity.this, "Connection failed", Toast.LENGTH_SHORT).show();
                 });
+                // Reconnect after 2 seconds
+                new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                    Log.d("WS", "Attempting reconnect...");
+                    connectWebSocket();
+                }, 2000);
             }
 
             @Override
@@ -255,9 +265,11 @@ public class HostStreamActivity extends AppCompatActivity {
         // Draw bitmap onto encoder surface
         Canvas canvas = encoderSurface.lockCanvas(null);
         if (canvas != null) {
+            Log.d("Encoder", "Frame drawn to surface");
+
             canvas.drawBitmap(bitmap, 0, 0, null);
             encoderSurface.unlockCanvasAndPost(canvas);
-        }
+        } else {Log.e("Encoder", "lockCanvas returned null");}
 
         bitmap.recycle();
     }
