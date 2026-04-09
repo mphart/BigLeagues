@@ -1,9 +1,6 @@
 package com.bigleagues.game.api;
 
-import static android.content.Context.MODE_PRIVATE;
-
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.util.Log;
 
 import com.android.volley.AuthFailureError;
@@ -12,6 +9,7 @@ import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.data.StatusCode;
 import com.bigleagues.data.VolleySingleton;
 import com.bigleagues.game.model.Game;
@@ -35,16 +33,15 @@ public class GameStatsService {
     }
 
     private Context ctx;
-//    private SessionManager session; TODO
+    private SessionManager session;
 
     public GameStatsService(Context ctx){
-        this.ctx = ctx;
+        this.ctx = ctx.getApplicationContext();
+        this.session = new SessionManager(this.ctx);
     }
 
     private Map<String, String> authHeaders() throws AuthFailureError {
-//        String token = session.getToken(); not yet implemented TODO
-        SharedPreferences prefs = ctx.getSharedPreferences("app", MODE_PRIVATE);
-        String token = prefs.getString("token", null);
+        String token = session.getAccessToken();
 
         if (token == null || token.isEmpty()) {
             throw new AuthFailureError("Missing token, please sign in");
@@ -125,7 +122,7 @@ public class GameStatsService {
                         try {
                             json = response.getJSONObject(i);
                             long userID = -1;
-                            if(json.getString("userID").equals(null)){
+                            if (!json.isNull("userID")) {
                                 userID = json.getLong("userID");
                             }
                             GameStat stat = new GameStat(

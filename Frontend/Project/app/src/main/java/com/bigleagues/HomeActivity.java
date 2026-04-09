@@ -1,7 +1,13 @@
 package com.bigleagues;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.InputType;
+import android.text.TextUtils;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -16,9 +22,6 @@ import com.bigleagues.stream.ui.ViewStreamActivity;
 import com.google.android.material.card.MaterialCardView;
 
 public class HomeActivity extends AppCompatActivity {
-
-    private static final long CREATE_TEAM_LEAGUE_ID = 15L; // Hardcode the target league ID here for now.
-    private static final String TEAM_VIEW_NAME = "Builders"; // Change this value to view a different team.
 
     MaterialCardView cardProfile, cardLeague, cardGames, cardCreateLeague, cardCreateTeam, cardViewTeam, cardStream, cardWatch;
 
@@ -39,34 +42,156 @@ public class HomeActivity extends AppCompatActivity {
         cardProfile.setOnClickListener(v ->
                 startActivity(new Intent(this, EditUserActivity.class)));
 
-        cardLeague.setOnClickListener(v -> {
-            Intent intent = new Intent(this, LeagueActivity.class);
-            intent.putExtra("LEAGUE_ID", 15L);
-            startActivity(intent);
-        });
+        cardLeague.setOnClickListener(v ->
+                promptForLeagueId("Open League", leagueId -> {
+                    Intent intent = new Intent(this, LeagueActivity.class);
+                    intent.putExtra("LEAGUE_ID", leagueId);
+                    startActivity(intent);
+                }));
 
         cardGames.setOnClickListener(v ->
-                startActivity(new Intent(this, GamesActivity.class)));
+                promptForLeagueId("Open Games Dashboard", leagueId -> {
+                    Intent intent = new Intent(this, GamesActivity.class);
+                    intent.putExtra("LEAGUE_ID", leagueId);
+                    startActivity(intent);
+                }));
 
         cardCreateLeague.setOnClickListener(v ->
                 startActivity(new Intent(this, CreateLeagueActivity.class)));
 
         cardStream.setOnClickListener(v ->
-                startActivity(new Intent(this, HostStreamActivity.class)));
+                promptForStreamIds("Host Stream", (leagueId, streamId) -> {
+                    Intent intent = new Intent(this, HostStreamActivity.class);
+                    intent.putExtra(HostStreamActivity.EXTRA_LEAGUE_ID, leagueId);
+                    intent.putExtra(HostStreamActivity.EXTRA_STREAM_ID, streamId);
+                    startActivity(intent);
+                }));
 
         cardWatch.setOnClickListener(v ->
-                startActivity(new Intent(this, ViewStreamActivity.class)));
+                promptForStreamIds("Watch Stream", (leagueId, streamId) -> {
+                    Intent intent = new Intent(this, ViewStreamActivity.class);
+                    intent.putExtra(ViewStreamActivity.EXTRA_LEAGUE_ID, leagueId);
+                    intent.putExtra(ViewStreamActivity.EXTRA_STREAM_ID, streamId);
+                    startActivity(intent);
+                }));
 
-        cardCreateTeam.setOnClickListener(v -> {
-            Intent intent = new Intent(this, CreateTeamActivity.class);
-            intent.putExtra(CreateTeamActivity.EXTRA_LEAGUE_ID, CREATE_TEAM_LEAGUE_ID);
-            startActivity(intent);
-        });
+        cardCreateTeam.setOnClickListener(v ->
+                promptForLeagueId("Create Team", leagueId -> {
+                    Intent intent = new Intent(this, CreateTeamActivity.class);
+                    intent.putExtra(CreateTeamActivity.EXTRA_LEAGUE_ID, leagueId);
+                    startActivity(intent);
+                }));
 
-        cardViewTeam.setOnClickListener(v -> {
-            Intent intent = new Intent(this, TeamActivity.class);
-            intent.putExtra(TeamActivity.EXTRA_TEAM_NAME, TEAM_VIEW_NAME);
-            startActivity(intent);
-        });
+        cardViewTeam.setOnClickListener(v ->
+                promptForTeamName("View Team", teamName -> {
+                    Intent intent = new Intent(this, TeamActivity.class);
+                    intent.putExtra(TeamActivity.EXTRA_TEAM_NAME, teamName);
+                    startActivity(intent);
+                }));
+    }
+
+    private interface LeagueIdCallback {
+        void onSubmit(long leagueId);
+    }
+
+    private interface TeamNameCallback {
+        void onSubmit(String teamName);
+    }
+
+    private interface StreamIdsCallback {
+        void onSubmit(long leagueId, long streamId);
+    }
+
+    private void promptForLeagueId(String title, LeagueIdCallback callback) {
+        EditText input = new EditText(this);
+        input.setHint("League ID");
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setView(input)
+                .setPositiveButton("Open", (dialog, which) -> {
+                    String value = input.getText().toString().trim();
+                    if (TextUtils.isEmpty(value)) {
+                        Toast.makeText(this, "League ID is required", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    try {
+                        long leagueId = Long.parseLong(value);
+                        if (leagueId <= 0) {
+                            Toast.makeText(this, "League ID must be greater than 0", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        callback.onSubmit(leagueId);
+                    } catch (NumberFormatException e) {
+                        Toast.makeText(this, "Invalid league ID", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void promptForTeamName(String title, TeamNameCallback callback) {
+        EditText input = new EditText(this);
+        input.setHint("Team name");
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setView(input)
+                .setPositiveButton("Open", (dialog, which) -> {
+                    String teamName = input.getText().toString().trim();
+                    if (TextUtils.isEmpty(teamName)) {
+                        Toast.makeText(this, "Team name is required", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    callback.onSubmit(teamName);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void promptForStreamIds(String title, StreamIdsCallback callback) {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int padding = (int) (16 * getResources().getDisplayMetrics().density);
+        layout.setPadding(padding, 0, padding, 0);
+
+        EditText leagueIdInput = new EditText(this);
+        leagueIdInput.setHint("League ID");
+        leagueIdInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+        layout.addView(leagueIdInput);
+
+        EditText streamIdInput = new EditText(this);
+        streamIdInput.setHint("Stream ID");
+        streamIdInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+        layout.addView(streamIdInput);
+
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setView(layout)
+                .setPositiveButton("Open", (dialog, which) -> {
+                    String leagueValue = leagueIdInput.getText().toString().trim();
+                    String streamValue = streamIdInput.getText().toString().trim();
+
+                    if (TextUtils.isEmpty(leagueValue) || TextUtils.isEmpty(streamValue)) {
+                        Toast.makeText(this, "League ID and Stream ID are required", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    try {
+                        long leagueId = Long.parseLong(leagueValue);
+                        long streamId = Long.parseLong(streamValue);
+                        if (leagueId <= 0 || streamId <= 0) {
+                            Toast.makeText(this, "IDs must be greater than 0", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        callback.onSubmit(leagueId, streamId);
+                    } catch (NumberFormatException e) {
+                        Toast.makeText(this, "Invalid IDs", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 }

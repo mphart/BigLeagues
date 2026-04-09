@@ -128,7 +128,7 @@ public class TeamService {
      * @param cb Callback to handle the created team.
      */
     public void createTeam(String teamName, String sport, long leagueId, Callback<Team> cb) {
-        String url = ApiEndpoints.BASE_URL + ApiEndpoints.TEAM;
+        String url = ApiEndpoints.BASE_URL + ApiEndpoints.PORT + ApiEndpoints.TEAM;
 
         JSONObject body;
         try {
@@ -272,7 +272,7 @@ public class TeamService {
      * @param cb Callback to handle completion.
      */
     public void addTeamMember(long teamId, long userId, String permission, Callback<Void> cb) {
-        String url = ApiEndpoints.BASE_URL + ApiEndpoints.TEAM + "/" + teamId + "/member";
+        String url = ApiEndpoints.BASE_URL + ApiEndpoints.PORT + ApiEndpoints.TEAM + "/" + teamId + "/member";
 
         JSONObject body;
         try {

@@ -167,7 +167,7 @@ public class LeagueService {
      * @param cb Callback to handle the response containing the new league ID.
      */
     public void createLeague(League dto, Callback<Long> cb) {
-        String url = ApiEndpoints.BASE_URL + ApiEndpoints.LEAGUE;
+        String url = ApiEndpoints.BASE_URL + ApiEndpoints.PORT + ApiEndpoints.LEAGUE;
         Log.d("CREATE", "Url: " + url);
 
         JSONObject body;
@@ -217,7 +217,7 @@ public class LeagueService {
      * @param cb Callback to handle completion.
      */
     public void addLeagueMember(long leagueId, long userId, String permission, Callback<Void> cb) {
-        String baseUrl = ApiEndpoints.BASE_URL + ApiEndpoints.LEAGUE + "/" + leagueId + "/member";
+        String baseUrl = ApiEndpoints.BASE_URL + ApiEndpoints.PORT + ApiEndpoints.LEAGUE + "/" + leagueId + "/member";
         String url = Uri.parse(baseUrl).buildUpon()
                 .appendQueryParameter("userId", String.valueOf(userId))
                 .appendQueryParameter("permission", permission)

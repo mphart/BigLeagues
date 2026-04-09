@@ -132,7 +132,7 @@ public class LeagueActivity extends AppCompatActivity {
         tvSportTitle.setText(league.sport != null ? league.sport : "Sport");
 
         String meta = "Location: " + league.state
-                + " • " + league.zipcode;
+                + " - " + league.zipcode;
         tvLeagueMeta.setText(meta);
 
         String commissionerName = "N/A";
@@ -437,3 +437,4 @@ public class LeagueActivity extends AppCompatActivity {
         return false;
     }
 }
+

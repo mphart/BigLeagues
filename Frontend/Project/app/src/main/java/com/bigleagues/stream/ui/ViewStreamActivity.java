@@ -39,16 +39,29 @@ import okhttp3.WebSocketListener;
 import okio.ByteString;
 
 public class ViewStreamActivity extends AppCompatActivity {
+    public static final String EXTRA_LEAGUE_ID = "LEAGUE_ID";
+    public static final String EXTRA_STREAM_ID = "STREAM_ID";
+
     private PlayerView playerView;
     private ExoPlayer player;
     private WebSocket webSocket;
     private OkHttpClient client;
     private PipedOutputStream pipedOutputStream;
+    private long leagueId = -1;
+    private long streamId = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_view_stream);
+
+        leagueId = getIntent().getLongExtra(EXTRA_LEAGUE_ID, -1);
+        streamId = getIntent().getLongExtra(EXTRA_STREAM_ID, -1);
+        if (leagueId <= 0 || streamId <= 0) {
+            ((TextView) findViewById(R.id.statusText)).setText("Missing league/stream context");
+            findViewById(R.id.overlayLayout).setVisibility(View.VISIBLE);
+            return;
+        }
 
         playerView = findViewById(R.id.playerView);
 
@@ -64,7 +77,7 @@ public class ViewStreamActivity extends AppCompatActivity {
                 .build();
 
         Request request = new Request.Builder()
-                .url(ApiEndpoints.getStreamingUrl(1,1))
+                .url(ApiEndpoints.getStreamingUrl(leagueId, streamId))
                 .build();
 
         webSocket = client.newWebSocket(request, new WebSocketListener() {

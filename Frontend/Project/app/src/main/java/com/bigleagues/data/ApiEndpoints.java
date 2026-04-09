@@ -37,10 +37,10 @@ public class ApiEndpoints {
         return MOCK_BASE_URL + PORT + LEAGUE+ "/" + id;
     }
     public static String teamById(long id) {
-        return BASE_URL + TEAM + "/" + id;
+        return BASE_URL + PORT + TEAM + "/" + id;
     }
     public static String teamByName(String teamName) {
-        return BASE_URL + TEAM + "/" + Uri.encode(teamName);
+        return BASE_URL + PORT + TEAM + "/" + Uri.encode(teamName);
     }
     public static String userById(long id) {
         return BASE_URL + PORT + USER + "/" + id;
@@ -49,13 +49,13 @@ public class ApiEndpoints {
         return MOCK_BASE_URL + PORT + USER + "/" + id;
     }
     public static String leagueRules(long leagueId) {
-        return BASE_URL + LEAGUE + "/" + leagueId + "/rules";
+        return BASE_URL + PORT + LEAGUE + "/" + leagueId + "/rules";
     }
     public static String leagueRule(long leagueId) {
-        return BASE_URL + LEAGUE + "/" + leagueId + "/rule";
+        return BASE_URL + PORT + LEAGUE + "/" + leagueId + "/rule";
     }
     public static String leagueRuleById(long leagueId, long ruleId) {
-        return BASE_URL + LEAGUE + "/" + leagueId + "/rule/" + ruleId;
+        return BASE_URL + PORT + LEAGUE + "/" + leagueId + "/rule/" + ruleId;
     }
     public static String getStreamingUrl(long lid, long sid){return WS_URL + "/league/" + lid + "/stream/" + sid + "/video";}
 }
