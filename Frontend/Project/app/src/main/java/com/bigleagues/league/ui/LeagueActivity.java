@@ -426,14 +426,10 @@ public class LeagueActivity extends AppCompatActivity {
             return false;
         }
 
-        Long commissionerId = league.getCommissionerId();
-        if (commissionerId != null && commissionerId == userId) {
-            return true;
-        }
-
         if (joinedLeagueInSession) {
             return true;
         }
+
         return false;
     }
 }
