@@ -197,7 +197,11 @@ public class GameStatController {
               .body(e.getClass().getSimpleName() + ": " + e.getMessage());
     }
   }
-
+  @Operation(summary = "Get a stat by statID.", description = "Returns a certain stat by ID. Requires a valid Bearer token.")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "Successfully retrieved stat", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{ \"statName\": \"points\", \"statValue\": 22.0}"))),
+          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token")))
+  })
   @PutMapping("/{statID}")
   ResponseEntity<?> updateStat(
           @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
@@ -214,11 +218,9 @@ public class GameStatController {
 
       GameStat stat = gameStatRepo.findByStatID(statID);
       if (stat == null) {
-        throw new IllegalArgumentException("No stat with that ID");
+        throw new IllegalArgumentException("No stat found with ID " + statID);
       }
-      if (body.gameID() != null || body.userID() != null) {
-        throw new IllegalArgumentException("gameID and userID CANNOT be updated!");
-      }
+
       if (body.statName() != null && !body.statName().isBlank()) {
         stat.setStatName(body.statName());
       }
@@ -227,8 +229,12 @@ public class GameStatController {
       }
 
       GameStat saved = gameStatRepo.save(stat);
-      GameStatDTO response = new GameStatDTO(saved.getStatID(), saved.getGame().getGameID(), saved.getUser() != null ? saved.getUser().getId() : null, saved.getStatName(), saved.getStatValue());
-      return ResponseEntity.ok(response);
+      return ResponseEntity.ok(new GameStatDTO(
+              saved.getStatID(),
+              saved.getGame().getGameID(),
+              saved.getUser() != null ? saved.getUser().getId() : null,
+              saved.getStatName(),
+              saved.getStatValue()));
 
     } catch (SecurityException e) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());
