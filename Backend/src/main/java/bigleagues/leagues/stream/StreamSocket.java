@@ -32,6 +32,8 @@ public class StreamSocket {
       ss.add(session);
       sessionStreamMap.put(session, streamId);
 
+      session.setMaxBinaryMessageBufferSize(1024 * 1024);
+
       logger.info("Session {} connected to VIDEO stream {}", session.getId(), streamId);
     } catch (IllegalArgumentException e) {
       closeSessionSafely(session, CloseReason.CloseCodes.CANNOT_ACCEPT, "Invalid Stream ID");
@@ -42,10 +44,12 @@ public class StreamSocket {
   public void onBinaryMessage(ByteBuffer frame, Session session, @PathParam("sid") String streamId) {
     try {
       Set<Session> ss = sessions.get(streamId);
+      logger.error("Packet recv");
 
       if (ss != null) {
         for (Session s : ss) {
           if (s.isOpen() && !s.getId().equals(session.getId())) {
+            logger.error("Sending to Session " + s.getId());
             s.getAsyncRemote().sendBinary(frame);
           }
         }
