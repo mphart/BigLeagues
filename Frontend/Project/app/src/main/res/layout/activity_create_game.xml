@@ -30,7 +30,7 @@
             android:layout_height="wrap_content"
             android:text="Team 1: "
             android:textSize="20dp"
-            android:textColor="#000000">
+            android:textColor="?attr/colorOnSurface">
         </TextView>
 
         <EditText
@@ -54,7 +54,7 @@
             android:layout_height="wrap_content"
             android:text="Team 2: "
             android:textSize="20dp"
-            android:textColor="#000000">
+            android:textColor="?attr/colorOnSurface">
         </TextView>
 
         <EditText
@@ -78,7 +78,7 @@
             android:layout_height="wrap_content"
             android:text="Location: "
             android:textSize="20dp"
-            android:textColor="#000000">
+            android:textColor="?attr/colorOnSurface">
         </TextView>
 
         <EditText
@@ -102,7 +102,7 @@
             android:layout_height="wrap_content"
             android:text="Date: "
             android:textSize="20dp"
-            android:textColor="#000000">
+            android:textColor="?attr/colorOnSurface">
         </TextView>
 
         <EditText
@@ -126,7 +126,7 @@
             android:layout_height="wrap_content"
             android:text="Time: "
             android:textSize="20dp"
-            android:textColor="#000000">
+            android:textColor="?attr/colorOnSurface">
         </TextView>
 
         <EditText

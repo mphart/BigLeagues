@@ -26,6 +26,11 @@ import org.json.JSONObject;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Activity for user registration.
+ * Allows new users to create an account by providing their details such as username,
+ * email, name, location, and password.
+ */
 public class SignupActivity extends AppCompatActivity {
     // UI Components
     private Button createAcBtn, loginAcBtn;
@@ -74,6 +79,7 @@ public class SignupActivity extends AppCompatActivity {
         createAcBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                // Input validation
                 if(usernameText.getText().toString().trim().isEmpty() ||
                    emailText.getText().toString().trim().isEmpty() ||
                    fNameText.getText().toString().trim().isEmpty() ||
@@ -109,13 +115,15 @@ public class SignupActivity extends AppCompatActivity {
         loginAcBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                // Navigate back to Login
                 startActivity(new Intent(SignupActivity.this, LoginActivity.class));
             }
         });
     }
 
     /**
-     * Method to make a JSON object request using the Volley library
+     * Collects user data from input fields and sends a POST request to the server to create a new account.
+     * Uses Volley for the network request.
      */
     private void sendSignup() {
         JSONObject body = new JSONObject();
@@ -143,14 +151,14 @@ public class SignupActivity extends AppCompatActivity {
                 ApiEndpoints.URL_SIGNUP,
                 body,
                 response -> {
+                    // Navigate to LoginActivity on success
                     startActivity(new Intent(SignupActivity.this, LoginActivity.class));
                     Toast.makeText(this, "Signup success!", Toast.LENGTH_SHORT).show();
                     Log.d("VOLLEY_SUCCESS", response.toString());
                 },
                 error -> {
-
+                    // Handle signup errors
                     if (error.networkResponse != null) {
-
                         int statusCode = error.networkResponse.statusCode;
                         Log.e("VOLLEY_ERROR", "Status Code: " + statusCode);
 
@@ -158,7 +166,6 @@ public class SignupActivity extends AppCompatActivity {
                             String responseBody = new String(error.networkResponse.data);
                             Log.e("VOLLEY_ERROR", "Response Body: " + responseBody);
                         }
-
                     } else {
                         Log.e("VOLLEY_ERROR", "Network error: " + error.toString());
                     }
@@ -166,11 +173,8 @@ public class SignupActivity extends AppCompatActivity {
             {
                 @Override
                 public Map<String, String> getHeaders() throws AuthFailureError {
-                    // Define headers if needed
                     HashMap<String, String> headers = new HashMap<>();
-                    // Example headers (uncomment if needed)
-                    // headers.put("Authorization", "Bearer YOUR_ACCESS_TOKEN");
-                    // headers.put("Content-Type", "application/json");
+                    headers.put("Content-Type", "application/json");
                     return headers;
                 }
             };

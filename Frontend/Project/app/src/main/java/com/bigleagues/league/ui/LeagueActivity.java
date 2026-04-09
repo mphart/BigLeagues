@@ -15,23 +15,35 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.HomeActivity;
 import com.bigleagues.R;
-import com.bigleagues.auth.LoginActivity;
+import com.bigleagues.chat.ui.ChatActivity;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.league.LeagueService;
-import com.bigleagues.league.model.League;
-import com.bigleagues.league.model.LeagueRuleText;
+import com.bigleagues.league.RuleService;
 import com.bigleagues.league.adapter.RulesPreviewAdapter;
+import com.bigleagues.league.model.League;
+import com.bigleagues.league.model.LeagueRule;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Activity for displaying the details of a specific league.
+ * It shows information like league name, sport, location, commissioner, and a preview of rules.
+ * Users can access league chat, edit or delete the league (if permitted), and view members/games.
+ */
 public class LeagueActivity extends AppCompatActivity {
-    private TextView tvLeagueName, tvSportTitle, tvLeagueMeta, tvLeagueStatus;
-    private MaterialButton btnLeagueChat, btnViewMembers, btnViewRules, btnSeeAllRules, btnViewGame;
+    private TextView tvLeagueName, tvSportTitle, tvLeagueMeta, tvLeagueStatus, tvRulesSummary;
+    private MaterialButton btnLeagueChat, btnViewMembers, btnViewRules, btnSeeAllRules, btnViewGame, btnJoinLeague;
     private RecyclerView rvRulesPreview;
     private RulesPreviewAdapter rulesAdapter;
     private Button btnDelete, btnEdit;
     private LeagueService service;
+    private RuleService ruleService;
+    private SessionManager sessionManager;
+    private List<String> leagueRules = new ArrayList<>();
+    private boolean joinedLeagueInSession = false;
+    private Long currentLeagueId;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -39,11 +51,14 @@ public class LeagueActivity extends AppCompatActivity {
         setContentView(R.layout.activity_league);
 
         service = new LeagueService(this);
+        ruleService = new RuleService(this);
+        sessionManager = new SessionManager(this);
 
         bindViews();
         setupRulesPreview();
 
         Long leagueId = getIntent().getLongExtra("LEAGUE_ID", -1);
+        currentLeagueId = leagueId;
 
         if (leagueId == -1) {
             Log.e("LEAGUE", "No league ID passed!");
@@ -51,10 +66,15 @@ public class LeagueActivity extends AppCompatActivity {
             return;
         }
 
-        LeagueService service = new LeagueService(this);
+        // Fetch league data from the server
         service.getLeague(leagueId, new LeagueService.Callback<League>() {
             @Override
             public void onSuccess(League league) {
+                if (league == null) {
+                    Toast.makeText(LeagueActivity.this, "Failed to load league data", Toast.LENGTH_LONG).show();
+                    finish();
+                    return;
+                }
                 Log.d("LEAGUE", "Loaded league: " + league.name);
                 renderLeague(league);
                 setupClickListeners(league);
@@ -68,6 +88,9 @@ public class LeagueActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Binds UI components from the layout to class variables.
+     */
     private void bindViews() {
         tvLeagueName = findViewById(R.id.tvLeagueName);
         tvSportTitle = findViewById(R.id.tvSportTitle);
@@ -78,18 +101,21 @@ public class LeagueActivity extends AppCompatActivity {
         btnViewMembers = findViewById(R.id.btnViewMembers);
         btnViewRules = findViewById(R.id.btnViewRules);
         btnViewGame = findViewById(R.id.btnGameDetails);
+        btnJoinLeague = findViewById(R.id.btnJoinLeague);
         btnDelete = findViewById(R.id.btn_league_delete);
         btnEdit = findViewById(R.id.btn_league_edit);
 
-
         rvRulesPreview = findViewById(R.id.rvRulesPreview);
         btnSeeAllRules = findViewById(R.id.btnSeeAllRules);
+        tvRulesSummary = findViewById(R.id.tvRulesSummary);
     }
 
+    /**
+     * Initializes the RecyclerView for showing a preview of league rules.
+     */
     private void setupRulesPreview() {
         rulesAdapter = new RulesPreviewAdapter(rule -> {
             // Optional: open rule detail screen or expand/collapse
-            // For now, do nothing or show a dialog.
         });
 
         rvRulesPreview.setLayoutManager(new LinearLayoutManager(this));
@@ -97,67 +123,117 @@ public class LeagueActivity extends AppCompatActivity {
         rvRulesPreview.setNestedScrollingEnabled(false);
     }
 
+    /**
+     * Populates the UI with data from the fetched {@link League} object.
+     * @param league The league data to display.
+     */
     private void renderLeague(League league) {
         tvLeagueName.setText(league.name != null ? league.name : "League");
-
-        // You didn’t include sport in the model; set from league name, intent extra, or default:
-        // If you *do* have sport elsewhere, plug it in here.
         tvSportTitle.setText(league.sport != null ? league.sport : "Sport");
 
         String meta = "Location: " + league.state
-                + " • " + league.zipcode;
+                + " - " + league.zipcode;
         tvLeagueMeta.setText(meta);
 
-        String commissionerText = "Commissioner ID: " + 7;
-        // You can also add draft/week info if you have it.
+        String commissionerName = "N/A";
+        if (league.commissioner != null && league.commissioner.username != null) {
+            commissionerName = league.commissioner.username;
+        } else if (league.getCommissionerId() != null) {
+            commissionerName = "User #" + league.getCommissionerId();
+        }
+
+        String commissionerText = "Commissioner : " + commissionerName;
         tvLeagueStatus.setText(commissionerText);
 
-        // TODO: connect to games to load next game
+        joinedLeagueInSession = isKnownLeagueMember(league);
+        updateJoinButtonState(joinedLeagueInSession);
 
-        // Rules preview list (top 3)
-        List<LeagueRuleText> preview = buildRulesPreview(league, 3);
-        rulesAdapter.submitList(preview);
-
-        // If there are no rules, you may want to hide the section/buttons:
-        boolean hasRules = league.rules != null
-                && league.rules.ruleBook != null
-                && !league.rules.ruleBook.isEmpty();
-
-        rvRulesPreview.setAlpha(hasRules ? 1f : 0.6f);
-        btnSeeAllRules.setEnabled(hasRules);
-        btnViewRules.setEnabled(hasRules);
+        loadLeagueRules(league.id);
     }
 
-    private List<LeagueRuleText> buildRulesPreview(League league, int maxCount) {
-        if (league == null || league.rules == null || league.rules.ruleBook == null) {
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (currentLeagueId != null && currentLeagueId != -1) {
+            loadLeagueRules(currentLeagueId);
+        }
+    }
+
+    /**
+     * Creates a subset of the league rules for the preview section.
+     * @param league The league containing rules.
+     * @param maxCount Maximum number of rules to include in the preview.
+     * @return A list of rule text for preview.
+     */
+    private List<String> buildRulesPreview(List<String> all, int maxCount) {
+        if (all == null || all.isEmpty()) {
             return new ArrayList<>();
         }
-        List<LeagueRuleText> all = league.rules.ruleBook;
         int end = Math.min(maxCount, all.size());
         return new ArrayList<>(all.subList(0, end));
     }
 
-    private void setupClickListeners(@Nullable League league) {
-        btnLeagueChat.setOnClickListener(v -> {
-            // TODO: startActivity(new Intent(this, LeagueChatActivity.class));
-            Toast.makeText(getApplicationContext(),
-                    "League Chat has not been implemented yet",
-                    Toast.LENGTH_SHORT).show();
+    private void loadLeagueRules(Long leagueId) {
+        if (leagueId == null) {
+            updateRulesPreview(new ArrayList<>());
+            return;
+        }
+
+        ruleService.getLeagueRules(leagueId, new RuleService.Callback<List<LeagueRule>>() {
+            @Override
+            public void onSuccess(List<LeagueRule> data) {
+                List<String> rules = new ArrayList<>();
+                for (LeagueRule rule : data) {
+                    if (rule != null && rule.rule != null && !rule.rule.isEmpty()) {
+                        rules.add(rule.rule);
+                    }
+                }
+                updateRulesPreview(rules);
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                Log.e("RULES", "Failed to load rules: " + statusCode + " " + message);
+                updateRulesPreview(new ArrayList<>());
+                Toast.makeText(LeagueActivity.this, "Unable to load rules", Toast.LENGTH_SHORT).show();
+            }
         });
+    }
+
+    private void updateRulesPreview(List<String> rules) {
+        leagueRules = rules != null ? rules : new ArrayList<>();
+        List<String> preview = buildRulesPreview(leagueRules, 3);
+        rulesAdapter.submitList(preview);
+
+        boolean hasRules = !leagueRules.isEmpty();
+        String summary = hasRules ? (leagueRules.size() + " rule" + (leagueRules.size() == 1 ? "" : "s") + " defined")
+                : "No rules have been added yet";
+        tvRulesSummary.setText(summary);
+
+        rvRulesPreview.setAlpha(hasRules ? 1f : 0.6f);
+        btnSeeAllRules.setEnabled(hasRules);
+    }
+
+    /**
+     * Sets up click listeners for various buttons in the activity.
+     * @param league The league object context for the actions.
+     */
+    private void setupClickListeners(@Nullable League league) {
+        btnLeagueChat.setOnClickListener(v -> handleOpenLeagueChat(league));
 
         btnViewMembers.setOnClickListener(v -> {
-            // TODO: startActivity(new Intent(this, MembersActivity.class));
             Toast.makeText(getApplicationContext(),
                     "Members has not been implemented yet",
                     Toast.LENGTH_SHORT).show();
         });
 
         btnViewGame.setOnClickListener(v -> {
-            // TODO: startActivity(new Intent(this, MembersActivity.class));
             Toast.makeText(getApplicationContext(),
                     "Games from league has not been implemented yet",
                     Toast.LENGTH_SHORT).show();
         });
+
+        btnJoinLeague.setOnClickListener(v -> joinLeague(league));
 
         btnEdit.setOnClickListener(v -> {
             Intent intent = new Intent(LeagueActivity.this, EditLeagueActivity.class);
@@ -193,10 +269,172 @@ public class LeagueActivity extends AppCompatActivity {
         btnSeeAllRules.setOnClickListener(v -> openRules(league));
     }
 
+    /**
+     * Navigates to the rules screen or shows a message if not implemented.
+     * @param league The league context.
+     */
     private void openRules(@Nullable League league) {
-        // TODO: Create a RulesActivity that shows ALL rules and the structured settings
-        Toast.makeText(getApplicationContext(),
-                "Rules has not been implemented yet",
-                Toast.LENGTH_SHORT).show();
+        if (league == null || league.id == null) {
+            Toast.makeText(this, "League data unavailable", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        Intent intent = new Intent(this, LeagueRulesActivity.class);
+        intent.putExtra(LeagueRulesActivity.EXTRA_LEAGUE_ID, league.id);
+        intent.putExtra(LeagueRulesActivity.EXTRA_LEAGUE_NAME, league.name);
+        startActivity(intent);
+    }
+
+    private void joinLeague(@Nullable League league) {
+        if (league == null || league.id == null) {
+            Toast.makeText(getApplicationContext(), "League ID is missing", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (isKnownLeagueMember(league)) {
+            joinedLeagueInSession = true;
+            updateJoinButtonState(true);
+            Toast.makeText(getApplicationContext(), "You are already a league member", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        long userId = sessionManager.getUserId();
+        if (userId < 0) {
+            Toast.makeText(getApplicationContext(), "Please sign in to join leagues", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        btnJoinLeague.setEnabled(false);
+        btnJoinLeague.setText("Joining...");
+
+        service.addLeagueMember(league.id, userId, "MEMBER", new LeagueService.Callback<Void>() {
+            @Override
+            public void onSuccess(Void data) {
+                joinedLeagueInSession = true;
+                updateJoinButtonState(true);
+                Toast.makeText(LeagueActivity.this, "Joined league chat access granted", Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                Log.e("LEAGUE_JOIN", "Join failed: " + statusCode + " " + message);
+                String normalized = message != null ? message.toLowerCase() : "";
+                if (statusCode == 409 || normalized.contains("already")) {
+                    joinedLeagueInSession = true;
+                    updateJoinButtonState(true);
+                    Toast.makeText(LeagueActivity.this, "You are already a league member", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                btnJoinLeague.setEnabled(true);
+                btnJoinLeague.setText("Join League");
+                Toast.makeText(LeagueActivity.this, friendlyJoinError(statusCode, message), Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void handleOpenLeagueChat(@Nullable League league) {
+        if (league == null || league.id == null) {
+            Toast.makeText(getApplicationContext(), "League ID is missing", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (joinedLeagueInSession || "Joined".contentEquals(btnJoinLeague.getText())) {
+            openLeagueChat(league);
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("League Chat Access")
+                .setMessage("If you're not a league member, chat will close as unauthorized. Join league now to enable chat?")
+                .setPositiveButton("Join and Chat", (dialog, which) -> joinLeagueThenOpenChat(league))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void joinLeagueThenOpenChat(League league) {
+        long userId = sessionManager.getUserId();
+        if (userId < 0) {
+            Toast.makeText(getApplicationContext(), "Please sign in to join leagues", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        service.addLeagueMember(league.id, userId, "MEMBER", new LeagueService.Callback<Void>() {
+            @Override
+            public void onSuccess(Void data) {
+                joinedLeagueInSession = true;
+                updateJoinButtonState(true);
+                openLeagueChat(league);
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                Log.e("LEAGUE_JOIN", "Join-and-chat failed: " + statusCode + " " + message);
+                String normalized = message != null ? message.toLowerCase() : "";
+                if (statusCode == 409 || normalized.contains("already")) {
+                    joinedLeagueInSession = true;
+                    updateJoinButtonState(true);
+                    openLeagueChat(league);
+                    return;
+                }
+
+                Toast.makeText(LeagueActivity.this, friendlyJoinError(statusCode, message), Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void openLeagueChat(League league) {
+        Intent intent = new Intent(this, ChatActivity.class);
+        intent.putExtra(ChatActivity.EXTRA_CHAT_TYPE, "LEAGUE");
+        intent.putExtra(ChatActivity.EXTRA_ROOM_ID, league.id);
+        intent.putExtra(ChatActivity.EXTRA_CHAT_NAME, league.name);
+        startActivity(intent);
+    }
+
+    private String friendlyJoinError(int statusCode, String message) {
+        if (statusCode == 401) {
+            return "Your session expired. Please sign in again.";
+        }
+        if (statusCode == 403) {
+            return "You do not have permission to join this league.";
+        }
+        if (statusCode == 404) {
+            return "League or user was not found.";
+        }
+        if (statusCode == 400 || statusCode == -1) {
+            return "Unable to join right now. Please try again.";
+        }
+
+        if (message != null && !message.trim().isEmpty() && !"Unknown error".equalsIgnoreCase(message.trim())) {
+            return message;
+        }
+        return "Join failed (HTTP " + statusCode + ").";
+    }
+
+    private void updateJoinButtonState(boolean isJoined) {
+        btnJoinLeague.setEnabled(!isJoined);
+        btnJoinLeague.setText(isJoined ? "Joined" : "Join League");
+    }
+
+    private boolean isKnownLeagueMember(@Nullable League league) {
+        if (league == null || league.id == null) {
+            return false;
+        }
+
+        long userId = sessionManager.getUserId();
+        if (userId < 0) {
+            return false;
+        }
+
+        Long commissionerId = league.getCommissionerId();
+        if (commissionerId != null && commissionerId == userId) {
+            return true;
+        }
+
+        if (joinedLeagueInSession) {
+            return true;
+        }
+        return false;
     }
 }
+

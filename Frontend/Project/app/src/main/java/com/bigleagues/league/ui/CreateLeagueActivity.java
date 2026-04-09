@@ -1,7 +1,6 @@
 package com.bigleagues.league.ui;
 
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
@@ -14,15 +13,22 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.bigleagues.R;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.league.LeagueService;
 import com.bigleagues.league.model.League;
 
+/**
+ * Activity for creating a new sports league.
+ * Users can provide the league name, sport, state, and zipcode.
+ * The current user becomes the commissioner of the newly created league.
+ */
 public class CreateLeagueActivity extends AppCompatActivity {
     private EditText nameEdt, sportEdt, zipcodeEdt;
     private Spinner stateSpinner;
     private Button submitBtn, cancelBtn;
+    private SessionManager sessionManager;
 
-    // Simple state list
+    /** Simple state list for the state selection spinner. */
     String[] states = {
             "Select a state",
             "Alabama", "Alaska", "Arizona", "Arkansas", "California",
@@ -42,6 +48,8 @@ public class CreateLeagueActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_create_league);
 
+        sessionManager = new SessionManager(this);
+
         nameEdt = findViewById(R.id.name_edt);
         sportEdt = findViewById(R.id.sport_edt);
         zipcodeEdt = findViewById(R.id.cleague_zipcode_edt);
@@ -55,6 +63,9 @@ public class CreateLeagueActivity extends AppCompatActivity {
         cancelBtn.setOnClickListener(v -> finish());
     }
 
+    /**
+     * Initializes the state selection spinner with the list of US states.
+     */
     private void setupSpinner() {
         ArrayAdapter<String> stateAdapter =
                 new ArrayAdapter<>(
@@ -66,6 +77,10 @@ public class CreateLeagueActivity extends AppCompatActivity {
         stateSpinner.setAdapter(stateAdapter);
     }
 
+    /**
+     * Validates user input and sends a POST request to create the new league.
+     * On success, navigates to the {@link LeagueActivity} for the new league.
+     */
     private void submitLeague() {
         String name = nameEdt.getText().toString().trim();
         String sport = sportEdt.getText().toString().trim();
@@ -90,14 +105,12 @@ public class CreateLeagueActivity extends AppCompatActivity {
             return;
         }
 
-        if (state.equals("Select State")) {
+        if (state.equals("Select a state")) {
             Toast.makeText(this, "Please select a state", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
-        Long userId = prefs.getLong("user_id", -1L);
-
+        Long userId = sessionManager.getUserId();
 
         League l = new League(
                 name,
@@ -109,6 +122,7 @@ public class CreateLeagueActivity extends AppCompatActivity {
 
         LeagueService service = new LeagueService(this);
         service.createLeague(l, new LeagueService.Callback<Long>() {
+            @Override
             public void onSuccess(Long data) {
                 Toast.makeText(CreateLeagueActivity.this, "League created!", Toast.LENGTH_SHORT).show();
                 Log.d("CREATE", "onSuccess: " + data.toString());
@@ -117,6 +131,7 @@ public class CreateLeagueActivity extends AppCompatActivity {
                 startActivity(intent);
             }
 
+            @Override
             public void onError(int statusCode, String message) {
                 Toast.makeText(CreateLeagueActivity.this, message, Toast.LENGTH_LONG).show();
                 Log.d("CREATE", "onError: " + message);

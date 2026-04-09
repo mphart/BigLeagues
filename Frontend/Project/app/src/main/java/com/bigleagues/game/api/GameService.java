@@ -1,9 +1,6 @@
 package com.bigleagues.game.api;
 
-import static android.content.Context.MODE_PRIVATE;
-
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.util.Log;
 
 import com.android.volley.AuthFailureError;
@@ -12,6 +9,7 @@ import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.data.StatusCode;
 import com.bigleagues.data.VolleySingleton;
 import com.bigleagues.game.model.Game;
@@ -20,6 +18,10 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -33,16 +35,15 @@ public class GameService {
     }
 
     private Context ctx;
-//    private SessionManager session; TODO
+    private SessionManager session;
 
     public GameService(Context ctx){
-        this.ctx = ctx;
+        this.ctx = ctx.getApplicationContext();
+        this.session = new SessionManager(this.ctx);
     }
 
     private Map<String, String> authHeaders() throws AuthFailureError {
-//        String token = session.getToken(); not yet implemented TODO
-        SharedPreferences prefs = ctx.getSharedPreferences("app", MODE_PRIVATE);
-        String token = prefs.getString("token", null);
+        String token = session.getAccessToken();
 
         if (token == null || token.isEmpty()) {
             throw new AuthFailureError("Missing token, please sign in");
@@ -66,6 +67,18 @@ public class GameService {
         }
 
         return "Unknown error";
+    }
+
+    private String buildIsoUtc(String date, String time) {
+        LocalDate parsedDate = LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE);
+        DateTimeFormatter timeParser = DateTimeFormatter.ofPattern("H:mm");
+        LocalTime parsedTime = LocalTime.parse(time, timeParser);
+        return String.format(
+                "%sT%02d:%02d:00.000Z",
+                parsedDate,
+                parsedTime.getHour(),
+                parsedTime.getMinute()
+        );
     }
 
     public void getGameArray(long leagueID, Callback<List<Game>> cb){
@@ -163,9 +176,13 @@ public class GameService {
         try{
             body.put("status", newGame.status);
             body.put("location", newGame.location);
-            body.put("time", newGame.date+"T"+newGame.time+":00Z");
+            body.put("time", buildIsoUtc(newGame.date, newGame.time));
+        } catch (DateTimeException e) {
+            cb.onError(StatusCode.BAD_REQUEST.getCode(), "Invalid date/time. Use YYYY-MM-DD and HH:mm.");
+            return;
         } catch(JSONException e){
             cb.onError(StatusCode.JSON_EXCEPTION.getCode(), e.getMessage());
+            return;
         }
 
         JsonObjectRequest req = new JsonObjectRequest(
@@ -201,10 +218,15 @@ public class GameService {
             body.put("team1ID", g.team1ID);
             body.put("team2ID", g.team2ID);
             body.put("location", g.location);
-            body.put("time", g.date+"T"+g.time+":00.000Z");
+            body.put("time", buildIsoUtc(g.date, g.time));
+        } catch (DateTimeException e) {
+            cb.onError(StatusCode.BAD_REQUEST.getCode(), "Invalid date/time. Use YYYY-MM-DD and HH:mm.");
+            Log.e("GameService", e.getMessage());
+            return;
         } catch (JSONException e) {
             cb.onError(StatusCode.JSON_EXCEPTION.getCode(), e.getMessage());
             Log.e("GameService", e.getMessage());
+            return;
         }
 
         JsonObjectRequest req = new JsonObjectRequest(

@@ -16,7 +16,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.bigleagues.R;
 import com.bigleagues.game.api.GameService;
 import com.bigleagues.game.model.Game;
-import com.bigleagues.game.model.GameStatus;
 
 public class GameInfoActivity extends AppCompatActivity {
 
@@ -25,19 +24,25 @@ public class GameInfoActivity extends AppCompatActivity {
     Spinner statusDrop;
     Button backButton, saveButton, deleteButton, startButton, cancelButton;
 
-    GameService api = new GameService(this);
+    GameService api;
     Game currGame;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_game_info);
+        api = new GameService(this);
 
         // Initializing UI components
         bindViews();
 
         // set the current game based on the id passed by the gamelist page
-        long gameID = getIntent().getLongExtra("GAME_ID", 0);
+        long gameID = getIntent().getLongExtra("GAME_ID", -1);
+        if (gameID <= 0) {
+            Toast.makeText(this, "Missing game context", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
         api.getGame(gameID, new GameService.Callback<Game>(){
             @Override
             public void onSuccess(Game game) {
@@ -45,7 +50,7 @@ public class GameInfoActivity extends AppCompatActivity {
                 teamsText.setText("Team " + game.team1ID + " vs Team " + game.team2ID);
                 dateText.setText(game.date);
                 timeText.setText(game.time);
-                statusDrop.setSelection(2); // TODO
+                statusDrop.setSelection(getStatusSelection(game.status));
                 currGame = game;
             }
             @Override
@@ -72,7 +77,7 @@ public class GameInfoActivity extends AppCompatActivity {
         startButton = findViewById(R.id.btn_gameinfo_start);
         cancelButton = findViewById(R.id.btn_gameinfo_cancel);
 
-        String[] states = {"IN PROGRESS","COMPLETED","SCHEDULED"};
+        String[] states = {"SCHEDULED","IN_PROGRESS","COMPLETED","CANCELLED"};
         ArrayAdapter<String> stateAdapter =
                 new ArrayAdapter<>(
                         this,
@@ -81,6 +86,13 @@ public class GameInfoActivity extends AppCompatActivity {
                 );
         stateAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         statusDrop.setAdapter(stateAdapter);
+    }
+
+    private int getStatusSelection(String status) {
+        if ("IN_PROGRESS".equals(status)) return 1;
+        if ("COMPLETED".equals(status)) return 2;
+        if ("CANCELLED".equals(status)) return 3;
+        return 0;
     }
 
     private void setOnClickListeners(){
@@ -104,7 +116,7 @@ public class GameInfoActivity extends AppCompatActivity {
                     }
                     @Override
                     public void onError(int statusCode, String message) {
-                        Toast.makeText(GameInfoActivity.this, "Failed to delete: "+message, Toast.LENGTH_SHORT).show();
+                        Toast.makeText(GameInfoActivity.this, "Failed to update: "+message, Toast.LENGTH_SHORT).show();
                     }
                 });
 
@@ -125,7 +137,7 @@ public class GameInfoActivity extends AppCompatActivity {
                         locationText.getText().toString(),
                         dateText.getText().toString(),
                         timeText.getText().toString(),
-                        "SCHEDULED",
+                        statusDrop.getSelectedItem().toString(),
                         0
                 );
                 api.updateGame(gameID, g, new GameService.Callback<Game>(){
@@ -135,7 +147,7 @@ public class GameInfoActivity extends AppCompatActivity {
                     }
                     @Override
                     public void onError(int statusCode, String message) {
-                        Toast.makeText(GameInfoActivity.this, "Failed to delete: "+message, Toast.LENGTH_SHORT).show();
+                        Toast.makeText(GameInfoActivity.this, "Failed to update: "+message, Toast.LENGTH_SHORT).show();
                     }
                 });
 
@@ -210,3 +222,4 @@ public class GameInfoActivity extends AppCompatActivity {
     }
 
 }
+

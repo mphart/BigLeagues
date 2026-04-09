@@ -15,7 +15,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.R;
-import com.bigleagues.game.adapter.GameAdapter;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.game.adapter.GameStatsAdapter;
 import com.bigleagues.game.api.GameService;
 import com.bigleagues.game.api.GameStatsService;
@@ -35,12 +35,14 @@ public class SubmitStatsActivity extends AppCompatActivity {
 
     GameStatsService statService;
     GameService gameService;
+    SessionManager sessionManager;
     Game currGame;
 
     List<GameStat> statsList;
 
     long gameID;
     long leagueID;
+    long currentUserId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,9 +51,17 @@ public class SubmitStatsActivity extends AppCompatActivity {
 
         statService = new GameStatsService(this);
         gameService = new GameService(this);
+        sessionManager = new SessionManager(this);
         statsList = new ArrayList<GameStat>();
-        gameID = getIntent().getLongExtra("GAME_ID", 0);
+        gameID = getIntent().getLongExtra("GAME_ID", -1);
         leagueID = getIntent().getLongExtra("LEAGUE_ID", -1);
+        currentUserId = sessionManager.getUserId();
+
+        if (gameID <= 0 || leagueID <= 0) {
+            Toast.makeText(this, "Missing game or league context", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
 
         gameService.getGame(gameID, new GameService.Callback<Game>() {
                     @Override
@@ -149,11 +159,21 @@ public class SubmitStatsActivity extends AppCompatActivity {
         addButton.setOnClickListener(new View.OnClickListener(){
             @Override
             public void onClick(View view) {
+                String statName = spnStatType.getSelectedItem().toString();
+                long userIdForStat = ("team1Score".equals(statName) || "team2Score".equals(statName))
+                        ? -1
+                        : currentUserId;
+
+                if (userIdForStat < 0 && !"team1Score".equals(statName) && !"team2Score".equals(statName)) {
+                    Toast.makeText(SubmitStatsActivity.this, "Please sign in to submit player stats", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
                 statsList.add(new GameStat(
                      -1, // don't know the id
                     gameID,
-                    -1, // TODO
-                    spnStatType.getSelectedItem().toString(),
+                    userIdForStat,
+                    statName,
                     Integer.parseInt(edtStatValue.getText().toString())
                 ));
                 edtStatValue.setText("");

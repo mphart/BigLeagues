@@ -11,7 +11,6 @@ import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.Spinner;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -31,15 +30,16 @@ import java.util.stream.Collectors;
 public class GamesActivity extends AppCompatActivity {
     // UI components
     private Button btnCreateGame, btnGamesActivityFilter;
-    private LinearLayout gameListLayout;
     private TextView gameListHeader;
     private Spinner spnGamesActivityFilter;
-    RecyclerView recyclerView;
+    private RecyclerView recyclerView;
+    private GameAdapter adapter;
 
-    List<Game> gameList;
-    List<Game> filteredGameList;
+    private List<Game> gameList = new ArrayList<>();
+    private List<Game> filteredGameList = new ArrayList<>();
+    private long leagueID = -1;
 
-    GameService api = new GameService(this);
+    private GameService api;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,10 +48,21 @@ public class GamesActivity extends AppCompatActivity {
 
         // Initializing UI components
         bindViews();
+        api = new GameService(this);
+
+        recyclerView.setLayoutManager(new LinearLayoutManager(GamesActivity.this));
+        adapter = new GameAdapter(GamesActivity.this, filteredGameList);
+        recyclerView.setAdapter(adapter);
 
         setOnClickListeners();
 
-        long leagueID = getIntent().getLongExtra("LEAGUE_ID", 0);
+        leagueID = getIntent().getLongExtra("LEAGUE_ID", -1);
+        if (leagueID <= 0) {
+            Toast.makeText(this, "Missing league context for games", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
+
         api.getGameArray(leagueID, new GameService.Callback<List<Game>>(){
             @Override
             public void onSuccess(List<Game> data) {
@@ -59,20 +70,19 @@ public class GamesActivity extends AppCompatActivity {
 
                 gameList = data;
                 filteredGameList = new ArrayList<>(gameList);
-
-                recyclerView.setLayoutManager(new LinearLayoutManager(GamesActivity.this));
-                GameAdapter adapter = new GameAdapter(GamesActivity.this, filteredGameList);
+                adapter = new GameAdapter(GamesActivity.this, filteredGameList);
                 recyclerView.setAdapter(adapter);
 
                 if(data.size() <= 0){
-                    TextView newTV = new TextView(GamesActivity.this);
-                    newTV.setText("No games found :(");
-                    gameListLayout.addView(newTV);
+                    gameListHeader.setText("Showing 0 games (No games found)");
                 }
             }
             @Override
             public void onError(int statusCode, String message) {
-                Toast.makeText(GamesActivity.this, "Failed to GET: "+message, Toast.LENGTH_SHORT).show();
+                String friendly = statusCode == 400
+                        ? "This league has no valid game feed yet."
+                        : "Failed to load games: " + message;
+                Toast.makeText(GamesActivity.this, friendly, Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -100,7 +110,7 @@ public class GamesActivity extends AppCompatActivity {
             @Override
             public void onClick(View view) {
                 Intent intent = new Intent(GamesActivity.this, CreateGameActivity.class);
-                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", 0));
+                intent.putExtra("LEAGUE_ID", leagueID);
                 startActivity(intent);
             }
         });

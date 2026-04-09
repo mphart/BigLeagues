@@ -30,7 +30,7 @@
             android:layout_height="wrap_content"
             android:text="Name: "
             android:textSize="20dp"
-            android:textColor="#000000">
+            android:textColor="?attr/colorOnSurface">
         </TextView>
 
         <EditText
@@ -54,7 +54,7 @@
             android:layout_height="wrap_content"
             android:text="Sport: "
             android:textSize="20dp"
-            android:textColor="#000000">
+            android:textColor="?attr/colorOnSurface">
         </TextView>
 
         <EditText
@@ -78,7 +78,7 @@
             android:layout_height="wrap_content"
             android:text="Zipcode: "
             android:textSize="20dp"
-            android:textColor="#000000">
+            android:textColor="?attr/colorOnSurface">
         </TextView>
 
         <EditText
@@ -104,7 +104,7 @@
             android:layout_height="wrap_content"
             android:text="State: "
             android:textSize="20dp"
-            android:textColor="#000000">
+            android:textColor="?attr/colorOnSurface">
         </TextView>
 
         <Spinner

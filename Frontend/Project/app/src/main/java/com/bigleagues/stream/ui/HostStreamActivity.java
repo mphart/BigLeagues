@@ -55,6 +55,8 @@ import okhttp3.WebSocketListener;
 import okio.ByteString;
 
 public class HostStreamActivity extends AppCompatActivity {
+    public static final String EXTRA_LEAGUE_ID = "LEAGUE_ID";
+    public static final String EXTRA_STREAM_ID = "STREAM_ID";
 
     private PreviewView previewView;
     private Button recordButton, backButton;
@@ -63,6 +65,8 @@ public class HostStreamActivity extends AppCompatActivity {
     private WebSocket webSocket;
     private OkHttpClient client;
     private boolean isStreaming = false;
+    private long leagueId = -1;
+    private long streamId = -1;
 
     private ActivityResultLauncher<String[]> requestPermissionsLauncher;
 
@@ -70,6 +74,14 @@ public class HostStreamActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_host_stream);
+
+        leagueId = getIntent().getLongExtra(EXTRA_LEAGUE_ID, -1);
+        streamId = getIntent().getLongExtra(EXTRA_STREAM_ID, -1);
+        if (leagueId <= 0 || streamId <= 0) {
+            Toast.makeText(this, "Missing league/stream context", Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
 
         previewView = findViewById(R.id.previewView);
         recordButton = findViewById(R.id.recordButton);
@@ -154,7 +166,7 @@ public class HostStreamActivity extends AppCompatActivity {
                 .build();
 
         Request request = new Request.Builder()
-                .url(ApiEndpoints.getStreamingUrl(1,1))
+                .url(ApiEndpoints.getStreamingUrl(leagueId, streamId))
                 .build();
 
         webSocket = client.newWebSocket(request, new WebSocketListener() {

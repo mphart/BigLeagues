@@ -17,14 +17,32 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AndroidExample"
         tools:targetApi="31">
+        <service
+            android:name=".chat.WebSocketService"
+            android:exported="false" />
+        <activity
+            android:name=".chat.ui.ChatActivity"
+            android:exported="false" />
         <activity
             android:name=".league.ui.LeagueActivity"
+            android:exported="false" />
+        <activity
+            android:name=".league.ui.LeagueRulesActivity"
             android:exported="false" />
         <activity
             android:name=".league.ui.CreateLeagueActivity"
             android:exported="false" />
         <activity
             android:name=".league.ui.EditLeagueActivity"
+            android:exported="false" />
+        <activity
+            android:name=".team.ui.CreateTeamActivity"
+            android:exported="false" />
+        <activity
+            android:name=".team.ui.TeamActivity"
+            android:exported="false" />
+        <activity
+            android:name=".team.ui.UpdateTeamActivity"
             android:exported="false" />
         <activity
             android:name=".auth.SignupActivity"

@@ -11,12 +11,17 @@ import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.R;
-import com.bigleagues.league.model.LeagueRuleText;
 
-public class RulesPreviewAdapter extends ListAdapter<LeagueRuleText, RulesPreviewAdapter.VH> {
+/**
+ * Simple adapter for displaying a list of league rules represented as plain strings.
+ */
+public class RulesPreviewAdapter extends ListAdapter<String, RulesPreviewAdapter.VH> {
 
+    /**
+     * Click callback when a rule item is selected.
+     */
     public interface OnRuleClick {
-        void onClick(LeagueRuleText rule);
+        void onClick(String rule);
     }
 
     private final OnRuleClick onRuleClick;
@@ -26,58 +31,49 @@ public class RulesPreviewAdapter extends ListAdapter<LeagueRuleText, RulesPrevie
         this.onRuleClick = onRuleClick;
     }
 
-    private static final DiffUtil.ItemCallback<LeagueRuleText> DIFF =
-            new DiffUtil.ItemCallback<LeagueRuleText>() {
-                @Override
-                public boolean areItemsTheSame(@NonNull LeagueRuleText oldItem, @NonNull LeagueRuleText newItem) {
-                    // If you have IDs later, use them. For now, title+category is a decent stand-in.
-                    String o = (oldItem.category + "::" + oldItem.title);
-                    String n = (newItem.category + "::" + newItem.title);
-                    return o.equals(n);
-                }
+    private static final DiffUtil.ItemCallback<String> DIFF = new DiffUtil.ItemCallback<String>() {
+        @Override
+        public boolean areItemsTheSame(@NonNull String oldItem, @NonNull String newItem) {
+            return safe(oldItem).equals(safe(newItem));
+        }
 
-                @Override
-                public boolean areContentsTheSame(@NonNull LeagueRuleText oldItem, @NonNull LeagueRuleText newItem) {
-                    return safe(oldItem.title).equals(safe(newItem.title))
-                            && safe(oldItem.description).equals(safe(newItem.description))
-                            && safe(oldItem.category).equals(safe(newItem.category));
-                }
+        @Override
+        public boolean areContentsTheSame(@NonNull String oldItem, @NonNull String newItem) {
+            return safe(oldItem).equals(safe(newItem));
+        }
 
-                private String safe(String s) { return s == null ? "" : s; }
-            };
+        private String safe(String value) {
+            return value == null ? "" : value;
+        }
+    };
 
     @NonNull
     @Override
     public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_rule_preview, parent, false);
-        return new VH(v);
+        View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_rule_preview, parent, false);
+        return new VH(view);
     }
 
     @Override
     public void onBindViewHolder(@NonNull VH holder, int position) {
-        LeagueRuleText rule = getItem(position);
+        String rule = getItem(position);
         holder.bind(rule, onRuleClick);
     }
 
     static class VH extends RecyclerView.ViewHolder {
-        private final TextView tvRuleTitle;
-        private final TextView tvRuleCategory;
-        private final TextView tvRuleDesc;
+        private final TextView tvRuleText;
 
         VH(@NonNull View itemView) {
             super(itemView);
-            tvRuleTitle = itemView.findViewById(R.id.tvRuleTitle);
-            tvRuleCategory = itemView.findViewById(R.id.tvRuleCategory);
-            tvRuleDesc = itemView.findViewById(R.id.tvRuleDesc);
+            tvRuleText = itemView.findViewById(R.id.tvRuleText);
         }
 
-        void bind(LeagueRuleText rule, OnRuleClick click) {
-            tvRuleTitle.setText(rule.title != null ? rule.title : "Rule");
-            tvRuleCategory.setText(rule.category != null ? rule.category : "");
-            tvRuleDesc.setText(rule.description != null ? rule.description : "");
-
+        void bind(String rule, OnRuleClick click) {
+            tvRuleText.setText(rule != null && !rule.isEmpty() ? rule : "Rule");
             itemView.setOnClickListener(v -> {
-                if (click != null) click.onClick(rule);
+                if (click != null) {
+                    click.onClick(rule);
+                }
             });
         }
     }
