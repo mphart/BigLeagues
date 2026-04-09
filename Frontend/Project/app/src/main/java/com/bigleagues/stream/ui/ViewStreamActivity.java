@@ -1,36 +1,30 @@
-package com.bigleagues.stream.ui;
 
-import android.content.Intent;
+package com.bigleagues.stream.ui;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
-import android.widget.Button;
 import android.widget.TextView;
-
 import androidx.annotation.OptIn;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.BaseDataSource;
 import androidx.media3.datasource.DataSource;
+import androidx.media3.datasource.DataSpec;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.ui.PlayerView;
 
 import com.bigleagues.R;
 import com.bigleagues.data.ApiEndpoints;
-import com.bigleagues.game.ui.CreateGameActivity;
-import com.bigleagues.game.ui.GamesActivity;
-import androidx.media3.exoplayer.source.ProgressiveMediaSource;
-import androidx.media3.datasource.BaseDataSource;
-import androidx.media3.datasource.DataSpec;
-import androidx.media3.common.C;
 
 import java.io.IOException;
 import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
+import java.util.LinkedList;
 import java.util.concurrent.TimeUnit;
-
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -47,6 +41,8 @@ public class ViewStreamActivity extends AppCompatActivity {
     private WebSocket webSocket;
     private OkHttpClient client;
     private PipedOutputStream pipedOutputStream;
+    private final LinkedList<byte[]> pendingChunks = new LinkedList<>();
+    private boolean pipeReady = false;
     private long leagueId = -1;
     private long streamId = -1;
 
@@ -71,6 +67,8 @@ public class ViewStreamActivity extends AppCompatActivity {
         });
     }
 
+    // ─── WebSocket ───────────────────────────────────────────────────────────────
+
     private void connectToStream() {
         client = new OkHttpClient.Builder()
                 .readTimeout(0, TimeUnit.MILLISECONDS)
@@ -94,20 +92,19 @@ public class ViewStreamActivity extends AppCompatActivity {
 
             @Override
             public void onMessage(WebSocket ws, ByteString bytes) {
-                // Push bytes into the pipe as they arrive
-                if (pipedOutputStream != null) {
-                    try {
-                        pipedOutputStream.write(bytes.toByteArray());
-                        pipedOutputStream.flush();
-                    } catch (IOException e) {
-                        Log.e("WS View", "Failed to write bytes to pipe: " + e.getMessage());
+                synchronized (pendingChunks) {
+                    if (pipeReady && pipedOutputStream != null) {
+                        writeToStream(bytes.toByteArray());
+                    } else {
+                        Log.d("WS View", "Pipe not ready, queuing chunk: " + bytes.size() + " bytes");
+                        pendingChunks.add(bytes.toByteArray());
                     }
                 }
             }
 
             @Override
             public void onFailure(WebSocket ws, Throwable t, Response response) {
-                Log.e("WS View", "Stream error: " + t.getMessage());
+                Log.e("WS View", "Stream error: " + (t != null ? t.getMessage() : "null"));
                 runOnUiThread(() -> {
                     ((TextView) findViewById(R.id.statusText)).setText("Connection failed. Tap to retry.");
                     findViewById(R.id.statusText).setVisibility(View.VISIBLE);
@@ -118,6 +115,7 @@ public class ViewStreamActivity extends AppCompatActivity {
             @Override
             public void onClosing(WebSocket ws, int code, String reason) {
                 ws.close(1000, null);
+                Log.d("WS View", "Stream closing: " + reason);
                 runOnUiThread(() ->
                         ((TextView) findViewById(R.id.statusText)).setText("Stream ended")
                 );
@@ -125,29 +123,51 @@ public class ViewStreamActivity extends AppCompatActivity {
         });
     }
 
+    // ─── Pipe ────────────────────────────────────────────────────────────────────
+
+    private void writeToStream(byte[] data) {
+        try {
+            pipedOutputStream.write(data);
+            pipedOutputStream.flush();
+        } catch (IOException e) {
+            Log.e("WS View", "Failed to write bytes to pipe: " + e.getMessage());
+        }
+    }
+
+    // ─── Player ──────────────────────────────────────────────────────────────────
+
     @OptIn(markerClass = UnstableApi.class)
     private void initPlayer() {
         try {
-            // Set up the pipe
             pipedOutputStream = new PipedOutputStream();
             StreamDataSource dataSource = new StreamDataSource(pipedOutputStream);
 
-            // Build a MediaSource using the custom DataSource
             DataSource.Factory dataSourceFactory = () -> dataSource;
             ProgressiveMediaSource mediaSource = new ProgressiveMediaSource.Factory(dataSourceFactory)
                     .createMediaSource(MediaItem.fromUri(Uri.parse("stream://live")));
 
-            // Build and start ExoPlayer
             player = new ExoPlayer.Builder(this).build();
             playerView.setPlayer(player);
             player.setMediaSource(mediaSource);
             player.prepare();
             player.play();
 
+            // Drain any chunks that arrived before the pipe was ready
+            synchronized (pendingChunks) {
+                pipeReady = true;
+                Log.d("WS View", "Pipe ready, draining " + pendingChunks.size() + " queued chunks");
+                for (byte[] chunk : pendingChunks) {
+                    writeToStream(chunk);
+                }
+                pendingChunks.clear();
+            }
+
         } catch (Exception e) {
             Log.e("WS View", "Failed to init player: " + e.getMessage());
         }
     }
+
+    // ─── Lifecycle ───────────────────────────────────────────────────────────────
 
     @Override
     protected void onPause() {
@@ -170,12 +190,18 @@ public class ViewStreamActivity extends AppCompatActivity {
             player.release();
             player = null;
         }
+        synchronized (pendingChunks) {
+            pipeReady = false;
+            pendingChunks.clear();
+        }
         try {
             if (pipedOutputStream != null) pipedOutputStream.close();
         } catch (IOException e) {
             Log.e("Viewer", "Error closing pipe: " + e.getMessage());
         }
     }
+
+    // ─── StreamDataSource ────────────────────────────────────────────────────────
 
     @UnstableApi
     public class StreamDataSource extends BaseDataSource {
