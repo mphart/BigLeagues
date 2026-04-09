@@ -11,6 +11,8 @@ import com.bigleagues.league.ui.LeagueActivity;
 import com.bigleagues.profile.EditUserActivity;
 import com.bigleagues.team.ui.CreateTeamActivity;
 import com.bigleagues.team.ui.TeamActivity;
+import com.bigleagues.stream.ui.HostStreamActivity;
+import com.bigleagues.stream.ui.ViewStreamActivity;
 import com.google.android.material.card.MaterialCardView;
 
 public class HomeActivity extends AppCompatActivity {
@@ -18,7 +20,7 @@ public class HomeActivity extends AppCompatActivity {
     private static final long CREATE_TEAM_LEAGUE_ID = 15L; // Hardcode the target league ID here for now.
     private static final String TEAM_VIEW_NAME = "Builders"; // Change this value to view a different team.
 
-    MaterialCardView cardProfile, cardLeague, cardGames, cardCreateLeague, cardCreateTeam, cardViewTeam;
+    MaterialCardView cardProfile, cardLeague, cardGames, cardCreateLeague, cardCreateTeam, cardViewTeam, cardStream, cardWatch;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -29,6 +31,8 @@ public class HomeActivity extends AppCompatActivity {
         cardLeague = findViewById(R.id.cardLeague);
         cardGames = findViewById(R.id.cardGames);
         cardCreateLeague = findViewById(R.id.cardCreateLeague);
+        cardStream = findViewById(R.id.cardStream);
+        cardWatch = findViewById(R.id.cardWatch);
         cardCreateTeam = findViewById(R.id.cardCreateTeam);
         cardViewTeam = findViewById(R.id.cardViewTeam);
 
@@ -46,6 +50,12 @@ public class HomeActivity extends AppCompatActivity {
 
         cardCreateLeague.setOnClickListener(v ->
                 startActivity(new Intent(this, CreateLeagueActivity.class)));
+
+        cardStream.setOnClickListener(v ->
+                startActivity(new Intent(this, HostStreamActivity.class)));
+
+        cardWatch.setOnClickListener(v ->
+                startActivity(new Intent(this, ViewStreamActivity.class)));
 
         cardCreateTeam.setOnClickListener(v -> {
             Intent intent = new Intent(this, CreateTeamActivity.class);

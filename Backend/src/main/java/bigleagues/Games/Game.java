@@ -5,12 +5,14 @@ package bigleagues.Games;
  * @author Dylan Kramer
  */
 
+import bigleagues.stats.GameStat;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.util.List;
 
 @Entity
 @Table(name = "games")
@@ -49,6 +51,9 @@ public class Game {
     //Foreign key- set when game status is COMPLETED
     @Column(nullable=true)
     private Long winningTeamID;
+
+    @OneToMany(mappedBy = "game", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<GameStat> gameStats;
 
 
     public Game(Long leagueID, Long team1ID, Long team2ID, Instant time, String location) {

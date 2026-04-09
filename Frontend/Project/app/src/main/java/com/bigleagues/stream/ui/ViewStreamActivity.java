@@ -1,0 +1,201 @@
+package com.bigleagues.stream.ui;
+
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.Button;
+import android.widget.TextView;
+
+import androidx.annotation.OptIn;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.DataSource;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.ProgressiveMediaSource;
+import androidx.media3.ui.PlayerView;
+
+import com.bigleagues.R;
+import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.game.ui.CreateGameActivity;
+import com.bigleagues.game.ui.GamesActivity;
+import androidx.media3.exoplayer.source.ProgressiveMediaSource;
+import androidx.media3.datasource.BaseDataSource;
+import androidx.media3.datasource.DataSpec;
+import androidx.media3.common.C;
+
+import java.io.IOException;
+import java.io.PipedInputStream;
+import java.io.PipedOutputStream;
+import java.util.concurrent.TimeUnit;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.WebSocket;
+import okhttp3.WebSocketListener;
+import okio.ByteString;
+
+public class ViewStreamActivity extends AppCompatActivity {
+    private PlayerView playerView;
+    private ExoPlayer player;
+    private WebSocket webSocket;
+    private OkHttpClient client;
+    private PipedOutputStream pipedOutputStream;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_view_stream);
+
+        playerView = findViewById(R.id.playerView);
+
+        findViewById(R.id.connectButton).setOnClickListener(v -> {
+            ((TextView) findViewById(R.id.statusText)).setText("Connecting...");
+            connectToStream();
+        });
+    }
+
+    private void connectToStream() {
+        client = new OkHttpClient.Builder()
+                .readTimeout(0, TimeUnit.MILLISECONDS)
+                .build();
+
+        Request request = new Request.Builder()
+                .url(ApiEndpoints.getStreamingUrl(1,1))
+                .build();
+
+        webSocket = client.newWebSocket(request, new WebSocketListener() {
+
+            @Override
+            public void onOpen(WebSocket ws, Response response) {
+                Log.d("WS View", "Connected to stream");
+                runOnUiThread(() -> {
+                    findViewById(R.id.statusText).setVisibility(View.GONE);
+                    findViewById(R.id.overlayLayout).setVisibility(View.GONE);
+                    initPlayer();
+                });
+            }
+
+            @Override
+            public void onMessage(WebSocket ws, ByteString bytes) {
+                // Push bytes into the pipe as they arrive
+                if (pipedOutputStream != null) {
+                    try {
+                        pipedOutputStream.write(bytes.toByteArray());
+                        pipedOutputStream.flush();
+                    } catch (IOException e) {
+                        Log.e("WS View", "Failed to write bytes to pipe: " + e.getMessage());
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(WebSocket ws, Throwable t, Response response) {
+                Log.e("WS View", "Stream error: " + t.getMessage());
+                runOnUiThread(() -> {
+                    ((TextView) findViewById(R.id.statusText)).setText("Connection failed. Tap to retry.");
+                    findViewById(R.id.statusText).setVisibility(View.VISIBLE);
+                    findViewById(R.id.overlayLayout).setVisibility(View.VISIBLE);
+                });
+            }
+
+            @Override
+            public void onClosing(WebSocket ws, int code, String reason) {
+                ws.close(1000, null);
+                runOnUiThread(() ->
+                        ((TextView) findViewById(R.id.statusText)).setText("Stream ended")
+                );
+            }
+        });
+    }
+
+    @OptIn(markerClass = UnstableApi.class)
+    private void initPlayer() {
+        try {
+            // Set up the pipe
+            pipedOutputStream = new PipedOutputStream();
+            StreamDataSource dataSource = new StreamDataSource(pipedOutputStream);
+
+            // Build a MediaSource using the custom DataSource
+            DataSource.Factory dataSourceFactory = () -> dataSource;
+            ProgressiveMediaSource mediaSource = new ProgressiveMediaSource.Factory(dataSourceFactory)
+                    .createMediaSource(MediaItem.fromUri(Uri.parse("stream://live")));
+
+            // Build and start ExoPlayer
+            player = new ExoPlayer.Builder(this).build();
+            playerView.setPlayer(player);
+            player.setMediaSource(mediaSource);
+            player.prepare();
+            player.play();
+
+        } catch (Exception e) {
+            Log.e("WS View", "Failed to init player: " + e.getMessage());
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (player != null) player.pause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (player != null) player.play();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (webSocket != null) webSocket.close(1000, "Activity destroyed");
+        if (client != null) client.dispatcher().executorService().shutdown();
+        if (player != null) {
+            player.release();
+            player = null;
+        }
+        try {
+            if (pipedOutputStream != null) pipedOutputStream.close();
+        } catch (IOException e) {
+            Log.e("Viewer", "Error closing pipe: " + e.getMessage());
+        }
+    }
+
+    @UnstableApi
+    public class StreamDataSource extends BaseDataSource {
+
+        private PipedInputStream inputStream;
+        private final PipedOutputStream outputStream;
+
+        public StreamDataSource(PipedOutputStream outputStream) {
+            super(false);
+            this.outputStream = outputStream;
+        }
+
+        @Override
+        public long open(DataSpec dataSpec) throws IOException {
+            inputStream = new PipedInputStream(outputStream, 1024 * 1024); // 1MB buffer
+            return C.LENGTH_UNSET;
+        }
+
+        @Override
+        public int read(byte[] buffer, int offset, int length) throws IOException {
+            if (inputStream == null) return C.RESULT_END_OF_INPUT;
+            int bytesRead = inputStream.read(buffer, offset, length);
+            return bytesRead == -1 ? C.RESULT_END_OF_INPUT : bytesRead;
+        }
+
+        @Override
+        public Uri getUri() {
+            return Uri.parse("stream://live");
+        }
+
+        @Override
+        public void close() throws IOException {
+            if (inputStream != null) inputStream.close();
+        }
+    }
+}

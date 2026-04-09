@@ -154,7 +154,14 @@ public class LeagueRuleController {
         throw new NotFoundException();
       }
 
-      return ResponseEntity.ok(leagueRuleRepository.findByLeague(l.get()));
+      List<LeagueRule> llr = leagueRuleRepository.findByLeague(l.get());
+      List<LeagueRule.LeagueRuleDTO> ret = new ArrayList<>();
+
+      for (LeagueRule lr : llr) {
+        ret.add(lr.toDTO());
+      }
+
+      return ResponseEntity.ok(ret);
 
     } catch (SecurityException e) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());

@@ -8,6 +8,22 @@
     android:orientation="vertical"
     android:gravity="center">
 
+    <Button
+        android:id="@+id/btn_gameinfo_start"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:backgroundTint="@color/lime"
+        android:text="Start Match" />
+
+    <Button
+        android:id="@+id/btn_gameinfo_cancel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:backgroundTint="@color/red"
+        android:text="Cancel Match" />
+
     <TextView
         android:id="@+id/txt_gameinfo_header"
         android:layout_width="match_parent"

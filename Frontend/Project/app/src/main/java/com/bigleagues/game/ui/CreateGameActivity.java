@@ -46,41 +46,45 @@ public class CreateGameActivity extends AppCompatActivity {
     }
 
     private void setClickListeners(){
+        long leagueID = getIntent().getLongExtra("LEAGUE_ID", 0);
+
         cancelBtn.setOnClickListener(new View.OnClickListener(){
             @Override
             public void onClick(View view) {
                 Intent intent = new Intent(CreateGameActivity.this, GamesActivity.class);
-                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", 0));
+                intent.putExtra("LEAGUE_ID", leagueID);
                 startActivity(intent);
             }
         });
 
         submitBtn.setOnClickListener(new View.OnClickListener(){
+
             @Override
             public void onClick(View view) {
                 if(validateForm()){
                     Game g = new Game(
+                            -1, // we don't know this yet
+                            leagueID,
                             Integer.parseInt(team1IDText.getText().toString().trim()),
                             Integer.parseInt(team2IDText.getText().toString().trim()),
                             locationText.getText().toString().trim(),
                             dateText.getText().toString().trim(),
                             timeText.getText().toString().trim(),
-                            GameStatus.SCHEDULED.getStatus(),
+                            "SCHEDULED",
                             0
                     );
-                    long leagueID = getIntent().getLongExtra("LEAGUE_ID", 0);
                     api.createGame(leagueID, g, new GameService.Callback<Long>() {
                         @Override
                         public void onSuccess(Long data) {
                             Toast.makeText(CreateGameActivity.this, "Match Created", Toast.LENGTH_SHORT).show();
 
                             Intent intent = new Intent(CreateGameActivity.this, GamesActivity.class);
-                            intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", 0));
+                            intent.putExtra("LEAGUE_ID", leagueID);
                             startActivity(intent);
                         }
                         @Override
                         public void onError(int statusCode, String message) {
-                            Toast.makeText(CreateGameActivity.this, message, Toast.LENGTH_SHORT).show();
+                            Toast.makeText(CreateGameActivity.this, "Create Game: "+message, Toast.LENGTH_SHORT).show();
                         }
                     });
                 }

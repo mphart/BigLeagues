@@ -2,4 +2,5 @@
     <string name="app_name">AndroidExample</string>
     <string name="league_rules_title">League rules</string>
     <string name="add_rule_button">Add rule</string>
+    <string name="big_leagues">BigLeagues</string>
 </resources>
