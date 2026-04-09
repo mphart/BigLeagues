@@ -23,6 +23,14 @@
             android:gravity="center"
             android:layout_marginBottom="20dp"/>
 
+        <Button
+            android:id="@+id/btnLogout"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginBottom="16dp"
+            android:text="Logout" />
+
 
         <!-- Profile Card -->
         <com.google.android.material.card.MaterialCardView

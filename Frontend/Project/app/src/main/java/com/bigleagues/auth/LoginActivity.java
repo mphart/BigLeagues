@@ -59,6 +59,12 @@ public class LoginActivity extends AppCompatActivity {
 
     }
 
+    @Override
+    protected void onStart() {
+        super.onStart();
+        tryRestoreSessionAndNavigate();
+    }
+
     protected void submitForm(String usr, String pswd){
         if(!validateFields(usr, pswd)){
             return;
@@ -125,13 +131,16 @@ public class LoginActivity extends AppCompatActivity {
 
                         sessionManager.saveSession(null, null, username, userId);
 
-                        startActivity(new Intent(LoginActivity.this, HomeActivity.class));
+                        launchHomeAndFinish();
                     }
                 },
                 new Response.ErrorListener(){
                     @Override
                     public void onErrorResponse(VolleyError error) {
                         Log.e("Volley Error", error.toString());
+                        if (shouldClearSession(error)) {
+                            sessionManager.clearSession();
+                        }
                     }
                 }
         ) {
@@ -160,5 +169,28 @@ public class LoginActivity extends AppCompatActivity {
 
         if(emptyField) Toast.makeText(getApplicationContext(), "Please fill all fields", Toast.LENGTH_LONG).show();
         return !emptyField;
+    }
+
+    private void tryRestoreSessionAndNavigate() {
+        if (!sessionManager.isLoggedIn()) {
+            return;
+        }
+        String token = sessionManager.getAccessToken();
+        getUserFromToken(token);
+    }
+
+    private void launchHomeAndFinish() {
+        Intent intent = new Intent(LoginActivity.this, HomeActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
+    }
+
+    private boolean shouldClearSession(VolleyError error) {
+        if (error == null || error.networkResponse == null) {
+            return false;
+        }
+        int statusCode = error.networkResponse.statusCode;
+        return statusCode == 401 || statusCode == 403;
     }
 }

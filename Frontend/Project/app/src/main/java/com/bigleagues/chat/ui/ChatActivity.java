@@ -182,8 +182,7 @@ public class ChatActivity extends AppCompatActivity {
      * @return backend endpoint URL
      */
     private String buildSocketUrl(String normalizedChatType, long roomId) {
-        String wsBaseUrl = ApiEndpoints.BASE_URL.replaceFirst("^http", "ws");
-        return wsBaseUrl + "/chat/" + normalizedChatType + "/" + roomId;
+        return ApiEndpoints.WS_URL + "/chat/" + normalizedChatType + "/" + roomId;
     }
 
     private String normalizeChatType(String rawType) {
