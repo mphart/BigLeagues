@@ -152,15 +152,7 @@ public class ViewStreamActivity extends AppCompatActivity {
             player.prepare();
             player.play();
 
-            // Drain any chunks that arrived before the pipe was ready
-            synchronized (pendingChunks) {
-                pipeReady = true;
-                Log.d("WS View", "Pipe ready, draining " + pendingChunks.size() + " queued chunks");
-                for (byte[] chunk : pendingChunks) {
-                    writeToStream(chunk);
-                }
-                pendingChunks.clear();
-            }
+            // NOTE: pipeReady is NO longer set here — it moves to StreamDataSource.open()
 
         } catch (Exception e) {
             Log.e("WS View", "Failed to init player: " + e.getMessage());
@@ -216,7 +208,19 @@ public class ViewStreamActivity extends AppCompatActivity {
 
         @Override
         public long open(DataSpec dataSpec) throws IOException {
-            inputStream = new PipedInputStream(outputStream, 1024 * 1024); // 1MB buffer
+            // Connect the pipe — this must happen before any writes
+            inputStream = new PipedInputStream(outputStream, 1024 * 1024);
+
+            // Now the pipe is truly connected, safe to write
+            synchronized (pendingChunks) {
+                pipeReady = true;
+                Log.d("WS View", "Pipe connected, draining " + pendingChunks.size() + " queued chunks");
+                for (byte[] chunk : pendingChunks) {
+                    writeToStream(chunk);
+                }
+                pendingChunks.clear();
+            }
+
             return C.LENGTH_UNSET;
         }
 
