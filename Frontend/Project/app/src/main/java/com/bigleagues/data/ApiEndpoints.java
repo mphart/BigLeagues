@@ -27,12 +27,6 @@ public class ApiEndpoints {
     public static final String WS_URL = "ws://coms-3090-020.class.las.iastate.edu:8080";
     public static final String WS_MOCK = "ws://grant.misc.iastate.edu:8080";
 
-    public static final String GET_GAMES_ARRAY = "http://coms-3090-020.class.las.iastate.edu:8080/games/league/";
-    public static final String GET_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
-    public static final String UPDATE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
-    public static final String DELETE_GAME_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games/";
-    public static final String GAMES_POST_URL = "http://coms-3090-020.class.las.iastate.edu:8080/games";
-
     public static String leagueById(long id) {
         return BASE_URL + PORT + LEAGUE + "/" + id;
     }
