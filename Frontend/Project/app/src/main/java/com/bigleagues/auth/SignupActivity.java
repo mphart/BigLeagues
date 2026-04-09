@@ -15,6 +15,7 @@ import android.widget.Toast;
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
+import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.profile.EditUserActivity;
 import com.bigleagues.R;
 import com.bigleagues.data.VolleySingleton;
@@ -30,9 +31,6 @@ public class SignupActivity extends AppCompatActivity {
     private Button createAcBtn, loginAcBtn;
     private EditText usernameText, emailText, fNameText, lNameText, zipcodeText, passText, repeatPassText;
     private Spinner stateDrop;
-
-    // API URL to fetch JSON object data
-    private static final String URL_SIGNUP = "http://coms-3090-020.class.las.iastate.edu:8080/user";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -142,7 +140,7 @@ public class SignupActivity extends AppCompatActivity {
 
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.POST,
-                URL_SIGNUP,
+                ApiEndpoints.URL_SIGNUP,
                 body,
                 response -> {
                     startActivity(new Intent(SignupActivity.this, LoginActivity.class));

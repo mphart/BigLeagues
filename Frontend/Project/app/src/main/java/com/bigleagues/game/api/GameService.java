@@ -16,12 +16,13 @@ import com.bigleagues.data.StatusCode;
 import com.bigleagues.data.VolleySingleton;
 import com.bigleagues.game.model.Game;
 
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class GameService {
@@ -32,16 +33,16 @@ public class GameService {
     }
 
     private Context ctx;
-//    private SessionManager session;
+//    private SessionManager session; TODO
 
     public GameService(Context ctx){
         this.ctx = ctx;
     }
 
     private Map<String, String> authHeaders() throws AuthFailureError {
-//        String token = session.getToken();
+//        String token = session.getToken(); not yet implemented TODO
         SharedPreferences prefs = ctx.getSharedPreferences("app", MODE_PRIVATE);
-        String token = prefs.getString("token", "abcd");
+        String token = prefs.getString("token", null);
 
         if (token == null || token.isEmpty()) {
             throw new AuthFailureError("Missing token, please sign in");
@@ -67,15 +68,36 @@ public class GameService {
         return "Unknown error";
     }
 
-    public void getGameArray(long leagueID, Callback<JSONArray> cb){
+    public void getGameArray(long leagueID, Callback<List<Game>> cb){
         JsonArrayRequest jsonArrReq = new JsonArrayRequest(
                 Request.Method.GET, // HTTP method (GET request)
                 ApiEndpoints.GET_GAMES_ARRAY.concat(""+leagueID), // API URL
                 null, // Request body
                 response -> {
+                    List<Game> games = new ArrayList<>();
+                    for(int i = 0; i < response.length(); i++){
+                        JSONObject json;
+                        try {
+                            json = response.getJSONObject(i);
+                            Game g = new Game(
+                                    json.getLong("id"),
+                                    json.getLong("leagueID"),
+                                    json.getLong("team1ID"),
+                                    json.getLong("team2ID"),
+                                    json.getString("location"),
+                                    "",
+                                    "",
+                                    json.getString("status"),
+                                    0
+                            );
+                            games.add(g);
+                        } catch (JSONException e) {
+                            cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON[] error");
+                        }
+                    }
                     // Log the response for debugging purposes
                     Log.d("Volley Response", response.toString());
-                    cb.onSuccess(response);
+                    cb.onSuccess(games);
                 },
                 error -> {
                     Log.e("Volley Error", error.toString());
@@ -86,7 +108,7 @@ public class GameService {
                 }) {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                return getHeaders();
+                return authHeaders();
             }
         };
 
@@ -103,14 +125,16 @@ public class GameService {
                     // Log the response for debugging purposes
                     Log.d("Volley Response", response.toString());
                     try{
+                        long id = response.getLong("id");
+                        long leagueID = response.getLong("leagueID");
                         String location = response.getString("location");
                         long team1ID = response.getLong("team1ID");
                         long team2ID = response.getLong("team2ID");
                         String isodatetime = response.getString("time");
                         String date = isodatetime.split("T")[0];
                         String time = isodatetime.split("T")[1].substring(0,5);
-                        int status = response.getInt("status");
-                        Game g = new Game(team1ID, team2ID, location, date, time, status, 0);
+                        String status = response.getString("status");
+                        Game g = new Game(id, leagueID, team1ID, team2ID, location, date, time, status, 0);
                         cb.onSuccess(g);
                     } catch(JSONException e){
                         cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON Exception");
@@ -150,7 +174,7 @@ public class GameService {
                 body,
                 response -> {
                     Log.d("Volley Response", response.toString());
-                    cb.onSuccess(newGame);
+                    cb.onSuccess(null);
                 },
                 error -> {
                     Log.e("Volley Error", error.toString());
@@ -161,7 +185,7 @@ public class GameService {
                 }) {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                return getHeaders();
+                return authHeaders();
             }
         };
 
@@ -180,22 +204,16 @@ public class GameService {
             body.put("time", g.date+"T"+g.time+":00.000Z");
         } catch (JSONException e) {
             cb.onError(StatusCode.JSON_EXCEPTION.getCode(), e.getMessage());
+            Log.e("GameService", e.getMessage());
         }
 
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.POST,
-                ApiEndpoints.GAMES_POST_URL,
+                ApiEndpoints.POST_GAME_URL,
                 body,
                 response -> {
-                    try {
-                        Log.d("Volley Response", response.toString());
-                        cb.onSuccess(response.getLong("leagueID"));
-                    } catch(JSONException e){
-                        cb.onError(
-                                StatusCode.JSON_EXCEPTION.getCode(),
-                                "JSON error"
-                        );
-                    }
+                    Log.d("Volley Response", response.toString());
+                    cb.onSuccess(-1L);
                 },
                 error -> {
                     Log.e("Volley Error", error.toString());
@@ -207,7 +225,7 @@ public class GameService {
         {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                return getHeaders();
+                return authHeaders();
             }
         };
 
@@ -235,7 +253,7 @@ public class GameService {
                 }) {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                return getHeaders();
+                return authHeaders();
             }
         };
 

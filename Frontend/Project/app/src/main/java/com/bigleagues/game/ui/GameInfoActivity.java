@@ -16,13 +16,14 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.bigleagues.R;
 import com.bigleagues.game.api.GameService;
 import com.bigleagues.game.model.Game;
+import com.bigleagues.game.model.GameStatus;
 
 public class GameInfoActivity extends AppCompatActivity {
 
     TextView headingText, teamsText;
     EditText locationText, dateText, timeText;
     Spinner statusDrop;
-    Button backButton, saveButton, deleteButton;
+    Button backButton, saveButton, deleteButton, startButton, cancelButton;
 
     GameService api = new GameService(this);
     Game currGame;
@@ -68,8 +69,10 @@ public class GameInfoActivity extends AppCompatActivity {
         backButton = findViewById(R.id.btn_gameinfo_back);
         saveButton = findViewById(R.id.btn_gameinfo_save);
         deleteButton = findViewById(R.id.btn_gameinfo_delete);
+        startButton = findViewById(R.id.btn_gameinfo_start);
+        cancelButton = findViewById(R.id.btn_gameinfo_cancel);
 
-        String[] states = {"IN_PROGRESS","COMPLETED","SCHEDULED"};
+        String[] states = {"IN PROGRESS","COMPLETED","SCHEDULED"};
         ArrayAdapter<String> stateAdapter =
                 new ArrayAdapter<>(
                         this,
@@ -115,12 +118,14 @@ public class GameInfoActivity extends AppCompatActivity {
             @Override
             public void onClick(View view) {
                 long gameID = getIntent().getLongExtra("GAME_ID", -1);
+                long leagueID = getIntent().getLongExtra("LEAGUE_ID", -1);
                 Game g = new Game(
+                        gameID, leagueID,
                         0,0,
                         locationText.getText().toString(),
                         dateText.getText().toString(),
                         timeText.getText().toString(),
-                        statusDrop.getSelectedItemPosition(),
+                        "SCHEDULED",
                         0
                 );
                 api.updateGame(gameID, g, new GameService.Callback<Game>(){
@@ -136,6 +141,69 @@ public class GameInfoActivity extends AppCompatActivity {
 
                 Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
                 intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", -1));
+                startActivity(intent);
+            }
+        });
+
+        cancelButton.setOnClickListener(new View.OnClickListener(){
+            @Override
+            public void onClick(View view) {
+                long gameID = getIntent().getLongExtra("GAME_ID", -1);
+                long leagueID = getIntent().getLongExtra("LEAGUE_ID", -1);
+                Game g = new Game(
+                        gameID, leagueID,
+                        0,0,
+                        locationText.getText().toString(),
+                        dateText.getText().toString(),
+                        timeText.getText().toString(),
+                        "CANCELLED",
+                        0
+                );
+                api.updateGame(gameID, g, new GameService.Callback<Game>(){
+                    @Override
+                    public void onSuccess(Game data) {
+                        Toast.makeText(GameInfoActivity.this, "Match Cancelled", Toast.LENGTH_SHORT).show();
+                    }
+                    @Override
+                    public void onError(int statusCode, String message) {
+                        Toast.makeText(GameInfoActivity.this, "Failed to cancel: "+message, Toast.LENGTH_SHORT).show();
+                    }
+                });
+
+                Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
+                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", -1));
+                startActivity(intent);
+            }
+        });
+
+        startButton.setOnClickListener(new View.OnClickListener(){
+            @Override
+            public void onClick(View view) {
+                long gameID = getIntent().getLongExtra("GAME_ID", -1);
+                long leagueID = getIntent().getLongExtra("LEAGUE_ID", -1);
+                Game g = new Game(
+                        gameID, leagueID,
+                        0,0,
+                        locationText.getText().toString(),
+                        dateText.getText().toString(),
+                        timeText.getText().toString(),
+                        "IN_PROGRESS",
+                        0
+                );
+                api.updateGame(gameID, g, new GameService.Callback<Game>(){
+                    @Override
+                    public void onSuccess(Game data) {
+                        Toast.makeText(GameInfoActivity.this, "Match Started", Toast.LENGTH_SHORT).show();
+                    }
+                    @Override
+                    public void onError(int statusCode, String message) {
+                        Toast.makeText(GameInfoActivity.this, "Failed to start match: "+message, Toast.LENGTH_SHORT).show();
+                    }
+                });
+
+                Intent intent = new Intent(GameInfoActivity.this, SubmitStatsActivity.class);
+                intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", -1));
+                intent.putExtra("GAME_ID", getIntent().getLongExtra("GAME_ID", -1));
                 startActivity(intent);
             }
         });
