@@ -39,5 +39,5 @@ public class ApiEndpoints {
     public static String mockUserById(long id) {
         return MOCK_BASE_URL + PORT + USER + "/" + id;
     }
-    public static String getStreamingUrl(long lid, long sid){return WS_MOCK + "/league/" + lid + "/stream/" + sid + "/video";}
+    public static String getStreamingUrl(long lid, long sid){return WS_URL + "/league/" + lid + "/stream/" + sid + "/video";}
 }

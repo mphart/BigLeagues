@@ -83,7 +83,11 @@ public class StreamingEncoder {
         while (true) {
             int outputBufferId = encoder.dequeueOutputBuffer(bufferInfo, 0);
 
+            Log.d("Encoder", "dequeueOutputBuffer result: " + outputBufferId);
+
             if (outputBufferId == MediaCodec.INFO_TRY_AGAIN_LATER) {
+
+                Log.d("Encoder", "No output available yet");
                 break;
 
             } else if (outputBufferId == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
