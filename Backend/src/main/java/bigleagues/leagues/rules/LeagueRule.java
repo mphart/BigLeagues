@@ -26,4 +26,11 @@ public class LeagueRule {
   private League league;
 
   private String rule;
+
+  public record LeagueRuleDTO(Long id, Long leagueId, String rule) {
+  }
+
+  public LeagueRuleDTO toDTO() {
+    return new LeagueRuleDTO(id, this.league.getId(), rule);
+  }
 }
