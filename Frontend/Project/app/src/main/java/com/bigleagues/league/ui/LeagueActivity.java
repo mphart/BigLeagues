@@ -43,6 +43,7 @@ public class LeagueActivity extends AppCompatActivity {
     private SessionManager sessionManager;
     private List<String> leagueRules = new ArrayList<>();
     private boolean joinedLeagueInSession = false;
+    private Long currentLeagueId;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -57,6 +58,7 @@ public class LeagueActivity extends AppCompatActivity {
         setupRulesPreview();
 
         Long leagueId = getIntent().getLongExtra("LEAGUE_ID", -1);
+        currentLeagueId = leagueId;
 
         if (leagueId == -1) {
             Log.e("LEAGUE", "No league ID passed!");
@@ -143,7 +145,18 @@ public class LeagueActivity extends AppCompatActivity {
         String commissionerText = "Commissioner : " + commissionerName;
         tvLeagueStatus.setText(commissionerText);
 
+        joinedLeagueInSession = isKnownLeagueMember(league);
+        updateJoinButtonState(joinedLeagueInSession);
+
         loadLeagueRules(league.id);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (currentLeagueId != null && currentLeagueId != -1) {
+            loadLeagueRules(currentLeagueId);
+        }
     }
 
     /**
@@ -278,6 +291,13 @@ public class LeagueActivity extends AppCompatActivity {
             return;
         }
 
+        if (isKnownLeagueMember(league)) {
+            joinedLeagueInSession = true;
+            updateJoinButtonState(true);
+            Toast.makeText(getApplicationContext(), "You are already a league member", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         long userId = sessionManager.getUserId();
         if (userId < 0) {
             Toast.makeText(getApplicationContext(), "Please sign in to join leagues", Toast.LENGTH_SHORT).show();
@@ -291,7 +311,7 @@ public class LeagueActivity extends AppCompatActivity {
             @Override
             public void onSuccess(Void data) {
                 joinedLeagueInSession = true;
-                btnJoinLeague.setText("Joined");
+                updateJoinButtonState(true);
                 Toast.makeText(LeagueActivity.this, "Joined league chat access granted", Toast.LENGTH_SHORT).show();
             }
 
@@ -301,7 +321,7 @@ public class LeagueActivity extends AppCompatActivity {
                 String normalized = message != null ? message.toLowerCase() : "";
                 if (statusCode == 409 || normalized.contains("already")) {
                     joinedLeagueInSession = true;
-                    btnJoinLeague.setText("Joined");
+                    updateJoinButtonState(true);
                     Toast.makeText(LeagueActivity.this, "You are already a league member", Toast.LENGTH_SHORT).show();
                     return;
                 }
@@ -343,8 +363,7 @@ public class LeagueActivity extends AppCompatActivity {
             @Override
             public void onSuccess(Void data) {
                 joinedLeagueInSession = true;
-                btnJoinLeague.setEnabled(false);
-                btnJoinLeague.setText("Joined");
+                updateJoinButtonState(true);
                 openLeagueChat(league);
             }
 
@@ -354,8 +373,7 @@ public class LeagueActivity extends AppCompatActivity {
                 String normalized = message != null ? message.toLowerCase() : "";
                 if (statusCode == 409 || normalized.contains("already")) {
                     joinedLeagueInSession = true;
-                    btnJoinLeague.setEnabled(false);
-                    btnJoinLeague.setText("Joined");
+                    updateJoinButtonState(true);
                     openLeagueChat(league);
                     return;
                 }
@@ -391,5 +409,31 @@ public class LeagueActivity extends AppCompatActivity {
             return message;
         }
         return "Join failed (HTTP " + statusCode + ").";
+    }
+
+    private void updateJoinButtonState(boolean isJoined) {
+        btnJoinLeague.setEnabled(!isJoined);
+        btnJoinLeague.setText(isJoined ? "Joined" : "Join League");
+    }
+
+    private boolean isKnownLeagueMember(@Nullable League league) {
+        if (league == null || league.id == null) {
+            return false;
+        }
+
+        long userId = sessionManager.getUserId();
+        if (userId < 0) {
+            return false;
+        }
+
+        Long commissionerId = league.getCommissionerId();
+        if (commissionerId != null && commissionerId == userId) {
+            return true;
+        }
+
+        if (joinedLeagueInSession) {
+            return true;
+        }
+        return false;
     }
 }

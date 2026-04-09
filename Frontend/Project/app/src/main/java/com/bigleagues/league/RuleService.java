@@ -134,20 +134,38 @@ public class RuleService {
     public void updateLeagueRule(long leagueId, long ruleId, String ruleText, Callback<LeagueRule> cb) {
         String url = ApiEndpoints.leagueRuleById(leagueId, ruleId);
 
-        JSONObject body;
+        String payload;
         try {
-            body = ruleBody(ruleText);
+            payload = ruleBody(ruleText).toString();
         } catch (JSONException e) {
             cb.onError(-1, "JSON error: " + e.getMessage());
             return;
         }
 
-        JsonObjectRequest request = new JsonObjectRequest(
+        StringRequest request = new StringRequest(
                 Request.Method.PUT,
                 url,
-                body,
                 response -> {
-                    LeagueRule rule = gson.fromJson(response.toString(), LeagueRule.class);
+                    LeagueRule rule = new LeagueRule();
+                    rule.id = ruleId;
+                    rule.rule = ruleText;
+
+                    if (response != null && !response.trim().isEmpty()) {
+                        try {
+                            LeagueRule parsed = gson.fromJson(response, LeagueRule.class);
+                            if (parsed != null) {
+                                if (parsed.id != null) {
+                                    rule.id = parsed.id;
+                                }
+                                if (parsed.rule != null && !parsed.rule.isEmpty()) {
+                                    rule.rule = parsed.rule;
+                                }
+                            }
+                        } catch (Throwable t) {
+                            Log.w("RULE_UPDATE", "Update succeeded with non-JSON response body");
+                        }
+                    }
+
                     Log.d("RULE_UPDATE", "Updated rule: " + rule.id);
                     cb.onSuccess(rule);
                 },
@@ -159,6 +177,16 @@ public class RuleService {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
                 return authHeaders();
+            }
+
+            @Override
+            public String getBodyContentType() {
+                return "application/json; charset=utf-8";
+            }
+
+            @Override
+            public byte[] getBody() {
+                return payload.getBytes(StandardCharsets.UTF_8);
             }
         };
 

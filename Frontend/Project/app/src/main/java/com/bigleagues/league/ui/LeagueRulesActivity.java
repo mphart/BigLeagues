@@ -144,6 +144,7 @@ public class LeagueRulesActivity extends AppCompatActivity {
 
             @Override
             public void onError(int statusCode, String message) {
+                Log.e("RULE_UPDATE", "Failed to update rule: " + statusCode + " " + message);
                 Toast.makeText(LeagueRulesActivity.this, "Unable to update rule", Toast.LENGTH_SHORT).show();
             }
         });
