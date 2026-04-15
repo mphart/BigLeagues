@@ -1,0 +1,37 @@
+stages:
+  - androidbuild
+  - androidtest 
+  
+android-build:
+  image: afirefly/android-ci:java17
+  stage: androidbuild
+  tags:
+   - Frontend1                   # <-- change to your runner's tag
+  before_script:                    # change 'Frontend' to where you have 'gradlew'
+    - export GRADLE_USER_HOME=`pwd`/.gradle
+    - chmod +x ./Frontend/gradlew
+  script:
+    - cd Frontend                   # change 'Frontend' to where you have 'gradlew' (do not add / in the beginning)
+    - ./gradlew build
+  only:
+    refs:
+      - manny_cicd
+    changes:
+      - Frontend/**/*
+
+android-test:
+  image: afirefly/android-ci:java17
+  stage: androidtest
+  tags:
+    - Frontend1                  # <-- change to your runner's tag
+  before_script:                   # change 'Frontend' to where you have 'gradlew'
+    - export GRADLE_USER_HOME=`pwd`/.gradle
+    - chmod +x ./Frontend/gradlew
+  script:
+    - cd Frontend                  # change 'Frontend' to where you have 'gradlew' (do not add / in the beginning)
+    - ./gradlew test
+  only:
+    refs:
+      - manny_cicd
+    changes:
+      - Frontend/**/*
