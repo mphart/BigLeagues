@@ -9,7 +9,7 @@ android-build:
   image: afirefly/android-ci:java17
   before_script:                    # change 'Frontend' to where you have 'gradlew'
     - export GRADLE_USER_HOME=`pwd`/.gradle
-    - chmod +x ./Frontend/gradlew
+    - chmod +x ./Frontend/Project/gradlew
   script:
     - cd Frontend/Project                   # change 'Frontend' to where you have 'gradlew' (do not add / in the beginning)
     - ./gradlew build
@@ -26,7 +26,7 @@ android-test:
     - Frontend1                  # <-- change to your runner's tag
   before_script:                   # change 'Frontend' to where you have 'gradlew'
     - export GRADLE_USER_HOME=`pwd`/.gradle
-    - chmod +x ./Frontend/gradlew
+    - chmod +x ./Frontend/Project/gradlew
   script:
     - cd Frontend/Project                  # change 'Frontend' to where you have 'gradlew' (do not add / in the beginning)
     - ./gradlew test
