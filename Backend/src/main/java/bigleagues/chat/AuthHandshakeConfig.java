@@ -6,9 +6,6 @@ package bigleagues.chat;
  * @author Dylan Kramer
  */
 
-
-
-//TEST CHANGE
 import jakarta.websocket.HandshakeResponse;
 import jakarta.websocket.server.HandshakeRequest;
 import jakarta.websocket.server.ServerEndpointConfig;
