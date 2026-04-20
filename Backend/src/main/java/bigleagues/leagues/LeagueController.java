@@ -347,10 +347,6 @@ public class LeagueController {
     return ResponseEntity.ok().build();
   }
 
-  // ---------------------------------------------------------------------------
-  // PUT /league/{id} – update a league
-  // ---------------------------------------------------------------------------
-
   /**
    * Updates the mutable properties of an existing league.
    *
@@ -459,10 +455,6 @@ public class LeagueController {
       return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Unexpected error");
     }
   }
-
-  // ---------------------------------------------------------------------------
-  // DELETE /league/{id} – delete a league
-  // ---------------------------------------------------------------------------
 
   /**
    * Deletes a league. The caller must be the league's commissioner <b>or</b>

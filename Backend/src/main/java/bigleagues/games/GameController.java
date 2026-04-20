@@ -1,4 +1,4 @@
-package bigleagues.Games;
+package bigleagues.games;
 
 import bigleagues.auth.AccessToken;
 import io.swagger.v3.oas.annotations.Operation;
@@ -41,14 +41,13 @@ public class GameController {
 
   @Operation(summary = "List all games", description = "Returns a list of all games in the system. Requires a valid Bearer token.")
   @ApiResponses({
-          @ApiResponse(responseCode = "200", description = "Successfully retrieved all games", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "[{\"id\": 1, \"leagueID\": 2, \"team1ID\": 5, \"team2ID\": 22, \"status\": \"SCHEDULED\", \"time\": \"2026-03-10T15:00:00Z\", \"location\": \"Lied Rec\"}]"))),
-          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token"))),
-          @ApiResponse(responseCode = "400", description = "Failed to retrieve games due to a bad request", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Failed to list games: <reason>")))
+      @ApiResponse(responseCode = "200", description = "Successfully retrieved all games", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "[{\"id\": 1, \"leagueID\": 2, \"team1ID\": 5, \"team2ID\": 22, \"status\": \"SCHEDULED\", \"time\": \"2026-03-10T15:00:00Z\", \"location\": \"Lied Rec\"}]"))),
+      @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token"))),
+      @ApiResponse(responseCode = "400", description = "Failed to retrieve games due to a bad request", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Failed to list games: <reason>")))
   })
   @GetMapping
   public ResponseEntity<?> listGames(
-          @Parameter(description = "Bearer token for authentication", required = true)
-          @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
+      @Parameter(description = "Bearer token for authentication", required = true) @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
     }
@@ -60,14 +59,14 @@ public class GameController {
       List<GameDTO> response = new ArrayList<>();
       for (Game game : games) {
         response.add(new GameDTO(
-                game.getGameID(),
-                game.getLeagueID(),
-                game.getTeam1ID(),
-                game.getTeam2ID(),
-                game.getWinningTeamID(),
-                game.getStatus().name(),
-                game.getTime().toString(),
-                game.getLocation()));
+            game.getGameID(),
+            game.getLeagueID(),
+            game.getTeam1ID(),
+            game.getTeam2ID(),
+            game.getWinningTeamID(),
+            game.getStatus().name(),
+            game.getTime().toString(),
+            game.getLocation()));
       }
       return ResponseEntity.ok(response);
     } catch (IllegalArgumentException e) {
@@ -81,17 +80,15 @@ public class GameController {
 
   @Operation(summary = "List games by league", description = "Returns all games belonging to the specified league. Requires a valid Bearer token.")
   @ApiResponses({
-          @ApiResponse(responseCode = "200", description = "Successfully retrieved games for the league", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "[{\"id\": 1, \"leagueID\": 2, \"team1ID\": 5, \"team2ID\": 22, \"status\": \"SCHEDULED\", \"time\": \"2026-03-10T15:00:00Z\", \"location\": \"Lied Rec\"}]"))),
-          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token"))),
-          @ApiResponse(responseCode = "404", description = "No games found for the given league ID", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "No games in that league"))),
-          @ApiResponse(responseCode = "400", description = "Failed to retrieve games due to a bad request", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Failed to list games: <reason>")))
+      @ApiResponse(responseCode = "200", description = "Successfully retrieved games for the league", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "[{\"id\": 1, \"leagueID\": 2, \"team1ID\": 5, \"team2ID\": 22, \"status\": \"SCHEDULED\", \"time\": \"2026-03-10T15:00:00Z\", \"location\": \"Lied Rec\"}]"))),
+      @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token"))),
+      @ApiResponse(responseCode = "404", description = "No games found for the given league ID", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "No games in that league"))),
+      @ApiResponse(responseCode = "400", description = "Failed to retrieve games due to a bad request", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Failed to list games: <reason>")))
   })
   @GetMapping("/league/{leagueID}")
   public ResponseEntity<?> listGamesByLeagueID(
-          @Parameter(description = "Bearer token for authentication", required = true)
-          @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-          @Parameter(description = "ID of the league to retrieve games for", required = true)
-          @PathVariable Long leagueID) {
+      @Parameter(description = "Bearer token for authentication", required = true) @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+      @Parameter(description = "ID of the league to retrieve games for", required = true) @PathVariable Long leagueID) {
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
     }
@@ -106,14 +103,14 @@ public class GameController {
       List<GameDTO> response = new ArrayList<>();
       for (Game game : games) {
         response.add(new GameDTO(
-                game.getGameID(),
-                game.getLeagueID(),
-                game.getTeam1ID(),
-                game.getTeam2ID(),
-                game.getWinningTeamID(),
-                game.getStatus().name(),
-                game.getTime().toString(),
-                game.getLocation()));
+            game.getGameID(),
+            game.getLeagueID(),
+            game.getTeam1ID(),
+            game.getTeam2ID(),
+            game.getWinningTeamID(),
+            game.getStatus().name(),
+            game.getTime().toString(),
+            game.getLocation()));
       }
       return ResponseEntity.ok(response);
     } catch (IllegalArgumentException e) {
@@ -127,17 +124,15 @@ public class GameController {
 
   @Operation(summary = "Get game by ID", description = "Returns a single game matching the given game ID. Requires a valid Bearer token.")
   @ApiResponses({
-          @ApiResponse(responseCode = "200", description = "Successfully retrieved the game", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"id\": 1, \"leagueID\": 2, \"team1ID\": 5, \"team2ID\": 22, \"status\": \"SCHEDULED\", \"time\": \"2026-03-10T15:00:00Z\", \"location\": \"Lied Rec\"}"))),
-          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token"))),
-          @ApiResponse(responseCode = "404", description = "No game found with the given ID", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "No games with that ID exists"))),
-          @ApiResponse(responseCode = "400", description = "Failed to retrieve game due to a bad request", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Failed to list games: <reason>")))
+      @ApiResponse(responseCode = "200", description = "Successfully retrieved the game", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"id\": 1, \"leagueID\": 2, \"team1ID\": 5, \"team2ID\": 22, \"status\": \"SCHEDULED\", \"time\": \"2026-03-10T15:00:00Z\", \"location\": \"Lied Rec\"}"))),
+      @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token"))),
+      @ApiResponse(responseCode = "404", description = "No game found with the given ID", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "No games with that ID exists"))),
+      @ApiResponse(responseCode = "400", description = "Failed to retrieve game due to a bad request", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Failed to list games: <reason>")))
   })
   @GetMapping("/{gameID}")
   public ResponseEntity<?> listGamesByGameID(
-          @Parameter(description = "Bearer token for authentication", required = true)
-          @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-          @Parameter(description = "ID of the game to retrieve", required = true)
-          @PathVariable Long gameID) {
+      @Parameter(description = "Bearer token for authentication", required = true) @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+      @Parameter(description = "ID of the game to retrieve", required = true) @PathVariable Long gameID) {
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
     }
@@ -150,14 +145,14 @@ public class GameController {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No games with that ID exists");
       }
       GameDTO response = new GameDTO(
-              game.getGameID(),
-              game.getLeagueID(),
-              game.getTeam1ID(),
-              game.getTeam2ID(),
-              game.getWinningTeamID(),
-              game.getStatus().name(),
-              game.getTime().toString(),
-              game.getLocation());
+          game.getGameID(),
+          game.getLeagueID(),
+          game.getTeam1ID(),
+          game.getTeam2ID(),
+          game.getWinningTeamID(),
+          game.getStatus().name(),
+          game.getTime().toString(),
+          game.getLocation());
       return ResponseEntity.ok(response);
     } catch (IllegalArgumentException e) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or malformed Bearer token");
@@ -170,15 +165,14 @@ public class GameController {
 
   @Operation(summary = "List upcoming games", description = "Returns all games scheduled after the current time. Requires a valid Bearer token.")
   @ApiResponses({
-          @ApiResponse(responseCode = "200", description = "Successfully retrieved upcoming games", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "[{\"id\": 3, \"leagueID\": 2, \"team1ID\": 5, \"team2ID\": 22, \"status\": \"SCHEDULED\", \"time\": \"2026-06-01T18:00:00Z\", \"location\": \"Lied Rec\"}]"))),
-          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token"))),
-          @ApiResponse(responseCode = "404", description = "No upcoming games found", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "No upcoming games!"))),
-          @ApiResponse(responseCode = "400", description = "Failed to retrieve upcoming games due to a bad request", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Failed to list games: <reason>")))
+      @ApiResponse(responseCode = "200", description = "Successfully retrieved upcoming games", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "[{\"id\": 3, \"leagueID\": 2, \"team1ID\": 5, \"team2ID\": 22, \"status\": \"SCHEDULED\", \"time\": \"2026-06-01T18:00:00Z\", \"location\": \"Lied Rec\"}]"))),
+      @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token"))),
+      @ApiResponse(responseCode = "404", description = "No upcoming games found", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "No upcoming games!"))),
+      @ApiResponse(responseCode = "400", description = "Failed to retrieve upcoming games due to a bad request", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Failed to list games: <reason>")))
   })
   @GetMapping("/upcoming")
   public ResponseEntity<?> listUpcomingGames(
-          @Parameter(description = "Bearer token for authentication", required = true)
-          @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
+      @Parameter(description = "Bearer token for authentication", required = true) @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
     }
@@ -193,14 +187,14 @@ public class GameController {
       List<GameDTO> response = new ArrayList<>();
       for (Game game : games) {
         response.add(new GameDTO(
-                game.getGameID(),
-                game.getLeagueID(),
-                game.getTeam1ID(),
-                game.getTeam2ID(),
-                game.getWinningTeamID(),
-                game.getStatus().name(),
-                game.getTime().toString(),
-                game.getLocation()));
+            game.getGameID(),
+            game.getLeagueID(),
+            game.getTeam1ID(),
+            game.getTeam2ID(),
+            game.getWinningTeamID(),
+            game.getStatus().name(),
+            game.getTime().toString(),
+            game.getLocation()));
       }
       return ResponseEntity.ok(response);
     } catch (IllegalArgumentException e) {
@@ -214,29 +208,27 @@ public class GameController {
 
   @Operation(summary = "Create a game", description = "Schedules a new game. Requires leagueID, team1ID, team2ID, time (ISO-8601), and location. Requires a valid Bearer token.")
   @ApiResponses({
-          @ApiResponse(responseCode = "200", description = "Game scheduled successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"game scheduled successfully!\"}"))),
-          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token"))),
-          @ApiResponse(responseCode = "400", description = "Invalid request body — missing fields, duplicate team IDs, or null league/team IDs", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"error\": \"Bad request\", \"message\": \"League is invalid, teamIDs are identical, or a teamID is null!\"}")))
+      @ApiResponse(responseCode = "200", description = "Game scheduled successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"game scheduled successfully!\"}"))),
+      @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token"))),
+      @ApiResponse(responseCode = "400", description = "Invalid request body — missing fields, duplicate team IDs, or null league/team IDs", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"error\": \"Bad request\", \"message\": \"League is invalid, teamIDs are identical, or a teamID is null!\"}")))
   })
   @Transactional
   @PostMapping
   public ResponseEntity<?> createGame(
-          @Parameter(description = "Bearer token for authentication", required = true)
-          @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-          @Parameter(description = "Game details to create", required = true)
-          @RequestBody GameDTO req) {
+      @Parameter(description = "Bearer token for authentication", required = true) @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+      @Parameter(description = "Game details to create", required = true) @RequestBody GameDTO req) {
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
     }
     if (req == null) {
       return ResponseEntity.badRequest()
-              .body(Map.of("error", "Bad request", "message", "Format issues; fill in all fields."));
+          .body(Map.of("error", "Bad request", "message", "Format issues; fill in all fields."));
     }
     if (req.leagueID() == null || Objects.equals(req.team1ID(), req.team2ID()) || req.team1ID() == null
-            || req.team2ID() == null) {
+        || req.team2ID() == null) {
       return ResponseEntity.badRequest()
-              .body(Map.of("error", "Bad request", "message",
-                      "League is invalid, teamIDs are identical, or a teamID is null!"));
+          .body(Map.of("error", "Bad request", "message",
+              "League is invalid, teamIDs are identical, or a teamID is null!"));
     }
     try {
       String tokenString = authHeader.substring(7).trim();
@@ -256,19 +248,16 @@ public class GameController {
 
   @Operation(summary = "Update a game", description = "Updates the status, time, and/or location of an existing game. GameID, leagueID, team1ID, and team2ID cannot be changed. Requires a valid Bearer token.")
   @ApiResponses({
-          @ApiResponse(responseCode = "200", description = "Game updated successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"id\": 1, \"leagueID\": 2, \"team1ID\": 5, \"team2ID\": 22, \"status\": \"IN_PROGRESS\", \"time\": \"2026-03-10T15:00:00Z\", \"location\": \"Lied Rec\"}"))),
-          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token"))),
-          @ApiResponse(responseCode = "404", description = "No game found with the given ID", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "No game with that ID"))),
-          @ApiResponse(responseCode = "400", description = "Attempted to update protected fields or invalid status value", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid status. Allowed values: SCHEDULED, IN_PROGRESS, COMPLETED")))
+      @ApiResponse(responseCode = "200", description = "Game updated successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"id\": 1, \"leagueID\": 2, \"team1ID\": 5, \"team2ID\": 22, \"status\": \"IN_PROGRESS\", \"time\": \"2026-03-10T15:00:00Z\", \"location\": \"Lied Rec\"}"))),
+      @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token"))),
+      @ApiResponse(responseCode = "404", description = "No game found with the given ID", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "No game with that ID"))),
+      @ApiResponse(responseCode = "400", description = "Attempted to update protected fields or invalid status value", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid status. Allowed values: SCHEDULED, IN_PROGRESS, COMPLETED")))
   })
   @PutMapping("/{gameID}")
   public ResponseEntity<?> updateGame(
-          @Parameter(description = "Bearer token for authentication", required = true)
-          @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-          @Parameter(description = "Updated game fields (status, time, location only)", required = true)
-          @RequestBody GameDTO req,
-          @Parameter(description = "ID of the game to update", required = true)
-          @PathVariable Long gameID) {
+      @Parameter(description = "Bearer token for authentication", required = true) @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+      @Parameter(description = "Updated game fields (status, time, location only)", required = true) @RequestBody GameDTO req,
+      @Parameter(description = "ID of the game to update", required = true) @PathVariable Long gameID) {
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
     }
@@ -282,17 +271,17 @@ public class GameController {
       }
       if (req.id() != null || req.leagueID() != null || req.team1ID() != null || req.team2ID() != null) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body("GameID, LeagueID, team1ID and team2ID CANNOT be updated!");
+            .body("GameID, LeagueID, team1ID and team2ID CANNOT be updated!");
       }
       if (req.status() != null) {
         try {
           game.setStatus(GameStatus.fromString(req.status()));
         } catch (IllegalArgumentException e) {
           return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                  .body("Invalid status. Allowed values: SCHEDULED, IN_PROGRESS, COMPLETED");
+              .body("Invalid status. Allowed values: SCHEDULED, IN_PROGRESS, COMPLETED");
         }
       }
-      //Sets the winning team to the correct teamID
+      // Sets the winning team to the correct teamID
       if (req.winningTeamID() != null) {
         game.setWinningTeamID(req.winningTeamID());
       }
@@ -304,14 +293,14 @@ public class GameController {
       }
       gameRepository.save(game);
       GameDTO response = new GameDTO(
-              game.getGameID(),
-              game.getLeagueID(),
-              game.getTeam1ID(),
-              game.getTeam2ID(),
-              game.getWinningTeamID(),
-              game.getStatus().name(),
-              game.getTime().toString(),
-              game.getLocation());
+          game.getGameID(),
+          game.getLeagueID(),
+          game.getTeam1ID(),
+          game.getTeam2ID(),
+          game.getWinningTeamID(),
+          game.getStatus().name(),
+          game.getTime().toString(),
+          game.getLocation());
       return ResponseEntity.ok(response);
     } catch (IllegalArgumentException e) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or malformed Bearer token");
@@ -324,17 +313,15 @@ public class GameController {
 
   @Operation(summary = "Delete a game", description = "Deletes the game with the given ID. Requires a valid Bearer token.")
   @ApiResponses({
-          @ApiResponse(responseCode = "200", description = "Game deleted successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"Deleted successfully\"}"))),
-          @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token"))),
-          @ApiResponse(responseCode = "404", description = "No game found with the given ID", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "No game with that ID"))),
-          @ApiResponse(responseCode = "500", description = "Database or server error during deletion", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Failed to delete game due to database error")))
+      @ApiResponse(responseCode = "200", description = "Game deleted successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"Deleted successfully\"}"))),
+      @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token"))),
+      @ApiResponse(responseCode = "404", description = "No game found with the given ID", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "No game with that ID"))),
+      @ApiResponse(responseCode = "500", description = "Database or server error during deletion", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Failed to delete game due to database error")))
   })
   @DeleteMapping("/{gameID}")
   public ResponseEntity<?> deleteGame(
-          @Parameter(description = "Bearer token for authentication", required = true)
-          @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-          @Parameter(description = "ID of the game to delete", required = true)
-          @PathVariable Long gameID) {
+      @Parameter(description = "Bearer token for authentication", required = true) @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+      @Parameter(description = "ID of the game to delete", required = true) @PathVariable Long gameID) {
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
     }
@@ -355,7 +342,7 @@ public class GameController {
       return ResponseEntity.ok(Map.of("message", "Deleted successfully"));
     } catch (DataAccessException e) {
       return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-              .body("Failed to delete game due to database error");
+          .body("Failed to delete game due to database error");
     } catch (Exception e) {
       return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to delete game: " + e.getMessage());
     }
