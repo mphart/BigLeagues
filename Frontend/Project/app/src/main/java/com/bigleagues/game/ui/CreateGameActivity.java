@@ -1,6 +1,7 @@
 package com.bigleagues.game.ui;
 
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
@@ -8,6 +9,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
 
+import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.bigleagues.R;
@@ -80,24 +82,29 @@ public class CreateGameActivity extends AppCompatActivity {
             return false;
         }
 
-        try {
-            LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE);
-        } catch (DateTimeParseException e) {
-            Toast.makeText(this, "Date must be YYYY-MM-DD", Toast.LENGTH_SHORT).show();
-            return false;
-        }
-
-        try {
-            DateTimeFormatter parser = DateTimeFormatter.ofPattern("H:mm");
-            LocalTime parsed = LocalTime.parse(time, parser);
-            validatedTime = String.format("%02d:%02d", parsed.getHour(), parsed.getMinute());
-        } catch (DateTimeParseException e) {
-            Toast.makeText(this, "Time must be HH:mm (e.g. 08:00)", Toast.LENGTH_SHORT).show();
-            return false;
-        }
-
-        validatedLocation = location;
-        validatedDate = date;
+        // TODO  this code requires a later version of the SDK. Need to replace with older version
+//        try {
+//            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+//                LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE);
+//            } else {
+//
+//            }
+//        } catch (DateTimeParseException e) {
+//            Toast.makeText(this, "Date must be YYYY-MM-DD", Toast.LENGTH_SHORT).show();
+//            return false;
+//        }
+//
+//        try {
+//            DateTimeFormatter parser = DateTimeFormatter.ofPattern("H:mm");
+//            LocalTime parsed = LocalTime.parse(time, parser);
+//            validatedTime = String.format("%02d:%02d", parsed.getHour(), parsed.getMinute());
+//        } catch (DateTimeParseException e) {
+//            Toast.makeText(this, "Time must be HH:mm (e.g. 08:00)", Toast.LENGTH_SHORT).show();
+//            return false;
+//        }
+//
+//        validatedLocation = location;
+//        validatedDate = date;
         return true;
     }
 
@@ -139,20 +146,22 @@ public class CreateGameActivity extends AppCompatActivity {
                             "SCHEDULED",
                             0
                     );
-                    api.createGame(leagueID, g, new GameService.Callback<Long>() {
-                        @Override
-                        public void onSuccess(Long data) {
-                            Toast.makeText(CreateGameActivity.this, "Match Created", Toast.LENGTH_SHORT).show();
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        api.createGame(leagueID, g, new GameService.Callback<Long>() {
+                            @Override
+                            public void onSuccess(Long data) {
+                                Toast.makeText(CreateGameActivity.this, "Match Created", Toast.LENGTH_SHORT).show();
 
-                            Intent intent = new Intent(CreateGameActivity.this, GamesActivity.class);
-                            intent.putExtra("LEAGUE_ID", leagueID);
-                            startActivity(intent);
-                        }
-                        @Override
-                        public void onError(int statusCode, String message) {
-                            Toast.makeText(CreateGameActivity.this, "Create Game: "+message, Toast.LENGTH_SHORT).show();
-                        }
-                    });
+                                Intent intent = new Intent(CreateGameActivity.this, GamesActivity.class);
+                                intent.putExtra("LEAGUE_ID", leagueID);
+                                startActivity(intent);
+                            }
+                            @Override
+                            public void onError(int statusCode, String message) {
+                                Toast.makeText(CreateGameActivity.this, "Create Game: "+message, Toast.LENGTH_SHORT).show();
+                            }
+                        });
+                    }
                 }
             }
         });

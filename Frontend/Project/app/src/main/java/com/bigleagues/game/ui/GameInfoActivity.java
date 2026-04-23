@@ -1,6 +1,7 @@
 package com.bigleagues.game.ui;
 
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -140,16 +141,18 @@ public class GameInfoActivity extends AppCompatActivity {
                         statusDrop.getSelectedItem().toString(),
                         0
                 );
-                api.updateGame(gameID, g, new GameService.Callback<Game>(){
-                    @Override
-                    public void onSuccess(Game data) {
-                        Toast.makeText(GameInfoActivity.this, "Updated", Toast.LENGTH_SHORT).show();
-                    }
-                    @Override
-                    public void onError(int statusCode, String message) {
-                        Toast.makeText(GameInfoActivity.this, "Failed to update: "+message, Toast.LENGTH_SHORT).show();
-                    }
-                });
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    api.updateGame(gameID, g, new GameService.Callback<Game>(){
+                        @Override
+                        public void onSuccess(Game data) {
+                            Toast.makeText(GameInfoActivity.this, "Updated", Toast.LENGTH_SHORT).show();
+                        }
+                        @Override
+                        public void onError(int statusCode, String message) {
+                            Toast.makeText(GameInfoActivity.this, "Failed to update: "+message, Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                }
 
                 Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
                 intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", -1));
@@ -171,16 +174,18 @@ public class GameInfoActivity extends AppCompatActivity {
                         "CANCELLED",
                         0
                 );
-                api.updateGame(gameID, g, new GameService.Callback<Game>(){
-                    @Override
-                    public void onSuccess(Game data) {
-                        Toast.makeText(GameInfoActivity.this, "Match Cancelled", Toast.LENGTH_SHORT).show();
-                    }
-                    @Override
-                    public void onError(int statusCode, String message) {
-                        Toast.makeText(GameInfoActivity.this, "Failed to cancel: "+message, Toast.LENGTH_SHORT).show();
-                    }
-                });
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    api.updateGame(gameID, g, new GameService.Callback<Game>(){
+                        @Override
+                        public void onSuccess(Game data) {
+                            Toast.makeText(GameInfoActivity.this, "Match Cancelled", Toast.LENGTH_SHORT).show();
+                        }
+                        @Override
+                        public void onError(int statusCode, String message) {
+                            Toast.makeText(GameInfoActivity.this, "Failed to cancel: "+message, Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                }
 
                 Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
                 intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", -1));
@@ -202,16 +207,18 @@ public class GameInfoActivity extends AppCompatActivity {
                         "IN_PROGRESS",
                         0
                 );
-                api.updateGame(gameID, g, new GameService.Callback<Game>(){
-                    @Override
-                    public void onSuccess(Game data) {
-                        Toast.makeText(GameInfoActivity.this, "Match Started", Toast.LENGTH_SHORT).show();
-                    }
-                    @Override
-                    public void onError(int statusCode, String message) {
-                        Toast.makeText(GameInfoActivity.this, "Failed to start match: "+message, Toast.LENGTH_SHORT).show();
-                    }
-                });
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    api.updateGame(gameID, g, new GameService.Callback<Game>(){
+                        @Override
+                        public void onSuccess(Game data) {
+                            Toast.makeText(GameInfoActivity.this, "Match Started", Toast.LENGTH_SHORT).show();
+                        }
+                        @Override
+                        public void onError(int statusCode, String message) {
+                            Toast.makeText(GameInfoActivity.this, "Failed to start match: "+message, Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                }
 
                 Intent intent = new Intent(GameInfoActivity.this, SubmitStatsActivity.class);
                 intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", -1));

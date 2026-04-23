@@ -6,6 +6,7 @@ import android.media.MediaCodecInfo;
 import android.media.MediaFormat;
 import android.media.MediaMuxer;
 import android.net.Uri;
+import android.os.Build;
 import android.util.Log;
 import android.view.Surface;
 
@@ -129,7 +130,10 @@ public class StreamingEncoder {
             muxer.stop();
             muxer.release();
 
-            byte[] chunk = Files.readAllBytes(tempChunkFile.toPath());
+            byte[] chunk = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                chunk = Files.readAllBytes(tempChunkFile.toPath());
+            }
             tempChunkFile.delete();
 
             if (chunk.length > 0) {

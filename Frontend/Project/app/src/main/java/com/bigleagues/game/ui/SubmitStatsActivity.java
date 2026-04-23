@@ -1,6 +1,7 @@
 package com.bigleagues.game.ui;
 
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -141,14 +142,16 @@ public class SubmitStatsActivity extends AppCompatActivity {
                 });
 
                 currGame.status = "COMPLETED";
-                gameService.updateGame(gameID, currGame, new GameService.Callback<Game>(){
-                    @Override
-                    public void onSuccess(Game data) {}
-                    @Override
-                    public void onError(int statusCode, String message) {
-                        Toast.makeText(SubmitStatsActivity.this, "Failed to UPDATE: "+message, Toast.LENGTH_SHORT).show();
-                    }
-                });
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    gameService.updateGame(gameID, currGame, new GameService.Callback<Game>(){
+                        @Override
+                        public void onSuccess(Game data) {}
+                        @Override
+                        public void onError(int statusCode, String message) {
+                            Toast.makeText(SubmitStatsActivity.this, "Failed to UPDATE: "+message, Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                }
 
                 Intent intent = new Intent(SubmitStatsActivity.this, GamesActivity.class);
                 intent.putExtra("LEAGUE_ID", leagueID);
