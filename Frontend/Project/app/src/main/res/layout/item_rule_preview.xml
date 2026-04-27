@@ -6,29 +6,11 @@
     android:paddingVertical="10dp">
 
     <TextView
-        android:id="@+id/tvRuleTitle"
+        android:id="@+id/tvRuleText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="No full-court press"
-        android:textStyle="bold"
-        android:textSize="15sp" />
-
-    <TextView
-        android:id="@+id/tvRuleCategory"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="Gameplay"
-        android:textSize="12sp"
-        android:alpha="0.75" />
-
-    <TextView
-        android:id="@+id/tvRuleDesc"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="No full-court defense until the last 2 minutes."
-        android:textSize="13sp"
-        android:alpha="0.85" />
+        android:text="League rule goes here"
+        android:textSize="15sp"
+        android:textStyle="bold" />
 
 </LinearLayout>

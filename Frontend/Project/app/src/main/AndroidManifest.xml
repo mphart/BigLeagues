@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
         android:usesCleartextTraffic="true"
@@ -9,13 +12,22 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
+        android:label="@string/big_leagues"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.AndroidExample"
         tools:targetApi="31">
+        <service
+            android:name=".chat.WebSocketService"
+            android:exported="false" />
+        <activity
+            android:name=".chat.ui.ChatActivity"
+            android:exported="false" />
         <activity
             android:name=".league.ui.LeagueActivity"
+            android:exported="false" />
+        <activity
+            android:name=".league.ui.LeagueRulesActivity"
             android:exported="false" />
         <activity
             android:name=".league.ui.CreateLeagueActivity"
@@ -24,7 +36,19 @@
             android:name=".league.ui.EditLeagueActivity"
             android:exported="false" />
         <activity
+            android:name=".team.ui.CreateTeamActivity"
+            android:exported="false" />
+        <activity
+            android:name=".team.ui.TeamActivity"
+            android:exported="false" />
+        <activity
+            android:name=".team.ui.UpdateTeamActivity"
+            android:exported="false" />
+        <activity
             android:name=".auth.SignupActivity"
+            android:exported="false" />
+        <activity
+            android:name=".auth.LoginActivity"
             android:exported="false" />
         <activity
             android:name=".profile.EditUserActivity"
@@ -36,10 +60,19 @@
             android:name=".game.ui.GameInfoActivity"
             android:exported="false" />
         <activity
-            android:name=".auth.LoginActivity"
+            android:name=".game.ui.CreateGameActivity"
             android:exported="false" />
         <activity
-            android:name=".game.ui.CreateGameActivity"
+            android:name=".game.ui.SubmitStatsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".game.ui.ViewStatsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".stream.ui.HostStreamActivity"
+            android:exported="false" />
+        <activity
+            android:name=".stream.ui.ViewStreamActivity"
             android:exported="false" />
         <activity
             android:name=".HomeActivity"

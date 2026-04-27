@@ -1,10 +1,11 @@
 package com.bigleagues.game.api;
 
-import static android.content.Context.MODE_PRIVATE;
-
+import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.SharedPreferences;
+import android.os.Build;
 import android.util.Log;
+
+import androidx.annotation.RequiresApi;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
@@ -12,16 +13,22 @@ import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.data.StatusCode;
 import com.bigleagues.data.VolleySingleton;
 import com.bigleagues.game.model.Game;
 
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class GameService {
@@ -32,16 +39,15 @@ public class GameService {
     }
 
     private Context ctx;
-//    private SessionManager session;
+    private SessionManager session;
 
     public GameService(Context ctx){
-        this.ctx = ctx;
+        this.ctx = ctx.getApplicationContext();
+        this.session = new SessionManager(this.ctx);
     }
 
     private Map<String, String> authHeaders() throws AuthFailureError {
-//        String token = session.getToken();
-        SharedPreferences prefs = ctx.getSharedPreferences("app", MODE_PRIVATE);
-        String token = prefs.getString("token", "abcd");
+        String token = session.getAccessToken();
 
         if (token == null || token.isEmpty()) {
             throw new AuthFailureError("Missing token, please sign in");
@@ -67,15 +73,53 @@ public class GameService {
         return "Unknown error";
     }
 
-    public void getGameArray(long leagueID, Callback<JSONArray> cb){
+    @SuppressLint("DefaultLocale")
+    private String buildIsoUtc(String date, String time) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            LocalDate parsedDate = LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE);
+            DateTimeFormatter timeParser = DateTimeFormatter.ofPattern("H:mm");
+            LocalTime parsedTime = LocalTime.parse(time, timeParser);
+            return String.format(
+                    "%sT%02d:%02d:00.000Z",
+                    parsedDate,
+                    parsedTime.getHour(),
+                    parsedTime.getMinute()
+            );
+        } else {
+            return "";
+        }
+    }
+
+    public void getGameArray(long leagueID, Callback<List<Game>> cb){
         JsonArrayRequest jsonArrReq = new JsonArrayRequest(
                 Request.Method.GET, // HTTP method (GET request)
                 ApiEndpoints.GET_GAMES_ARRAY.concat(""+leagueID), // API URL
                 null, // Request body
                 response -> {
+                    List<Game> games = new ArrayList<>();
+                    for(int i = 0; i < response.length(); i++){
+                        JSONObject json;
+                        try {
+                            json = response.getJSONObject(i);
+                            Game g = new Game(
+                                    json.getLong("id"),
+                                    json.getLong("leagueID"),
+                                    json.getLong("team1ID"),
+                                    json.getLong("team2ID"),
+                                    json.getString("location"),
+                                    "",
+                                    "",
+                                    json.getString("status"),
+                                    0
+                            );
+                            games.add(g);
+                        } catch (JSONException e) {
+                            cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON[] error");
+                        }
+                    }
                     // Log the response for debugging purposes
                     Log.d("Volley Response", response.toString());
-                    cb.onSuccess(response);
+                    cb.onSuccess(games);
                 },
                 error -> {
                     Log.e("Volley Error", error.toString());
@@ -86,7 +130,7 @@ public class GameService {
                 }) {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                return getHeaders();
+                return authHeaders();
             }
         };
 
@@ -103,14 +147,16 @@ public class GameService {
                     // Log the response for debugging purposes
                     Log.d("Volley Response", response.toString());
                     try{
+                        long id = response.getLong("id");
+                        long leagueID = response.getLong("leagueID");
                         String location = response.getString("location");
                         long team1ID = response.getLong("team1ID");
                         long team2ID = response.getLong("team2ID");
                         String isodatetime = response.getString("time");
                         String date = isodatetime.split("T")[0];
                         String time = isodatetime.split("T")[1].substring(0,5);
-                        int status = response.getInt("status");
-                        Game g = new Game(team1ID, team2ID, location, date, time, status, 0);
+                        String status = response.getString("status");
+                        Game g = new Game(id, leagueID, team1ID, team2ID, location, date, time, status, 0);
                         cb.onSuccess(g);
                     } catch(JSONException e){
                         cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON Exception");
@@ -134,14 +180,19 @@ public class GameService {
         VolleySingleton.getInstance(ctx).addToRequestQueue(req);
     }
 
+    @RequiresApi(api = Build.VERSION_CODES.O)
     public void updateGame(long gameID, Game newGame, Callback<Game> cb){
         JSONObject body = new JSONObject();
         try{
             body.put("status", newGame.status);
             body.put("location", newGame.location);
-            body.put("time", newGame.date+"T"+newGame.time+":00Z");
+            body.put("time", buildIsoUtc(newGame.date, newGame.time));
+        } catch (DateTimeException e) {
+            cb.onError(StatusCode.BAD_REQUEST.getCode(), "Invalid date/time. Use YYYY-MM-DD and HH:mm.");
+            return;
         } catch(JSONException e){
             cb.onError(StatusCode.JSON_EXCEPTION.getCode(), e.getMessage());
+            return;
         }
 
         JsonObjectRequest req = new JsonObjectRequest(
@@ -150,7 +201,7 @@ public class GameService {
                 body,
                 response -> {
                     Log.d("Volley Response", response.toString());
-                    cb.onSuccess(newGame);
+                    cb.onSuccess(null);
                 },
                 error -> {
                     Log.e("Volley Error", error.toString());
@@ -161,7 +212,7 @@ public class GameService {
                 }) {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                return getHeaders();
+                return authHeaders();
             }
         };
 
@@ -169,6 +220,7 @@ public class GameService {
         VolleySingleton.getInstance(ctx).addToRequestQueue(req);
     }
 
+    @RequiresApi(api = Build.VERSION_CODES.O)
     public void createGame(long leagueID, Game g, Callback<Long> cb){
         Log.d("Create Game Activity","Sending POST new game request");
         JSONObject body = new JSONObject();
@@ -177,25 +229,24 @@ public class GameService {
             body.put("team1ID", g.team1ID);
             body.put("team2ID", g.team2ID);
             body.put("location", g.location);
-            body.put("time", g.date+"T"+g.time+":00.000Z");
+            body.put("time", buildIsoUtc(g.date, g.time));
+        } catch (DateTimeException e) {
+            cb.onError(StatusCode.BAD_REQUEST.getCode(), "Invalid date/time. Use YYYY-MM-DD and HH:mm.");
+            Log.e("GameService", e.getMessage());
+            return;
         } catch (JSONException e) {
             cb.onError(StatusCode.JSON_EXCEPTION.getCode(), e.getMessage());
+            Log.e("GameService", e.getMessage());
+            return;
         }
 
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.POST,
-                ApiEndpoints.GAMES_POST_URL,
+                ApiEndpoints.POST_GAME_URL,
                 body,
                 response -> {
-                    try {
-                        Log.d("Volley Response", response.toString());
-                        cb.onSuccess(response.getLong("leagueID"));
-                    } catch(JSONException e){
-                        cb.onError(
-                                StatusCode.JSON_EXCEPTION.getCode(),
-                                "JSON error"
-                        );
-                    }
+                    Log.d("Volley Response", response.toString());
+                    cb.onSuccess(-1L);
                 },
                 error -> {
                     Log.e("Volley Error", error.toString());
@@ -207,7 +258,7 @@ public class GameService {
         {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                return getHeaders();
+                return authHeaders();
             }
         };
 
@@ -235,7 +286,7 @@ public class GameService {
                 }) {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                return getHeaders();
+                return authHeaders();
             }
         };
 

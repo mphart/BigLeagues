@@ -2,7 +2,6 @@ package com.bigleagues.profile;
 
 import android.app.AlertDialog;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
@@ -16,13 +15,10 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
-import com.bigleagues.HomeActivity;
 import com.bigleagues.MainActivity;
 import com.bigleagues.R;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.data.VolleySingleton;
-import com.bigleagues.league.LeagueService;
-import com.bigleagues.league.model.League;
-import com.bigleagues.league.ui.LeagueActivity;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -30,9 +26,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Activity for editing user profile information such as username, email, and password.
+ * It also provides functionality to delete the user account.
+ */
 public class EditUserActivity  extends AppCompatActivity {
     private EditText usernameEdt, emailEdt, newpswdEdt, oldpswdEdt;
     private Button updateAcBtn, deleteAcBtn, cancelBtn;
+    private SessionManager sessionManager;
     private static final String URL_UPDATE = "http://coms-3090-020.class.las.iastate.edu:8080/user";
     private static final String URL_DEL = "http://coms-3090-020.class.las.iastate.edu:8080/user/";
 
@@ -40,6 +41,8 @@ public class EditUserActivity  extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState){
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_edit_user);
+
+        sessionManager = new SessionManager(this);
 
         usernameEdt = findViewById(R.id.edt_profile_username);
         emailEdt = findViewById(R.id.edt_profile_email);
@@ -54,8 +57,7 @@ public class EditUserActivity  extends AppCompatActivity {
                     .setTitle("Delete Account")
                     .setMessage("Are you sure you want to delete your account?")
                     .setPositiveButton("Delete", (dialog, which) -> {
-                        SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
-                        String username = prefs.getString("username", "");
+                        String username = sessionManager.getUsername();
                         sendDelUser(username);
                     })
                     .setNegativeButton("Cancel", null)
@@ -73,6 +75,9 @@ public class EditUserActivity  extends AppCompatActivity {
 
     }
 
+    /**
+     * Collects data from input fields and sends a PUT request to update user profile information.
+     */
     private void sendUpdateUser(){
         JSONObject body = new JSONObject();
         try{
@@ -94,16 +99,16 @@ public class EditUserActivity  extends AppCompatActivity {
         JsonObjectRequest request = new JsonObjectRequest(
                 Request.Method.PUT,
                 url,
-                body, // no body for this DELETE
+                body,
                 response -> {
-                    // Success JSON: {"message":"Account deleted successfully"}
                     Log.d("UPDATE_SUCCESS", "Response: " + response.toString());
 
                     String msg = response.optString("message", "User updated!");
                     Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
-                    SharedPreferences.Editor editor = getSharedPreferences("app", MODE_PRIVATE).edit();
-                    editor.putString("username", usernameEdt.getText().toString());
-                    editor.apply();
+                    
+                    String newUsername = usernameEdt.getText().toString();
+                    sessionManager.saveSession(null, null, newUsername, null);
+                    
                     finish();
                 },
                 error -> {
@@ -138,13 +143,11 @@ public class EditUserActivity  extends AppCompatActivity {
         ){
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
-                // Define headers if needed
                 HashMap<String, String> headers = new HashMap<>();
-
-                SharedPreferences prefs = getSharedPreferences("app", MODE_PRIVATE);
-                String token = prefs.getString("token", "abcd");
-                headers.put("Authorization", "Bearer ".concat(token));
-
+                String token = sessionManager.getAccessToken();
+                if (token != null) {
+                    headers.put("Authorization", "Bearer " + token);
+                }
                 headers.put("Content-Type", "application/json");
                 return headers;
             }};
@@ -152,21 +155,32 @@ public class EditUserActivity  extends AppCompatActivity {
         VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);
     }
 
+    /**
+     * Sends a DELETE request to remove the user account based on the provided username.
+     * @param username The username of the account to be deleted.
+     */
     private void sendDelUser(String username){
+        if (username == null || username.isEmpty()) {
+            Toast.makeText(this, "Cannot delete: username not found in session", Toast.LENGTH_SHORT).show();
+            return;
+        }
         String safeUsername = Uri.encode(username.trim());
         String url = URL_DEL + safeUsername;
 
         JsonObjectRequest request = new JsonObjectRequest(
                 Request.Method.DELETE,
                 url,
-                null, // no body for this DELETE
+                null,
                 response -> {
-                    // Success JSON: {"message":"Account deleted successfully"}
                     Log.d("DELETE_SUCCESS", "Response: " + response.toString());
 
                     String msg = response.optString("message", "User deleted!");
                     Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+                    
+                    sessionManager.clearSession();
+                    
                     startActivity(new Intent(EditUserActivity.this, MainActivity.class));
+                    finishAffinity();
                 },
                 error -> {
                     Log.e("DELETE_ERROR", "Error: " + error.toString());
@@ -197,7 +211,18 @@ public class EditUserActivity  extends AppCompatActivity {
                         Toast.makeText(this, "Network error", Toast.LENGTH_SHORT).show();
                     }
                 }
-        );
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                HashMap<String, String> headers = new HashMap<>();
+                String token = sessionManager.getAccessToken();
+                if (token != null) {
+                    headers.put("Authorization", "Bearer " + token);
+                }
+                headers.put("Content-Type", "application/json");
+                return headers;
+            }
+        };
 
         VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);
     }

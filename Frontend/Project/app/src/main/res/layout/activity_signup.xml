@@ -43,7 +43,7 @@
                     android:layout_height="wrap_content"
                     android:text="Username: "
                     android:textSize="20dp"
-                    android:textColor="#000000">
+                    android:textColor="?attr/colorOnSurface">
                 </TextView>
 
                 <EditText
@@ -67,7 +67,7 @@
                     android:layout_height="wrap_content"
                     android:text="Email: "
                     android:textSize="20dp"
-                    android:textColor="#000000">
+                    android:textColor="?attr/colorOnSurface">
                 </TextView>
 
                 <EditText
@@ -91,7 +91,7 @@
                     android:layout_height="wrap_content"
                     android:text="First Name: "
                     android:textSize="20dp"
-                    android:textColor="#000000">
+                    android:textColor="?attr/colorOnSurface">
                 </TextView>
 
                 <EditText
@@ -115,7 +115,7 @@
                     android:layout_height="wrap_content"
                     android:text="Last Name: "
                     android:textSize="20dp"
-                    android:textColor="#000000">
+                    android:textColor="?attr/colorOnSurface">
                 </TextView>
 
                 <EditText
@@ -139,7 +139,7 @@
                     android:layout_height="wrap_content"
                     android:text="Zipcode: "
                     android:textSize="20dp"
-                    android:textColor="#000000">
+                    android:textColor="?attr/colorOnSurface">
                 </TextView>
 
                 <EditText
@@ -165,7 +165,7 @@
                     android:layout_height="wrap_content"
                     android:text="State: "
                     android:textSize="20dp"
-                    android:textColor="#000000">
+                    android:textColor="?attr/colorOnSurface">
                 </TextView>
 
                 <Spinner
@@ -189,7 +189,7 @@
                     android:layout_height="wrap_content"
                     android:text="Password: "
                     android:textSize="20dp"
-                    android:textColor="#000000">
+                    android:textColor="?attr/colorOnSurface">
                 </TextView>
 
                 <EditText
@@ -214,7 +214,7 @@
                 android:layout_height="70sp"
                 android:text="Confirm\nPassword: "
                 android:textSize="20dp"
-                android:textColor="#000000">
+                android:textColor="?attr/colorOnSurface">
             </TextView>
 
             <EditText
@@ -247,3 +247,4 @@
         android:text="I already have an account" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>
+
