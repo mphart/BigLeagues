@@ -2,8 +2,6 @@
 
 ### What is this example
 
-Test again
-
 A Volley example that contains the following example requests:
 
 1. String request
