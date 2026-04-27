@@ -198,6 +198,6 @@ fabric.properties
 
 ### AndroidStudio Patch ###
 
-!/gradle/wrapper/gradle-wrapper.jar
+!Frontend/Project/gradle/wrapper/gradle-wrapper.jar
 .DS_Store
 */**/target/
