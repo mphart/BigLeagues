@@ -1,7 +1,11 @@
 package com.bigleagues.game.api;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
+import android.os.Build;
 import android.util.Log;
+
+import androidx.annotation.RequiresApi;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
@@ -69,16 +73,21 @@ public class GameService {
         return "Unknown error";
     }
 
+    @SuppressLint("DefaultLocale")
     private String buildIsoUtc(String date, String time) {
-        LocalDate parsedDate = LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE);
-        DateTimeFormatter timeParser = DateTimeFormatter.ofPattern("H:mm");
-        LocalTime parsedTime = LocalTime.parse(time, timeParser);
-        return String.format(
-                "%sT%02d:%02d:00.000Z",
-                parsedDate,
-                parsedTime.getHour(),
-                parsedTime.getMinute()
-        );
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            LocalDate parsedDate = LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE);
+            DateTimeFormatter timeParser = DateTimeFormatter.ofPattern("H:mm");
+            LocalTime parsedTime = LocalTime.parse(time, timeParser);
+            return String.format(
+                    "%sT%02d:%02d:00.000Z",
+                    parsedDate,
+                    parsedTime.getHour(),
+                    parsedTime.getMinute()
+            );
+        } else {
+            return "";
+        }
     }
 
     public void getGameArray(long leagueID, Callback<List<Game>> cb){
@@ -171,6 +180,7 @@ public class GameService {
         VolleySingleton.getInstance(ctx).addToRequestQueue(req);
     }
 
+    @RequiresApi(api = Build.VERSION_CODES.O)
     public void updateGame(long gameID, Game newGame, Callback<Game> cb){
         JSONObject body = new JSONObject();
         try{
@@ -210,6 +220,7 @@ public class GameService {
         VolleySingleton.getInstance(ctx).addToRequestQueue(req);
     }
 
+    @RequiresApi(api = Build.VERSION_CODES.O)
     public void createGame(long leagueID, Game g, Callback<Long> cb){
         Log.d("Create Game Activity","Sending POST new game request");
         JSONObject body = new JSONObject();

@@ -33,6 +33,7 @@ public class GameStatsAdapter extends RecyclerView.Adapter<GameStatsAdapter.Game
     private List<GameStat> statList;
     private Context ctx;
     GameStatsService service;
+    private int position;
 
     public GameStatsAdapter(Context ctx, List<GameStat> statList) {
         this.service = new GameStatsService(ctx);
@@ -51,15 +52,16 @@ public class GameStatsAdapter extends RecyclerView.Adapter<GameStatsAdapter.Game
     // Binds data to the views in item_game.xml
     @Override
     public void onBindViewHolder(GameStatsAdapter.GameViewHolder holder, int position) {
+        int currentPos = holder.getAdapterPosition();
         GameStat stat = statList.get(position);
         holder.textType.setText(stat.statName);
-        holder.textUser.setText(""+stat.userID);
-        holder.textValue.setText(""+stat.statValue);
+        holder.textUser.setText(String.valueOf(stat.userID));
+        holder.textValue.setText(String.valueOf(stat.statValue));
         holder.deleteStat.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                notifyItemRemoved(position);
-                statList.remove(position);
+                notifyItemRemoved(currentPos);
+                statList.remove(currentPos);
                 service.deleteStat(stat.id, new GameStatsService.Callback<Long>() {
                     @Override
                     public void onSuccess(Long data) {

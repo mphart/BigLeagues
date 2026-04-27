@@ -2,6 +2,9 @@ package com.bigleagues.data;
 
 import android.net.Uri;
 
+/**
+ * These specify the endpoints for the app
+ */
 public class ApiEndpoints {
     public static final String MOCK_BASE_URL = "http://10.0.2.2:"; // emulator -> localhost
     public static final String BASE_URL = "http://coms-3090-020.class.las.iastate.edu:";
