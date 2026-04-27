@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import jakarta.persistence.CascadeType;
 
 @Entity
 @Table(name = "teams")
@@ -29,6 +30,10 @@ public class Team {
     @ManyToOne
     @JoinColumn(name="league_id")
     private League league;
+
+    @OneToMany(mappedBy = "team", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    private java.util.List<TeamMember> members;
 
     public TeamCreateDTO toDTO() {
         return new TeamCreateDTO(this.name, this.sport, this.league.getId());
