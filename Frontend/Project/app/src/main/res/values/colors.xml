@@ -5,4 +5,8 @@
     <color name="red">#FFFF0000</color>
     <color name="lime">#FF4DCF02</color>
     <color name="blue">#0484cf</color>
+    <color name="bg_dark">#3d3d3d</color>
+    <color name="surface_dark">#242424</color>
+    <color name="accent_green">#abf5ad</color>
+    <color name="accent_blue">#8ac0ff</color>
 </resources>
