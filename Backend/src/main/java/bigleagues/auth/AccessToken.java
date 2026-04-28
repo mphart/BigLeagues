@@ -22,13 +22,14 @@ public class AccessToken {
 
   @Getter
   public class Header {
-    public short kid;
-    public String alg = "HS256";
-    public String typ = "JWT";
+    public String kid; // Changed from short
 
-    Header(short kid) {
+    Header(String kid) {
       this.kid = kid;
     }
+
+    public String alg = "HS256";
+    public String typ = "JWT";
 
     public String toBase64String() {
       JSONObject obj = new JSONObject();
@@ -115,7 +116,7 @@ public class AccessToken {
     JSONObject headerObj = new JSONObject(new String(B64_DEC.decode(headerB64)));
     JSONObject payloadObj = new JSONObject(new String(B64_DEC.decode(payloadB64)));
 
-    short kid = (short) headerObj.getInt("kid");
+    String kid = headerObj.getString("kid");
 
     KeyEntity k = keyService.getKey("accessToken", kid);
     if (k == null) {

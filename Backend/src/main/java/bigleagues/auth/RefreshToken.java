@@ -26,7 +26,7 @@ public class RefreshToken {
   public class Payload {
     Long sub;
     long scope;
-    short kid;
+    String kid;
   }
 
   private byte[] signingKey;
@@ -42,7 +42,7 @@ public class RefreshToken {
   public RefreshToken(Long userId, long scope, KeyEntity keyEntity) {
     this.signingKey = keyEntity.getKey();
     this.iss = Instant.now();
-    this.exp = this.iss.plusSeconds(60 * 60 * 24 * 30); // 30 Days
+    this.exp = this.iss.plusSeconds(60 * 60 * 24 * 30);
 
     this.payload = new Payload();
     this.payload.sub = userId;
@@ -74,7 +74,6 @@ public class RefreshToken {
     }
   }
 
-  // Updated to require KeyService for lookup
   public static RefreshToken parse(String tokenStr, KeyService keyService) {
     String[] parts = tokenStr.split("\\.");
     if (parts.length != 2) {
@@ -84,11 +83,9 @@ public class RefreshToken {
     String payloadB64 = parts[0];
     String signatureB64 = parts[1];
 
-    // Decode payload first to find the Key ID
     JSONObject payloadObj = new JSONObject(new String(B64_DEC.decode(payloadB64)));
-    short kid = (short) payloadObj.getInt("kid");
+    String kid = payloadObj.getString("kid");
 
-    // Fetch the correct key
     KeyEntity k = keyService.getKey("refreshToken", kid);
     if (k == null) {
       throw new SecurityException("Signing key not found or expired");

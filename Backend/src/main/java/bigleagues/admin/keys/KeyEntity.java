@@ -17,8 +17,12 @@ public class KeyEntity {
   @Column(nullable = false)
   private String domain;
 
-  @Column(nullable = false, name = "key_id")
-  private Short keyId;
+  @Column(nullable = false, name = "key_id", unique = true)
+  private String keyId;
+
+  public String getKeyId() {
+    return keyId;
+  }
 
   @Column(nullable = false, name = "secret_key", length = 32)
   private byte[] key;
@@ -32,11 +36,12 @@ public class KeyEntity {
   public KeyEntity() {
   }
 
-  public KeyEntity(String domain, Short keyId, byte[] key, Instant iat, Instant exp) {
+  public KeyEntity(String domain, String keyId, byte[] key, Instant iat, Instant exp) {
     this.domain = domain;
     this.keyId = keyId;
     this.key = key;
     this.iat = iat;
     this.exp = exp;
   }
+
 }

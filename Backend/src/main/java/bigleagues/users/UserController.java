@@ -11,9 +11,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 
-import bigleagues.leagues.*;
-
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,8 +28,7 @@ import java.util.Map;
 @Tag(name = "Users", description = "CRUD operations for users")
 public class UserController {
 
-  @Autowired
-  private static KeyService keyService;
+  private final KeyService keyService;
 
   private final UserRepository userRepository;
 
@@ -42,8 +38,9 @@ public class UserController {
    * @param userRepository   the repository used for user data access operations
    * @param leagueRepository the repository used for league data access operations
    */
-  public UserController(UserRepository userRepository) {
+  public UserController(UserRepository userRepository, KeyService keyService) {
     this.userRepository = userRepository;
+    this.keyService = keyService;
   }
 
   @Operation(summary = "Get current user", description = "Returns the profile of the currently authenticated user based on their Bearer token.")
@@ -56,16 +53,11 @@ public class UserController {
   @GetMapping("/user")
   public ResponseEntity<?> getCurrentUser(
       @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader) {
-
-    if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
-    }
-
     try {
       User user = AccessToken.getUser(userRepository, authHeader, keyService);
 
       if (user == null) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not found");
       }
 
       UserDTO response = new UserDTO(user.getId(), user.getUsername(), user.getEmail());
