@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
+import com.bigleagues.HomeActivity;
 import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.R;
 
@@ -165,7 +166,7 @@ public class HostStreamActivity extends AppCompatActivity {
         eglBase = EglBase.create();
 
         // 2. Init the local preview surface
-        localRenderer.init(eglBase.eglBaseContext, null);
+        localRenderer.init(eglBase.getEglBaseContext(), null);
         localRenderer.setMirror(true);
 
         // 3. Initialize the WebRTC engine (call once per process)
@@ -177,13 +178,13 @@ public class HostStreamActivity extends AppCompatActivity {
 
         // 4. Build the factory with hardware encode/decode
         peerConnectionFactory = PeerConnectionFactory.builder()
-                .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglBase.eglBaseContext, true, true))
-                .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBase.eglBaseContext))
+                .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglBase.getEglBaseContext(), true, true))
+                .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBase.getEglBaseContext()))
                 .createPeerConnectionFactory();
 
         // 5. Camera capturer — prefers front camera, falls back to any available
         videoCapturer = createCameraCapturer();
-        surfaceTextureHelper = SurfaceTextureHelper.create("CaptureThread", eglBase.eglBaseContext);
+        surfaceTextureHelper = SurfaceTextureHelper.create("CaptureThread", eglBase.getEglBaseContext());
 
         VideoSource videoSource = peerConnectionFactory.createVideoSource(false);
         videoCapturer.initialize(surfaceTextureHelper, getApplicationContext(), videoSource.getCapturerObserver());
