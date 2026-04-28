@@ -3,72 +3,85 @@ package com.bigleagues.stream.ui;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Canvas;
-import android.graphics.ImageFormat;
-import android.graphics.Rect;
-import android.graphics.YuvImage;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-import android.util.Size;
-import android.view.Surface;
-import android.view.View;
 import android.widget.Button;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.camera.core.CameraSelector;
-import androidx.camera.core.ImageAnalysis;
-import androidx.camera.core.ImageProxy;
-import androidx.camera.core.Preview;
-import androidx.camera.core.SurfaceRequest;
-import androidx.camera.lifecycle.ProcessCameraProvider;
-import androidx.camera.view.PreviewView;
 import androidx.core.content.ContextCompat;
 
-import com.bigleagues.HomeActivity;
-import com.bigleagues.R;
 import com.bigleagues.data.ApiEndpoints;
-import com.bigleagues.game.ui.CreateGameActivity;
-import com.bigleagues.game.ui.GamesActivity;
-import com.bigleagues.stream.model.StreamingEncoder;
-import com.google.common.util.concurrent.ListenableFuture;
+import com.bigleagues.R;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import org.webrtc.AudioSource;
+import org.webrtc.AudioTrack;
+import org.webrtc.Camera2Enumerator;
+import org.webrtc.CameraVideoCapturer;
+import org.webrtc.DataChannel;
+import org.webrtc.DefaultVideoDecoderFactory;
+import org.webrtc.DefaultVideoEncoderFactory;
+import org.webrtc.EglBase;
+import org.webrtc.IceCandidate;
+import org.webrtc.MediaConstraints;
+import org.webrtc.MediaStream;
+import org.webrtc.PeerConnection;
+import org.webrtc.PeerConnectionFactory;
+import org.webrtc.RtpTransceiver;
+import org.webrtc.SdpObserver;
+import org.webrtc.SessionDescription;
+import org.webrtc.SurfaceTextureHelper;
+import org.webrtc.SurfaceViewRenderer;
+import org.webrtc.VideoSource;
+import org.webrtc.VideoTrack;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
-import okio.ByteString;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 public class HostStreamActivity extends AppCompatActivity {
+
     public static final String EXTRA_LEAGUE_ID = "LEAGUE_ID";
     public static final String EXTRA_STREAM_ID = "STREAM_ID";
 
-    private PreviewView previewView;
+    // ─── Views ───────────────────────────────────────────────────────────────────
+    private SurfaceViewRenderer localRenderer;
     private Button recordButton, backButton;
-    private StreamingEncoder streamingEncoder;
-    private ProcessCameraProvider cameraProvider;
-    private WebSocket webSocket;
+
+    // ─── WebRTC ──────────────────────────────────────────────────────────────────
+    private EglBase eglBase;
+    private PeerConnectionFactory peerConnectionFactory;
+    private PeerConnection peerConnection;
+    private VideoTrack localVideoTrack;
+    private AudioTrack localAudioTrack;
+    private CameraVideoCapturer videoCapturer;
+    private SurfaceTextureHelper surfaceTextureHelper;
+
+    // ─── Signaling ───────────────────────────────────────────────────────────────
+    private WebSocket signalingSocket;
     private OkHttpClient client;
+
+    // ─── State ───────────────────────────────────────────────────────────────────
     private boolean isStreaming = false;
     private long leagueId = -1;
     private long streamId = -1;
 
     private ActivityResultLauncher<String[]> requestPermissionsLauncher;
+
+    // ─── Lifecycle ───────────────────────────────────────────────────────────────
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -83,228 +96,36 @@ public class HostStreamActivity extends AppCompatActivity {
             return;
         }
 
-        previewView = findViewById(R.id.previewView);
+        localRenderer = findViewById(R.id.localRenderer);
         recordButton = findViewById(R.id.recordButton);
         backButton = findViewById(R.id.startStreamBackButton);
+        recordButton.setEnabled(false); // enabled once signaling connects
 
-        // Register permission launcher
         requestPermissionsLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestMultiplePermissions(),
                 permissions -> {
-                    boolean cameraGranted = Boolean.TRUE.equals(permissions.get(Manifest.permission.CAMERA));
-                    boolean audioGranted = Boolean.TRUE.equals(permissions.get(Manifest.permission.RECORD_AUDIO));
-
-                    if (cameraGranted && audioGranted) {
-                        initEncoder();
-                        connectWebSocket();
-                        startCamera();
+                    boolean cameraOk = Boolean.TRUE.equals(permissions.get(Manifest.permission.CAMERA));
+                    boolean audioOk  = Boolean.TRUE.equals(permissions.get(Manifest.permission.RECORD_AUDIO));
+                    if (cameraOk && audioOk) {
+                        initWebRTC();
+                        connectSignaling();
                     } else {
-                        Toast.makeText(this, "Camera and audio permissions are required", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, "Camera and audio permissions required", Toast.LENGTH_LONG).show();
                     }
                 }
         );
 
-        backButton.setOnClickListener(v -> {
-            startActivity(new Intent(HostStreamActivity.this, HomeActivity.class));
-        });
+        backButton.setOnClickListener(v ->
+                startActivity(new Intent(this, HomeActivity.class))
+        );
 
         recordButton.setOnClickListener(v -> {
-            if (isStreaming) {
-                stopStreaming();
-            } else {
-                startStreaming();
-            }
+            if (isStreaming) stopStreaming();
+            else             startStreaming();
         });
 
         checkPermissions();
     }
-
-    // ─── Permissions ────────────────────────────────────────────────────────────
-
-    private void checkPermissions() {
-        boolean cameraGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
-                == PackageManager.PERMISSION_GRANTED;
-        boolean audioGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
-                == PackageManager.PERMISSION_GRANTED;
-
-        if (cameraGranted && audioGranted) {
-            initEncoder();
-            connectWebSocket();
-            startCamera();
-        } else {
-            requestPermissionsLauncher.launch(new String[]{
-                    Manifest.permission.CAMERA,
-                    Manifest.permission.RECORD_AUDIO
-            });
-        }
-    }
-
-    // ─── Encoder ────────────────────────────────────────────────────────────────
-
-    private void initEncoder() {
-        streamingEncoder = new StreamingEncoder(this, chunk -> {
-            Log.d("WS", "onChunkReady fired, isStreaming=" + isStreaming + " webSocket=" + (webSocket != null));
-            Log.d("WS", "Chunk size: " + chunk.length + " bytes (" + (chunk.length / 1024) + " KB)");
-            if (webSocket != null && isStreaming) {
-                boolean sent = webSocket.send(ByteString.of(chunk));
-                Log.d("Camera", "Sent fMP4 chunk: " + chunk.length + " bytes, success=" + sent);
-            }
-        });
-
-        try {
-            streamingEncoder.prepare();
-        } catch (IOException e) {
-            Log.e("Camera", "Failed to prepare encoder: " + e.getMessage());
-        }
-    }
-
-    // ─── WebSocket ───────────────────────────────────────────────────────────────
-
-    private void connectWebSocket() {
-        client = new OkHttpClient.Builder()
-                .readTimeout(0, TimeUnit.MILLISECONDS)
-                .build();
-
-        Request request = new Request.Builder()
-                .url(ApiEndpoints.getStreamingUrl(leagueId, streamId))
-                .build();
-
-        webSocket = client.newWebSocket(request, new WebSocketListener() {
-            @Override
-            public void onOpen(WebSocket ws, Response response) {
-                Log.d("WS", "WebSocket connected");
-                runOnUiThread(() ->
-                        recordButton.setEnabled(true)
-                );
-            }
-
-            @Override
-            public void onFailure(WebSocket ws, Throwable t, Response response) {
-                Log.e("WS", "WebSocket error: " + (t != null ? t.getMessage() : "null"));
-                Log.e("WS", "Response: " + (response != null ? response.code() : "null")); // add this
-                webSocket = null;
-                runOnUiThread(() -> {
-                    recordButton.setEnabled(false);
-                    Toast.makeText(HostStreamActivity.this, "Connection failed", Toast.LENGTH_SHORT).show();
-                });
-                // Reconnect after 2 seconds
-                new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                    Log.d("WS", "Attempting reconnect...");
-                    connectWebSocket();
-                }, 2000);
-            }
-
-            @Override
-            public void onClosing(WebSocket ws, int code, String reason) {
-                ws.close(1000, null);
-                webSocket = null;
-                Log.d("WS", "WebSocket closing: " + reason);
-            }
-        });
-    }
-
-    // ─── Camera ──────────────────────────────────────────────────────────────────
-
-    private void startCamera() {
-        ListenableFuture<ProcessCameraProvider> future = ProcessCameraProvider.getInstance(this);
-
-        future.addListener(() -> {
-            try {
-                cameraProvider = future.get();
-
-                // Single Preview use case for the screen
-                Preview preview = new Preview.Builder().build();
-                preview.setSurfaceProvider(previewView.getSurfaceProvider());
-
-                // ImageAnalysis feeds frames to the encoder
-                ImageAnalysis imageAnalysis = new ImageAnalysis.Builder()
-                        .setTargetResolution(new Size(640, 480))
-                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                        .build();
-
-                imageAnalysis.setAnalyzer(
-                        Executors.newSingleThreadExecutor(),
-                        image -> {
-                            if (isStreaming) {
-                                writeFrameToEncoderSurface(image);
-                                streamingEncoder.drainEncoder();
-                            }
-                            image.close();
-                        }
-                );
-
-                // Only bind ONE preview + imageAnalysis
-                cameraProvider.unbindAll();
-                cameraProvider.bindToLifecycle(
-                        this,
-                        CameraSelector.DEFAULT_BACK_CAMERA,
-                        preview,
-                        imageAnalysis
-                );
-
-            } catch (Exception e) {
-                Log.e("Camera", "Failed to start camera: " + e.getMessage());
-            }
-        }, ContextCompat.getMainExecutor(this));
-    }
-
-    private void writeFrameToEncoderSurface(ImageProxy image) {
-        Surface encoderSurface = streamingEncoder.getInputSurface();
-        if (encoderSurface == null) return;
-
-        // Get the YUV planes from the image
-        ImageProxy.PlaneProxy[] planes = image.getPlanes();
-        ByteBuffer yBuffer = planes[0].getBuffer();
-        ByteBuffer uBuffer = planes[1].getBuffer();
-        ByteBuffer vBuffer = planes[2].getBuffer();
-
-        int ySize = yBuffer.remaining();
-        int uSize = uBuffer.remaining();
-        int vSize = vBuffer.remaining();
-
-        byte[] nv21 = new byte[ySize + uSize + vSize];
-        yBuffer.get(nv21, 0, ySize);
-        vBuffer.get(nv21, ySize, vSize);
-        uBuffer.get(nv21, ySize + vSize, uSize);
-
-        // Convert NV21 to a Bitmap, then draw onto the encoder surface
-        YuvImage yuvImage = new YuvImage(nv21, ImageFormat.NV21, image.getWidth(), image.getHeight(), null);
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        yuvImage.compressToJpeg(new Rect(0, 0, image.getWidth(), image.getHeight()), 90, out);
-        byte[] jpegBytes = out.toByteArray();
-        Bitmap bitmap = BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.length);
-
-        // Draw bitmap onto encoder surface
-        Canvas canvas = encoderSurface.lockCanvas(null);
-        if (canvas != null) {
-            Log.d("Encoder", "Frame drawn to surface");
-
-            canvas.drawBitmap(bitmap, 0, 0, null);
-            encoderSurface.unlockCanvasAndPost(canvas);
-        } else {Log.e("Encoder", "lockCanvas returned null");}
-
-        bitmap.recycle();
-    }
-
-    // ─── Streaming Controls ──────────────────────────────────────────────────────
-
-    private void startStreaming() {
-        if (webSocket == null) {
-            Toast.makeText(this, "Not connected to server", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        isStreaming = true;
-        recordButton.setText("Stop Streaming");
-        Log.d("Camera", "Streaming started");
-    }
-
-    private void stopStreaming() {
-        isStreaming = false;
-        recordButton.setText("Start Streaming");
-        Log.d("Camera", "Streaming stopped");
-    }
-
-    // ─── Lifecycle ───────────────────────────────────────────────────────────────
 
     @Override
     protected void onPause() {
@@ -315,9 +136,291 @@ public class HostStreamActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (streamingEncoder != null) streamingEncoder.release();
-        if (webSocket != null) webSocket.close(1000, "Activity destroyed");
-        if (client != null) client.dispatcher().executorService().shutdown();
-        if (cameraProvider != null) cameraProvider.unbindAll();
+        releaseResources();
+    }
+
+    // ─── Permissions ─────────────────────────────────────────────────────────────
+
+    private void checkPermissions() {
+        boolean cameraOk = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED;
+        boolean audioOk  = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED;
+
+        if (cameraOk && audioOk) {
+            initWebRTC();
+            connectSignaling();
+        } else {
+            requestPermissionsLauncher.launch(new String[]{
+                    Manifest.permission.CAMERA,
+                    Manifest.permission.RECORD_AUDIO
+            });
+        }
+    }
+
+    // ─── WebRTC Init ─────────────────────────────────────────────────────────────
+
+    private void initWebRTC() {
+        // 1. EGL context — shared between capturer, encoder, and renderer
+        eglBase = EglBase.create();
+
+        // 2. Init the local preview surface
+        localRenderer.init(eglBase.eglBaseContext, null);
+        localRenderer.setMirror(true);
+
+        // 3. Initialize the WebRTC engine (call once per process)
+        PeerConnectionFactory.initialize(
+                PeerConnectionFactory.InitializationOptions.builder(getApplicationContext())
+                        .setEnableInternalTracer(true)
+                        .createInitializationOptions()
+        );
+
+        // 4. Build the factory with hardware encode/decode
+        peerConnectionFactory = PeerConnectionFactory.builder()
+                .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglBase.eglBaseContext, true, true))
+                .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBase.eglBaseContext))
+                .createPeerConnectionFactory();
+
+        // 5. Camera capturer — prefers front camera, falls back to any available
+        videoCapturer = createCameraCapturer();
+        surfaceTextureHelper = SurfaceTextureHelper.create("CaptureThread", eglBase.eglBaseContext);
+
+        VideoSource videoSource = peerConnectionFactory.createVideoSource(false);
+        videoCapturer.initialize(surfaceTextureHelper, getApplicationContext(), videoSource.getCapturerObserver());
+        videoCapturer.startCapture(1280, 720, 30);
+
+        localVideoTrack = peerConnectionFactory.createVideoTrack("video0", videoSource);
+        localVideoTrack.addSink(localRenderer); // show preview immediately
+
+        AudioSource audioSource = peerConnectionFactory.createAudioSource(new MediaConstraints());
+        localAudioTrack = peerConnectionFactory.createAudioTrack("audio0", audioSource);
+
+        // 6. Create the peer connection (no remote peer yet — offer sent on startStreaming)
+        createPeerConnection();
+    }
+
+    private CameraVideoCapturer createCameraCapturer() {
+        Camera2Enumerator enumerator = new Camera2Enumerator(this);
+        for (String name : enumerator.getDeviceNames()) {
+            if (enumerator.isFrontFacing(name)) {
+                return enumerator.createCapturer(name, null);
+            }
+        }
+        // Fallback to any available camera
+        return enumerator.createCapturer(enumerator.getDeviceNames()[0], null);
+    }
+
+    private void createPeerConnection() {
+        List<PeerConnection.IceServer> iceServers = Collections.singletonList(
+                PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer()
+                // Add your TURN server here for production:
+                // PeerConnection.IceServer.builder("turn:your.turn.server")
+                //     .setUsername("user").setPassword("pass").createIceServer()
+        );
+
+        PeerConnection.RTCConfiguration rtcConfig = new PeerConnection.RTCConfiguration(iceServers);
+        rtcConfig.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
+
+        peerConnection = peerConnectionFactory.createPeerConnection(rtcConfig, new PeerConnection.Observer() {
+            @Override
+            public void onIceCandidate(IceCandidate candidate) {
+                // Forward ICE candidate to the server/viewer via signaling
+                sendSignalingMessage("ice_candidate", iceToJson(candidate));
+            }
+
+            @Override
+            public void onConnectionChange(PeerConnection.PeerConnectionState newState) {
+                Log.d("WebRTC", "Connection state: " + newState);
+                if (newState == PeerConnection.PeerConnectionState.FAILED) {
+                    runOnUiThread(() ->
+                            Toast.makeText(HostStreamActivity.this, "Connection failed", Toast.LENGTH_SHORT).show()
+                    );
+                }
+            }
+
+            @Override public void onSignalingChange(PeerConnection.SignalingState s) {}
+            @Override public void onIceConnectionChange(PeerConnection.IceConnectionState s) {}
+            @Override public void onIceConnectionReceivingChange(boolean b) {}
+            @Override public void onIceGatheringChange(PeerConnection.IceGatheringState s) {}
+            @Override public void onIceCandidatesRemoved(IceCandidate[] c) {}
+            @Override public void onAddStream(MediaStream s) {}
+            @Override public void onRemoveStream(MediaStream s) {}
+            @Override public void onDataChannel(DataChannel d) {}
+            @Override public void onRenegotiationNeeded() {}
+            @Override public void onTrack(RtpTransceiver t) {}
+        });
+
+        // Add local tracks to the connection so they're included in the SDP offer
+        if (peerConnection != null) {
+            peerConnection.addTrack(localVideoTrack);
+            peerConnection.addTrack(localAudioTrack);
+        }
+    }
+
+    // ─── Signaling ───────────────────────────────────────────────────────────────
+
+    private void connectSignaling() {
+        client = new OkHttpClient.Builder()
+                .readTimeout(0, TimeUnit.MILLISECONDS)
+                .build();
+
+        Request request = new Request.Builder()
+                .url(ApiEndpoints.getStreamingUrl(leagueId, streamId))
+                .build();
+
+        signalingSocket = client.newWebSocket(request, new WebSocketListener() {
+            @Override
+            public void onOpen(WebSocket ws, Response response) {
+                Log.d("Signaling", "Connected");
+                runOnUiThread(() -> recordButton.setEnabled(true));
+            }
+
+            @Override
+            public void onMessage(WebSocket ws, String text) {
+                // Handle incoming signaling messages from the server
+                handleSignalingMessage(text);
+            }
+
+            @Override
+            public void onFailure(WebSocket ws, Throwable t, Response response) {
+                Log.e("Signaling", "Error: " + (t != null ? t.getMessage() : "null"));
+                signalingSocket = null;
+                runOnUiThread(() -> {
+                    recordButton.setEnabled(false);
+                    Toast.makeText(HostStreamActivity.this, "Signaling connection failed", Toast.LENGTH_SHORT).show();
+                });
+                new Handler(Looper.getMainLooper()).postDelayed(() -> connectSignaling(), 2000);
+            }
+
+            @Override
+            public void onClosing(WebSocket ws, int code, String reason) {
+                ws.close(1000, null);
+                signalingSocket = null;
+            }
+        });
+    }
+
+    private void handleSignalingMessage(String json) {
+        try {
+            JSONObject msg = new JSONObject(json);
+            String type = msg.getString("type");
+
+            switch (type) {
+                case "answer":
+                    // Viewer's answer to our offer — set as remote description
+                    SessionDescription answer = new SessionDescription(
+                            SessionDescription.Type.ANSWER,
+                            msg.getString("sdp")
+                    );
+                    peerConnection.setRemoteDescription(simpleSdpObserver("setRemoteDesc"), answer);
+                    break;
+
+                case "ice_candidate":
+                    // Viewer sent us their ICE candidate
+                    IceCandidate candidate = new IceCandidate(
+                            msg.getString("sdpMid"),
+                            msg.getInt("sdpMLineIndex"),
+                            msg.getString("candidate")
+                    );
+                    peerConnection.addIceCandidate(candidate);
+                    break;
+            }
+        } catch (JSONException e) {
+            Log.e("Signaling", "Failed to parse message: " + e.getMessage());
+        }
+    }
+
+    private void sendSignalingMessage(String type, String payload) {
+        if (signalingSocket == null) return;
+        try {
+            JSONObject msg = new JSONObject();
+            msg.put("type", type);
+            msg.put("data", payload);
+            signalingSocket.send(msg.toString());
+        } catch (JSONException e) {
+            Log.e("Signaling", "Failed to send message: " + e.getMessage());
+        }
+    }
+
+    // ─── Streaming Controls ──────────────────────────────────────────────────────
+
+    private void startStreaming() {
+        if (signalingSocket == null) {
+            Toast.makeText(this, "Not connected to signaling server", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Create and send SDP offer — this kicks off the WebRTC handshake
+        MediaConstraints constraints = new MediaConstraints();
+        constraints.mandatory.add(new MediaConstraints.KeyValuePair("OfferToReceiveAudio", "false"));
+        constraints.mandatory.add(new MediaConstraints.KeyValuePair("OfferToReceiveVideo", "false"));
+
+        peerConnection.createOffer(new SdpObserver() {
+            @Override
+            public void onCreateSuccess(SessionDescription sdp) {
+                peerConnection.setLocalDescription(simpleSdpObserver("setLocalDesc"), sdp);
+                sendSignalingMessage("offer", sdpToJson(sdp));
+            }
+            @Override public void onSetSuccess() {}
+            @Override public void onCreateFailure(String s) { Log.e("WebRTC", "Offer failed: " + s); }
+            @Override public void onSetFailure(String s)    { Log.e("WebRTC", "Set SDP failed: " + s); }
+        }, constraints);
+
+        isStreaming = true;
+        recordButton.setText("Stop Streaming");
+    }
+
+    private void stopStreaming() {
+        isStreaming = false;
+        recordButton.setText("Start Streaming");
+        sendSignalingMessage("stop", "{}");
+    }
+
+    // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+    private SdpObserver simpleSdpObserver(String tag) {
+        return new SdpObserver() {
+            @Override public void onCreateSuccess(SessionDescription s) {}
+            @Override public void onSetSuccess() { Log.d("WebRTC", tag + " success"); }
+            @Override public void onCreateFailure(String s) { Log.e("WebRTC", tag + " create fail: " + s); }
+            @Override public void onSetFailure(String s)    { Log.e("WebRTC", tag + " set fail: " + s); }
+        };
+    }
+
+    private String sdpToJson(SessionDescription sdp) {
+        try {
+            JSONObject obj = new JSONObject();
+            obj.put("type", sdp.type.canonicalForm());
+            obj.put("sdp", sdp.description);
+            return obj.toString();
+        } catch (JSONException e) { return "{}"; }
+    }
+
+    private String iceToJson(IceCandidate candidate) {
+        try {
+            JSONObject obj = new JSONObject();
+            obj.put("sdpMid", candidate.sdpMid);
+            obj.put("sdpMLineIndex", candidate.sdpMLineIndex);
+            obj.put("candidate", candidate.sdp);
+            return obj.toString();
+        } catch (JSONException e) { return "{}"; }
+    }
+
+    // ─── Cleanup ─────────────────────────────────────────────────────────────────
+
+    private void releaseResources() {
+        if (videoCapturer != null) {
+            try { videoCapturer.stopCapture(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            videoCapturer.dispose();
+        }
+        if (surfaceTextureHelper != null) surfaceTextureHelper.dispose();
+        if (localVideoTrack != null)      localVideoTrack.dispose();
+        if (localAudioTrack != null)      localAudioTrack.dispose();
+        if (peerConnection != null)       peerConnection.close();
+        if (peerConnectionFactory != null) peerConnectionFactory.dispose();
+        if (eglBase != null)              eglBase.release();
+        if (localRenderer != null)        localRenderer.release();
+        if (signalingSocket != null)      signalingSocket.close(1000, "Activity destroyed");
+        if (client != null)               client.dispatcher().executorService().shutdown();
     }
 }
