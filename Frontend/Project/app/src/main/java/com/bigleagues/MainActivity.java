@@ -28,6 +28,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
 
     private Button loginBtn, signupBtn;
     private SessionManager sessionManager;
+    private boolean refreshAttempted;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,10 +57,15 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
 
     private void tryRestoreSessionAndNavigate() {
         if (!sessionManager.isLoggedIn()) {
+            refreshTokenThenNavigate();
             return;
         }
 
         String token = sessionManager.getAccessToken();
+        getUserAndNavigate(token);
+    }
+
+    private void getUserAndNavigate(String token) {
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.GET,
                 ApiEndpoints.AUTH_USER_URL,
@@ -69,7 +75,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
                     public void onResponse(JSONObject response) {
                         Long userId = response.optLong("id", -1L);
                         String username = response.optString("username", "");
-                        sessionManager.saveSession(token, null, username, userId);
+                        sessionManager.saveSession(null, null, username, userId);
                         launchHomeAndFinish();
                     }
                 },
@@ -78,7 +84,11 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
                     public void onErrorResponse(VolleyError error) {
                         Log.w("MainActivity", "Session restore failed", error);
                         if (shouldClearSession(error)) {
-                            sessionManager.clearSession();
+                            if (refreshAttempted) {
+                                sessionManager.clearSession();
+                            } else {
+                                refreshTokenThenNavigate();
+                            }
                         }
                     }
                 }
@@ -93,6 +103,25 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
         };
 
         VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(req);
+    }
+
+    private void refreshTokenThenNavigate() {
+        if (!sessionManager.hasRefreshToken()) {
+            return;
+        }
+
+        refreshAttempted = true;
+        sessionManager.refreshAccessToken(new SessionManager.RefreshCallback() {
+            @Override
+            public void onSuccess(String accessToken) {
+                getUserAndNavigate(accessToken);
+            }
+
+            @Override
+            public void onError(VolleyError error) {
+                sessionManager.clearSession();
+            }
+        });
     }
 
     private boolean shouldClearSession(VolleyError error) {

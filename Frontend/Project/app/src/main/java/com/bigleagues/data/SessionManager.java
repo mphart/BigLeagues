@@ -2,18 +2,39 @@ package com.bigleagues.data;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.Log;
+
+import com.android.volley.AuthFailureError;
+import com.android.volley.Request;
+import com.android.volley.Response;
+import com.android.volley.VolleyError;
+import com.android.volley.toolbox.StringRequest;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Manager class for handling user session data using SharedPreferences.
  * Stores and retrieves information like access tokens, usernames, and user IDs.
  */
 public class SessionManager {
+    public interface RefreshCallback {
+        void onSuccess(String accessToken);
+        void onError(VolleyError error);
+    }
+
     private static final String PREF_NAME = "big_leagues_session";
     private static final String KEY_IS_LOGGED_IN = "is_logged_in";
     private static final String KEY_ACCESS_TOKEN = "access_token";
     private static final String KEY_REFRESH_TOKEN = "refresh_token";
     private static final String KEY_USERNAME = "username";
     private static final String KEY_USER_ID = "user_id";
+    private static final String TAG = "SessionManager";
+    private final Context appContext;
     private final SharedPreferences prefs;
 
     /**
@@ -21,7 +42,8 @@ public class SessionManager {
      * @param context The application context to access SharedPreferences.
      */
     public SessionManager(Context context) {
-        prefs = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        appContext = context.getApplicationContext();
+        prefs = appContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
     }
 
     /**
@@ -59,6 +81,29 @@ public class SessionManager {
                 && !getAccessToken().isEmpty();
     }
 
+    /**
+     * Checks if a refresh token is available for requesting a new access token.
+     * @return True if the session contains a non-empty refresh token.
+     */
+    public boolean hasRefreshToken() {
+        String refreshToken = getRefreshToken();
+        return refreshToken != null && !refreshToken.isEmpty();
+    }
+
+    /**
+     * Replaces only the stored access token.
+     * @param accessToken The new access token.
+     */
+    public void saveAccessToken(String accessToken) {
+        if (accessToken == null || accessToken.isEmpty()) {
+            return;
+        }
+        prefs.edit()
+                .putBoolean(KEY_IS_LOGGED_IN, true)
+                .putString(KEY_ACCESS_TOKEN, accessToken)
+                .apply();
+    }
+
     /** @return The stored access token, or null if not set. */
     public String getAccessToken() {
         return prefs.getString(KEY_ACCESS_TOKEN, null);
@@ -67,6 +112,77 @@ public class SessionManager {
     /** @return The stored refresh token, or null if not set. */
     public String getRefreshToken() {
         return prefs.getString(KEY_REFRESH_TOKEN, null);
+    }
+
+    /**
+     * Requests a new access token from the refresh-token endpoint.
+     * The request sends the refresh token in both the JSON body and Authorization
+     * header so it can match either backend contract when the endpoint lands.
+     * @param callback Callback invoked when refresh succeeds or fails.
+     */
+    public void refreshAccessToken(RefreshCallback callback) {
+        String refreshToken = getRefreshToken();
+
+        if (refreshToken == null || refreshToken.isEmpty()) {
+            if (callback != null) {
+                callback.onError(new AuthFailureError("Missing refresh token"));
+            }
+            return;
+        }
+
+        StringRequest request = new StringRequest(
+                Request.Method.POST,
+                ApiEndpoints.AUTH_REFRESH_TOKEN_URL,
+                new Response.Listener<String>() {
+                    @Override
+                    public void onResponse(String response) {
+                        String accessToken = parseAccessToken(response);
+                        String nextRefreshToken = parseRefreshToken(response);
+
+                        if (accessToken == null || accessToken.isEmpty()) {
+                            Log.w(TAG, "Refresh response did not contain an access token");
+                            if (callback != null) {
+                                callback.onError(new AuthFailureError("Missing access token in refresh response"));
+                            }
+                            return;
+                        }
+
+                        saveSession(accessToken, nextRefreshToken, null, null);
+                        if (callback != null) {
+                            callback.onSuccess(accessToken);
+                        }
+                    }
+                },
+                new Response.ErrorListener() {
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+                        if (callback != null) {
+                            callback.onError(error);
+                        }
+                    }
+                }
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Authorization", "Bearer " + refreshToken);
+                headers.put("Content-Type", "application/json");
+                return headers;
+            }
+
+            @Override
+            public byte[] getBody() throws AuthFailureError {
+                JSONObject body = new JSONObject();
+                try {
+                    body.put("refreshToken", refreshToken);
+                } catch (JSONException e) {
+                    throw new AuthFailureError("Failed to build refresh request", e);
+                }
+                return body.toString().getBytes(StandardCharsets.UTF_8);
+            }
+        };
+
+        VolleySingleton.getInstance(appContext).addToRequestQueue(request);
     }
 
     /** @return The stored username, or null if not set. */
@@ -84,5 +200,70 @@ public class SessionManager {
      */
     public void clearSession() {
         prefs.edit().clear().apply();
+    }
+
+    /**
+     * Extracts an access token from either a JSON auth response or a legacy plain
+     * token response.
+     * @param response The raw response body.
+     * @return The access token, or null if none is present.
+     */
+    public static String parseAccessToken(String response) {
+        if (response == null) {
+            return null;
+        }
+
+        String trimmed = response.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+
+        if (!trimmed.startsWith("{")) {
+            return trimmed;
+        }
+
+        try {
+            JSONObject json = new JSONObject(trimmed);
+            String token = firstNonEmpty(
+                    json.optString("accessToken", null),
+                    json.optString("access_token", null),
+                    json.optString("token", null)
+            );
+            return token;
+        } catch (JSONException e) {
+            Log.w(TAG, "Failed to parse access token response", e);
+            return null;
+        }
+    }
+
+    /**
+     * Extracts a refresh token from a JSON auth response.
+     * @param response The raw response body.
+     * @return The refresh token, or null if none is present.
+     */
+    public static String parseRefreshToken(String response) {
+        if (response == null || !response.trim().startsWith("{")) {
+            return null;
+        }
+
+        try {
+            JSONObject json = new JSONObject(response);
+            return firstNonEmpty(
+                    json.optString("refreshToken", null),
+                    json.optString("refresh_token", null)
+            );
+        } catch (JSONException e) {
+            Log.w(TAG, "Failed to parse refresh token response", e);
+            return null;
+        }
+    }
+
+    private static String firstNonEmpty(String... values) {
+        for (String value : values) {
+            if (value != null && !value.isEmpty() && !"null".equalsIgnoreCase(value)) {
+                return value;
+            }
+        }
+        return null;
     }
 }

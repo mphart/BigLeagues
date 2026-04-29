@@ -35,6 +35,7 @@ public class LoginActivity extends AppCompatActivity {
     private Button submitBtn, forgotPassword;
     private EditText usernameText, passwordText;
     private SessionManager sessionManager;
+    private boolean refreshAttempted;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -81,9 +82,17 @@ public class LoginActivity extends AppCompatActivity {
                         Log.d("Volley Response", response);
 
                         // store the token in session manager
-                        sessionManager.saveSession(response, null, null, null);
+                        String accessToken = SessionManager.parseAccessToken(response);
+                        String refreshToken = SessionManager.parseRefreshToken(response);
 
-                        getUserFromToken(response);
+                        if (accessToken == null || accessToken.isEmpty()) {
+                            Toast.makeText(getApplicationContext(), "Login response did not include a token", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+
+                        sessionManager.saveSession(accessToken, refreshToken, null, null);
+
+                        getUserFromToken(accessToken);
 
                     }
                 },
@@ -139,7 +148,11 @@ public class LoginActivity extends AppCompatActivity {
                     public void onErrorResponse(VolleyError error) {
                         Log.e("Volley Error", error.toString());
                         if (shouldClearSession(error)) {
-                            sessionManager.clearSession();
+                            if (refreshAttempted) {
+                                sessionManager.clearSession();
+                            } else {
+                                refreshTokenThenGetUser();
+                            }
                         }
                     }
                 }
@@ -173,10 +186,30 @@ public class LoginActivity extends AppCompatActivity {
 
     private void tryRestoreSessionAndNavigate() {
         if (!sessionManager.isLoggedIn()) {
+            refreshTokenThenGetUser();
             return;
         }
         String token = sessionManager.getAccessToken();
         getUserFromToken(token);
+    }
+
+    private void refreshTokenThenGetUser() {
+        if (!sessionManager.hasRefreshToken()) {
+            return;
+        }
+
+        refreshAttempted = true;
+        sessionManager.refreshAccessToken(new SessionManager.RefreshCallback() {
+            @Override
+            public void onSuccess(String accessToken) {
+                getUserFromToken(accessToken);
+            }
+
+            @Override
+            public void onError(VolleyError error) {
+                sessionManager.clearSession();
+            }
+        });
     }
 
     private void launchHomeAndFinish() {

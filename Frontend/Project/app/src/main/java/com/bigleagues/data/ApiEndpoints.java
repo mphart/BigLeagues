@@ -14,6 +14,7 @@ public class ApiEndpoints {
     public static final String USER = "/user";
 
     public static final String AUTH_TOKEN_URL = BASE_URL + PORT + "/auth/tok";
+    public static final String AUTH_REFRESH_TOKEN_URL = BASE_URL + PORT + "/auth/refresh";
     public static final String AUTH_USER_URL = BASE_URL + PORT + "/user";
 
     public static final String URL_SIGNUP = BASE_URL + PORT + "/user";
