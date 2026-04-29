@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.*;
 import java.net.http.HttpResponse.ResponseInfo;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @Tag(name = "Teams", description = "CRUD operations for teams")
@@ -117,32 +118,34 @@ public class TeamController {
     }
   }
 
-  @Operation(summary = "Get team by name", description = "Returns a team matching the given team name (case-insensitive). Requires a valid Bearer token.")
+  @Operation(summary = "Get team by ID", description = "Returns a team matching the given id. Requires a valid Bearer token.")
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Successfully retrieved team", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"id\": 1, \"name\": \"Hawks\", \"sport\": \"Basketball\", \"leagueId\": 2}"))),
       @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or malformed Bearer token"))),
       @ApiResponse(responseCode = "404", description = "No team found with the given name", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Team not found"))),
       @ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Failed to fetch team: <reason>")))
   })
-  // GET /teams/{teamName}
-  // Allows you to search for a team by team name
-  @GetMapping("/team/{teamName}")
+  @GetMapping("/team/{id}")
   public ResponseEntity<?> listTeamByTeamID(
       @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
-      @PathVariable String teamName) {
-    if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
-    }
-
+      @PathVariable Long id) {
     try {
-      String tokenString = authHeader.substring(7).trim();
-      AccessToken token = AccessToken.parse(tokenString);
-      token.getRequiredContent();
-      // Fetches team by team name (NON-CASE-SENSITIVE)
-      Team fetchedTeam = teamRepository.findByNameIgnoreCase(teamName);
-      if (fetchedTeam == null) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Team not found");
+      User user = AccessToken.getUser(userRepository, authHeader);
+
+      if (user == null) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            .body("Missing or invalid Bearer token");
       }
+
+      // LIST_TEAMS permissions or part of the team
+
+      Optional<Team> team = teamRepository.findById(id);
+
+      if (team.isEmpty()) {
+        return ResponseEntity.notFound().build();
+      }
+
+      Team fetchedTeam = team.get();
 
       return ResponseEntity.ok(new TeamResponseDTO(
           fetchedTeam.getId(),
@@ -158,9 +161,6 @@ public class TeamController {
     }
   }
 
-  //
-  // GET /teams/{teamName}
-  // Allows you to search for a team by team name
   @GetMapping("/team/{id}/members")
   public ResponseEntity<?> listTeamMembersByTeamID(
       @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
@@ -176,6 +176,35 @@ public class TeamController {
       List<TeamMember> tms = teamMemberRepository.findAllByTeam_Id(id);
 
       return ResponseEntity.ok(tms.stream().map(TeamMember::toDTO));
+
+    } catch (IllegalArgumentException e) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or malformed Bearer token");
+    } catch (SecurityException e) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token: " + e.getMessage());
+    } catch (Exception e) {
+      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to fetch team: " + e.getMessage());
+    }
+  }
+
+  @GetMapping("/team/{id}/me")
+  public ResponseEntity<?> getSelfInfo(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @PathVariable Long id) {
+    try {
+      User user = AccessToken.getUser(userRepository, authHeader);
+
+      if (user == null) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            .body("Missing or invalid Bearer token");
+      }
+
+      Optional<TeamMember> tms = teamMemberRepository.findByTeam_IdAndUser_Id(id, user.getId());
+
+      if (tms.isEmpty()) {
+        return ResponseEntity.notFound().build();
+      }
+
+      return ResponseEntity.ok(tms.get().toDTO());
 
     } catch (IllegalArgumentException e) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or malformed Bearer token");

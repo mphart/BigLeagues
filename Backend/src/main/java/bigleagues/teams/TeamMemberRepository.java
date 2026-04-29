@@ -9,6 +9,8 @@ import java.util.List;
 public interface TeamMemberRepository extends JpaRepository<TeamMember, Long> {
   boolean existsByTeam_IdAndUser_Id(Long teamId, Long userId);
 
+  java.util.Optional<TeamMember> findByTeam_IdAndUser_Id(Long teamId, Long userId);
+
   List<TeamMember> findAllByTeam_Id(Long teamId);
 
   List<TeamMember> findAllByUser_Id(Long userId);
