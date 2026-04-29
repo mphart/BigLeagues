@@ -15,8 +15,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
-import com.bigleagues.MainActivity;
 import com.bigleagues.R;
+import com.bigleagues.WelcomeActivity;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.data.VolleySingleton;
 
@@ -179,7 +179,7 @@ public class EditUserActivity  extends AppCompatActivity {
                     
                     sessionManager.clearSession();
                     
-                    startActivity(new Intent(EditUserActivity.this, MainActivity.class));
+                    startActivity(new Intent(EditUserActivity.this, WelcomeActivity.class));
                     finishAffinity();
                 },
                 error -> {

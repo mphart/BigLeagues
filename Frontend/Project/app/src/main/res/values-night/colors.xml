@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="welcome_panel_fill">#C4000A18</color>
+    <color name="welcome_panel_stroke">#5D4D9DDF</color>
+    <color name="welcome_action_fill">#1A0B3E6E</color>
+    <color name="welcome_action_fill_pressed">#302369A7</color>
+    <color name="welcome_action_stroke">#A7AFC7D8</color>
+    <color name="welcome_action_text">#E7F5FF</color>
+    <color name="welcome_action_text_secondary">#72BCFF</color>
+    <color name="welcome_caption_text">#D8E9F4FF</color>
+    <color name="welcome_heading_text">#6FB8F1FF</color>
+</resources>

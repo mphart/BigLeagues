@@ -24,7 +24,7 @@ import org.json.JSONObject;
 import java.util.HashMap;
 import java.util.Map;
 
-public class MainActivity extends AppCompatActivity implements View.OnClickListener {
+public class WelcomeActivity extends AppCompatActivity implements View.OnClickListener {
 
     private Button loginBtn, signupBtn;
     private SessionManager sessionManager;
@@ -33,11 +33,11 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
+        setContentView(R.layout.activity_welcome);
 
         sessionManager = new SessionManager(this);
-        loginBtn = findViewById(R.id.btnLogin);
-        signupBtn = findViewById(R.id.btnSignup);
+        loginBtn = findViewById(R.id.btnWelcomeLogin);
+        signupBtn = findViewById(R.id.btnWelcomeSignup);
 
         loginBtn.setOnClickListener(this);
         signupBtn.setOnClickListener(this);
@@ -48,10 +48,10 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
     @Override
     public void onClick(View v) {
         int id = v.getId();
-        if (id == R.id.btnLogin) {
-            startActivity(new Intent(MainActivity.this, LoginActivity.class));
-        } else if (id == R.id.btnSignup) {
-            startActivity(new Intent(MainActivity.this, SignupActivity.class));
+        if (id == R.id.btnWelcomeLogin) {
+            startActivity(new Intent(WelcomeActivity.this, LoginActivity.class));
+        } else if (id == R.id.btnWelcomeSignup) {
+            startActivity(new Intent(WelcomeActivity.this, SignupActivity.class));
         }
     }
 
@@ -82,7 +82,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
                 new Response.ErrorListener() {
                     @Override
                     public void onErrorResponse(VolleyError error) {
-                        Log.w("MainActivity", "Session restore failed", error);
+                        Log.w("WelcomeActivity", "Session restore failed", error);
                         if (shouldClearSession(error)) {
                             if (refreshAttempted) {
                                 sessionManager.clearSession();
@@ -133,7 +133,7 @@ public class MainActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private void launchHomeAndFinish() {
-        Intent intent = new Intent(MainActivity.this, HomeActivity.class);
+        Intent intent = new Intent(WelcomeActivity.this, HomeActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();

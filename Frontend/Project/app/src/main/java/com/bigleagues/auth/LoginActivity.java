@@ -5,9 +5,11 @@ import androidx.appcompat.app.AppCompatActivity;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.InputType;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.Toast;
 
@@ -33,6 +35,7 @@ import java.util.Map;
 public class LoginActivity extends AppCompatActivity {
 
     private Button submitBtn, forgotPassword;
+    private CheckBox showPasswordCheck;
     private EditText usernameText, passwordText;
     private SessionManager sessionManager;
     private boolean refreshAttempted;
@@ -47,6 +50,7 @@ public class LoginActivity extends AppCompatActivity {
         usernameText = findViewById(R.id.usernameEditText);
         passwordText = findViewById(R.id.passwordEditText);
         submitBtn = findViewById(R.id.submitButton);
+        showPasswordCheck = findViewById(R.id.showPasswordCheckBox);
 
         submitBtn.setOnClickListener(new View.OnClickListener(){
             @Override
@@ -56,6 +60,16 @@ public class LoginActivity extends AppCompatActivity {
                         passwordText.getText().toString()
                 );
             }
+        });
+
+        showPasswordCheck.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            int cursorPosition = passwordText.getSelectionStart();
+            if (isChecked) {
+                passwordText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+            } else {
+                passwordText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            }
+            passwordText.setSelection(Math.max(0, cursorPosition));
         });
 
     }
@@ -101,6 +115,11 @@ public class LoginActivity extends AppCompatActivity {
                     public void onErrorResponse(VolleyError error) {
                         // Log the error details
                         Log.e("Volley Error", error.toString());
+                        Toast.makeText(
+                                getApplicationContext(),
+                                getLoginErrorMessage(error),
+                                Toast.LENGTH_LONG
+                        ).show();
 
                     }
                 }
@@ -225,5 +244,18 @@ public class LoginActivity extends AppCompatActivity {
         }
         int statusCode = error.networkResponse.statusCode;
         return statusCode == 401 || statusCode == 403;
+    }
+
+    private String getLoginErrorMessage(VolleyError error) {
+        if (error == null || error.networkResponse == null) {
+            return "Unable to log in. Check your connection and try again.";
+        }
+
+        int statusCode = error.networkResponse.statusCode;
+        if (statusCode == 400 || statusCode == 401 || statusCode == 403) {
+            return "Invalid username or password.";
+        }
+
+        return "Login failed. Please try again.";
     }
 }

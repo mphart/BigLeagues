@@ -2,7 +2,7 @@
 <androidx.appcompat.widget.LinearLayoutCompat
     xmlns:tools="http://schemas.android.com/tools"
     xmlns:android="http://schemas.android.com/apk/res/android"
-    tools:context=".MainActivity"
+    tools:context=".WelcomeActivity"
     android:layout_height="match_parent"
     android:layout_width="match_parent"
     android:orientation="vertical">
@@ -26,10 +26,17 @@
     <EditText android:id="@+id/passwordEditText"
         android:layout_width="200dp"
         android:layout_height="80dp"
-        android:layout_marginBottom="20dp"
         android:layout_gravity="center"
         android:hint="Password"
         android:inputType="textPassword" />
+
+    <CheckBox
+        android:id="@+id/showPasswordCheckBox"
+        android:layout_width="200dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginBottom="20dp"
+        android:text="Show password" />
 
     <Button android:id="@+id/submitButton"
         android:layout_width="200dp"

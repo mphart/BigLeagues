@@ -5,4 +5,13 @@
     <color name="red">#FFFF0000</color>
     <color name="lime">#FF4DCF02</color>
     <color name="blue">#0484cf</color>
+    <color name="welcome_panel_fill">#B80A1728</color>
+    <color name="welcome_panel_stroke">#7489BFEA</color>
+    <color name="welcome_action_fill">#261C5F9F</color>
+    <color name="welcome_action_fill_pressed">#3A2D7FBE</color>
+    <color name="welcome_action_stroke">#C5BFD7EC</color>
+    <color name="welcome_action_text">#D6ECFF</color>
+    <color name="welcome_action_text_secondary">#9FD2FF</color>
+    <color name="welcome_caption_text">#E4F3FBFF</color>
+    <color name="welcome_heading_text">#8BC9F6FF</color>
 </resources>
