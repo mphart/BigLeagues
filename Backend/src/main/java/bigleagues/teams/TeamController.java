@@ -25,6 +25,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.http.HttpResponse.ResponseInfo;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -95,7 +97,6 @@ public class TeamController {
       TeamMember ownerMembership = new TeamMember();
       ownerMembership.setTeam(saved);
       ownerMembership.setUser(creator);
-      // Whoever created the team is saved as the "OWNER"
       ownerMembership
           .setPermissions(Permissions.requires(Permissions.Role.ADMIN, Permissions.Role.GRANT_ADMIN).toBits());
       teamMemberRepository.save(ownerMembership);
@@ -157,6 +158,58 @@ public class TeamController {
     }
   }
 
+  //
+  // GET /teams/{teamName}
+  // Allows you to search for a team by team name
+  @GetMapping("/team/{id}/members")
+  public ResponseEntity<?> listTeamMembersByTeamID(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @PathVariable Long id) {
+    try {
+      User user = AccessToken.getUser(userRepository, authHeader);
+
+      if (user == null) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            .body("Missing or invalid Bearer token");
+      }
+
+      List<TeamMember> tms = teamMemberRepository.findAllByTeam_Id(id);
+
+      return ResponseEntity.ok(tms.stream().map(TeamMember::toDTO));
+
+    } catch (IllegalArgumentException e) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or malformed Bearer token");
+    } catch (SecurityException e) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token: " + e.getMessage());
+    } catch (Exception e) {
+      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to fetch team: " + e.getMessage());
+    }
+  }
+
+  @GetMapping("/me/teams")
+  public ResponseEntity<?> listMyTeams(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader) {
+    try {
+      User user = AccessToken.getUser(userRepository, authHeader);
+
+      if (user == null) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            .body("Missing or invalid Bearer token");
+      }
+
+      List<Team> teams = teamMemberRepository.findAllTeamsByUserId(user.getId());
+
+      return ResponseEntity.ok(teams.stream().map(Team::toResDTO));
+
+    } catch (IllegalArgumentException e) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or malformed Bearer token");
+    } catch (SecurityException e) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token: " + e.getMessage());
+    } catch (Exception e) {
+      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to fetch team: " + e.getMessage());
+    }
+  }
+
   // GET /teams/{teamName}
   // Allows you to search for a team by team name
   @GetMapping("/team/members/{teamName}")
@@ -196,6 +249,7 @@ public class TeamController {
       @ApiResponse(responseCode = "400", description = "Missing request fields, invalid team, invalid user, or duplicate membership", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "User is already a member of this team"))),
       @ApiResponse(responseCode = "500", description = "Unexpected server error", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "IllegalArgumentException: <reason>")))
   })
+
   @Transactional
   @PostMapping("/team/{teamId}/member")
   ResponseEntity<?> addTeamMember(
