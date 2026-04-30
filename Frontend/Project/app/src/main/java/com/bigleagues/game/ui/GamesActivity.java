@@ -18,6 +18,7 @@ import com.bigleagues.R;
 import com.bigleagues.game.adapter.GameAdapter;
 import com.bigleagues.game.api.GameService;
 import com.bigleagues.game.model.Game;
+import com.bigleagues.navigation.BottomNavHelper;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -48,6 +49,7 @@ public class GamesActivity extends AppCompatActivity {
 
         // Initializing UI components
         bindViews();
+        BottomNavHelper.setup(this, BottomNavHelper.TAB_HOME);
         api = new GameService(this);
 
         recyclerView.setLayoutManager(new LinearLayoutManager(GamesActivity.this));

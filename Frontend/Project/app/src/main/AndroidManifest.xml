@@ -59,6 +59,9 @@
             android:name=".profile.EditUserActivity"
             android:exported="false" />
         <activity
+            android:name=".profile.ViewUserActivity"
+            android:exported="false" />
+        <activity
             android:name=".game.ui.GamesActivity"
             android:exported="false" />
         <activity
@@ -78,6 +81,9 @@
             android:exported="false" />
         <activity
             android:name=".stream.ui.ViewStreamActivity"
+            android:exported="false" />
+        <activity
+            android:name=".AdminActivity"
             android:exported="false" />
         <activity
             android:name=".HomeActivity"

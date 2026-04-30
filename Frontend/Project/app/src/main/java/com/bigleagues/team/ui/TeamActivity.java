@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.bigleagues.R;
 import com.bigleagues.chat.ui.ChatActivity;
 import com.bigleagues.data.SessionManager;
+import com.bigleagues.navigation.BottomNavHelper;
 import com.bigleagues.team.TeamService;
 import com.bigleagues.team.model.Team;
 import com.google.android.material.button.MaterialButton;
@@ -37,6 +38,7 @@ public class TeamActivity extends AppCompatActivity {
         service = new TeamService(this);
         sessionManager = new SessionManager(this);
         bindViews();
+        BottomNavHelper.setup(this, BottomNavHelper.TAB_HOME);
         setupPlaceholderClickListeners();
 
         String teamName = getIntent().getStringExtra(EXTRA_TEAM_NAME);

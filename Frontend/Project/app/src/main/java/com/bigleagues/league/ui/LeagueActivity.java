@@ -22,6 +22,7 @@ import com.bigleagues.league.RuleService;
 import com.bigleagues.league.adapter.RulesPreviewAdapter;
 import com.bigleagues.league.model.League;
 import com.bigleagues.league.model.LeagueRule;
+import com.bigleagues.navigation.BottomNavHelper;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
@@ -56,6 +57,7 @@ public class LeagueActivity extends AppCompatActivity {
 
         bindViews();
         setupRulesPreview();
+        BottomNavHelper.setup(this, BottomNavHelper.TAB_HOME);
 
         Long leagueId = getIntent().getLongExtra("LEAGUE_ID", -1);
         currentLeagueId = leagueId;
