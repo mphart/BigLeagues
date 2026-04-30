@@ -2,9 +2,11 @@ package com.bigleagues.base;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.graphics.Outline;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -40,17 +42,28 @@ public abstract class BaseAuthenticatedActivity extends AppCompatActivity {
 
         ImageButton button = new ImageButton(this);
         button.setTag("global_ai_button");
-        button.setImageResource(com.bigleagues.R.drawable.ic_ai_robot);
-        button.setBackgroundResource(com.bigleagues.R.drawable.bg_send_button);
+        button.setImageResource(com.bigleagues.R.drawable.ic_ai_button);
+        button.setBackgroundResource(com.bigleagues.R.drawable.bg_ai_round_button);
+        button.setScaleType(ImageButton.ScaleType.CENTER_CROP);
+        button.setAdjustViewBounds(true);
+        int iconPadding = dp(2);
+        button.setPadding(iconPadding, iconPadding, iconPadding, iconPadding);
         button.setContentDescription("Open AI assistant");
 
-        int size = dp(56);
+        int size = dp(64);
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(size, size);
         params.gravity = Gravity.BOTTOM | Gravity.END;
         params.bottomMargin = dp(24);
         params.rightMargin = dp(16);
 
         button.setLayoutParams(params);
+        button.setClipToOutline(true);
+        button.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            }
+        });
         button.setOnClickListener(v -> openAiAssistant());
 
         root.addView(button);
