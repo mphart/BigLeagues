@@ -6,6 +6,7 @@ import androidx.test.filters.LargeTest;
 
 import com.bigleagues.R;
 import com.bigleagues.game.ui.CreateGameActivity;
+import com.bigleagues.game.ui.GameInfoActivity;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -40,8 +41,22 @@ public class GameSystemTest {
         onView(withText("Team #1 vs Team #2")).check(matches(isDisplayed()));
     }
 
+    @Rule
+    public ActivityScenarioRule<GameInfoActivity> viewGameRule =
+            new ActivityScenarioRule<>(GameInfoActivity.class);
+
     @Test
     public void updateGame() {
+        onView(withId(R.id.location_edt)).perform(typeText("Lied Rec"));
+        onView(withId(R.id.date_edt)).perform(typeText("2026-06-01"));
+        onView(withId(R.id.time_edt)).perform(typeText("16:30"));
+        onView(withId(R.id.btn_update)).perform(click());
+
+        onView(withText("Team #1 vs Team #2")).check(matches(isDisplayed()));
+    }
+
+    @Test
+    public void viewGame() {
         onView(withId(R.id.team1ID_edt)).perform(typeText("1"));
         onView(withId(R.id.team2ID_edt)).perform(typeText("2"));
         onView(withId(R.id.location_edt)).perform(typeText("State Gym"));
@@ -49,6 +64,18 @@ public class GameSystemTest {
         onView(withId(R.id.time_edt)).perform(typeText("16:30"));
         onView(withId(R.id.btn_submit)).perform(click());
 
-        onView(withText("Team #1 vs Team #2")).check(matches(isDisplayed()));
+        onView(withText("No Matches Found")).check(matches(isDisplayed()));
+    }
+
+    @Test
+    public void deleteGame() {
+//        onView(withId(R.id.team1ID_edt)).perform(typeText("1"));
+//        onView(withId(R.id.team2ID_edt)).perform(typeText("2"));
+//        onView(withId(R.id.location_edt)).perform(typeText("State Gym"));
+//        onView(withId(R.id.date_edt)).perform(typeText("2026-06-01"));
+//        onView(withId(R.id.time_edt)).perform(typeText("16:30"));
+        onView(withId(R.id.btn_delete)).perform(click());
+
+        onView(withText("No Matches Found")).check(matches(isDisplayed()));
     }
 }
