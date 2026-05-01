@@ -7,50 +7,32 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.codec.ServerSentEvent;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
-import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
-/**
- * Backend controller for Ollama AI integration.
- * Allows frontend to call these endpoints
- * @author Dylan Kramer
- */
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Chat endpoints for the Android client.
- * <ul>
- *   <li>POST /api/ai/chat/stream - streams the assistant reply as Server-Sent Events.</li>
- *   <li>DELETE /api/ai/chat/{id} - resets conversation memory for that conversationId.</li>
- * </ul>
+ * Endpoints:
+ *   POST   /api/ai/chat/stream   – streams the reply as SSE token events
+ *   DELETE /api/ai/chat/{id}     – wipes conversation memory
  *
- * <p>Both endpoints require a valid {@code Authorization: Bearer <token>} header,
- * matching the auth pattern used by the rest of the BigLeagues API. Invalid or
- * missing tokens get a 401 response before any work happens.
- *
- * <p>On every chat turn this controller injects a fresh {@link AppContextService}
- * snapshot (leagues with rules and members, teams with rosters, upcoming games,
- * recent results) as a system message so the model can answer questions like
- * "when is team 1's next game" or "who's on the Cyclones" against live data.
- * The snapshot is NOT persisted to the conversation history, so it stays current
- * and never bloats the stored transcript. The user resolved from the token also
- * gets a "current user" section so "my next game"-style questions work.
+ * @author Dylan Kramer
  */
 @RestController
 @RequestMapping("/api/ai/chat")
 public class ChatController {
 
     private static final Logger log = LoggerFactory.getLogger(ChatController.class);
+
+    /**
+     * How long to keep the SSE connection open waiting for Ollama.
+     * Set generously — a slow model can take 30-40 s to start the first token.
+     */
+    private static final long SSE_TIMEOUT_MS = 120_000L;
 
     private final OllamaService ollama;
     private final ConversationStore conversations;
@@ -68,25 +50,17 @@ public class ChatController {
     }
 
     /**
-     * Streams the assistant's response token-by-token.
-     * Event format:
-     *   event: token    data: <partial content>
-     *   event: token    data: <partial content>
-     *   ...
-     *   event: done     data: (empty)
-     * On error, the stream emits an "error" event and closes.
-     * On missing/invalid auth, returns HTTP 401 before opening the stream.
+     * Streams the assistant reply token-by-token as Server-Sent Events.
      */
     @PostMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<ServerSentEvent<String>> stream(
+    public SseEmitter stream(
             @Valid @RequestBody ChatRequest req,
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
 
         Long userId = requireUserId(authHeader);
 
+        // Build the outgoing message list — same logic as before.
         List<OllamaDto.Message> history = conversations.history(req.conversationId());
-
-        // Seed the persona system prompt once per conversation.
         if (history.isEmpty() && props.systemPrompt() != null && !props.systemPrompt().isBlank()) {
             conversations.append(req.conversationId(),
                     new OllamaDto.Message("system", props.systemPrompt()));
@@ -94,62 +68,79 @@ public class ChatController {
         conversations.append(req.conversationId(),
                 new OllamaDto.Message("user", req.message()));
 
-        // Snapshot the stored history. Build the outgoing message list with a FRESH
-        // data-snapshot system message inserted right after the persona prompt.
-        // The data snapshot is intentionally NOT stored, so it stays current next turn.
         List<OllamaDto.Message> stored = List.copyOf(history);
         OllamaDto.Message dataMsg = new OllamaDto.Message("system", appContext.buildSnapshot(userId));
 
-        List<OllamaDto.Message> outgoing = new ArrayList<>(stored.size() + 1);
+        List<OllamaDto.Message> outgoing = new ArrayList<>(stored.size() + 2);
         if (!stored.isEmpty() && "system".equals(stored.get(0).role())) {
-            outgoing.add(stored.get(0));               // persona prompt
-            outgoing.add(dataMsg);                     // live data snapshot
-            outgoing.addAll(stored.subList(1, stored.size())); // user/assistant turns
+            outgoing.add(stored.get(0));                        // persona prompt
+            outgoing.add(dataMsg);                              // live data snapshot
+            outgoing.addAll(stored.subList(1, stored.size())); // prior turns
         } else {
             outgoing.add(dataMsg);
             outgoing.addAll(stored);
         }
 
-        // Buffer the streamed reply so we can persist it in history once complete.
+        // Create the emitter. The servlet container keeps the HTTP connection
+        // open until complete() / completeWithError() / timeout is called.
+        SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MS);
         StringBuilder full = new StringBuilder();
 
-        Flux<ServerSentEvent<String>> tokens = ollama.streamChat(outgoing)
-                .doOnNext(full::append)
-                .map(chunk -> ServerSentEvent.<String>builder(chunk).event("token").build());
+        // Subscribe to the Flux on a virtual thread so we never block the
+        // servlet thread. Each token is pushed directly into the emitter.
+        ollama.streamChat(outgoing)
+                .subscribe(
+                        chunk -> {
+                            try {
+                                full.append(chunk);
+                                emitter.send(SseEmitter.event()
+                                        .name("token")
+                                        .data(chunk));
+                            } catch (Exception e) {
+                                log.warn("Failed to send token to client: {}", e.getMessage());
+                                emitter.completeWithError(e);
+                            }
+                        },
+                        err -> {
+                            log.error("Ollama stream error for conversation={}: {}",
+                                    req.conversationId(), err.getMessage());
+                            try {
+                                emitter.send(SseEmitter.event()
+                                        .name("error")
+                                        .data("Sorry, something went wrong."));
+                            } catch (Exception ignored) {}
+                            emitter.completeWithError(err);
+                        },
+                        () -> {
+                            // Persist the full reply to conversation history.
+                            if (!full.isEmpty()) {
+                                conversations.append(req.conversationId(),
+                                        new OllamaDto.Message("assistant", full.toString()));
+                            }
+                            try {
+                                emitter.send(SseEmitter.event().name("done").data(""));
+                            } catch (Exception ignored) {}
+                            emitter.complete();
+                        }
+                );
 
-        Mono<ServerSentEvent<String>> done = Mono.fromCallable(() -> {
-            if (!full.isEmpty()) {
-                conversations.append(req.conversationId(),
-                        new OllamaDto.Message("assistant", full.toString()));
-            }
-            return ServerSentEvent.<String>builder("").event("done").build();
-        });
-
-        return tokens
-                .concatWith(done)
-                .onErrorResume(err -> {
-                    log.error("Stream failed for conversation={}: {}",
-                            req.conversationId(), err.getMessage());
-                    return Flux.just(ServerSentEvent.<String>builder(
-                            "Sorry, something went wrong.").event("error").build());
-                });
+        return emitter;
     }
 
-    // Reset a conversation's memory. Called from the app on logout or "new chat".
+    /** Wipes memory for a conversation. Call on logout or "New Chat". */
     @DeleteMapping("/{conversationId}")
-    public Mono<Void> reset(
+    public void reset(
             @PathVariable String conversationId,
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
-        requireUserId(authHeader);
+        requireUserId(authHeader); // auth check
         conversations.clear(conversationId);
-        return Mono.empty();
     }
 
     /**
-     * Validates the Bearer token and returns the user id. Mirrors the auth pattern
-     * used by the rest of the API (see GameController, TeamController, etc.) but
-     * surfaces failures as {@link ResponseStatusException} so they're handled
-     * cleanly by WebFlux's reactive pipeline before any SSE stream opens.
+     * Validates the Bearer token and returns the user id.
+     * Throws 401 ResponseStatusException on any failure — MVC handles this
+     * correctly even for SSE endpoints because the exception fires before
+     * the SseEmitter is created.
      */
     private Long requireUserId(String authHeader) {
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {

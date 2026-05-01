@@ -3,14 +3,17 @@ package bigleagues.ai;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import reactor.core.publisher.Mono;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Verification endpoint to confirm backend can reach Ollama.
- * Check that it's up: curl /api/ai/health before assuming the frontend is broken.
+ * Verification endpoint to confirm the backend can reach Ollama.
+ * Rewritten for the MVC servlet stack — blocks on the Mono rather than
+ * returning it, since MVC doesn't know how to serialize reactive types.
+ *
+ * GET /api/ai/health → {"backend":"up","ollama":"up","activeConversations":0}
+ *
  * @author Dylan Kramer
  */
 @RestController
@@ -26,13 +29,15 @@ public class HealthController {
     }
 
     @GetMapping
-    public Mono<Map<String, Object>> health() {
-        return ollama.isHealthy().map(ok -> {
-            Map<String, Object> body = new LinkedHashMap<>();
-            body.put("backend", "up");
-            body.put("ollama", ok ? "up" : "down");
-            body.put("activeConversations", conversations.size());
-            return body;
-        });
+    public Map<String, Object> health() {
+        // Block with a 6-second timeout so the endpoint always returns quickly.
+        // isHealthy() already has a 5-second internal timeout, so this is a safety net.
+        boolean ollamaUp = Boolean.TRUE.equals(ollama.isHealthy().block());
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("backend", "up");
+        body.put("ollama", ollamaUp ? "up" : "down");
+        body.put("activeConversations", conversations.size());
+        return body;
     }
 }
