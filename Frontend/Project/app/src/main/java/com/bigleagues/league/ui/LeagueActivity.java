@@ -57,7 +57,7 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
 
         bindViews();
         setupRulesPreview();
-        BottomNavHelper.setup(this, BottomNavHelper.TAB_HOME);
+        BottomNavHelper.setup(this, BottomNavHelper.TAB_NONE);
 
         Long leagueId = getIntent().getLongExtra("LEAGUE_ID", -1);
         currentLeagueId = leagueId;

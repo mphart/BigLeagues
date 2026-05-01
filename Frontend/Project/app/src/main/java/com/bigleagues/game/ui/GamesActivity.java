@@ -49,7 +49,7 @@ public class GamesActivity extends BaseAuthenticatedActivity {
 
         // Initializing UI components
         bindViews();
-        BottomNavHelper.setup(this, BottomNavHelper.TAB_HOME);
+        BottomNavHelper.setup(this, BottomNavHelper.TAB_NONE);
         api = new GameService(this);
 
         recyclerView.setLayoutManager(new LinearLayoutManager(GamesActivity.this));

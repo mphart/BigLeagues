@@ -38,7 +38,7 @@ public class TeamActivity extends BaseAuthenticatedActivity {
         service = new TeamService(this);
         sessionManager = new SessionManager(this);
         bindViews();
-        BottomNavHelper.setup(this, BottomNavHelper.TAB_HOME);
+        BottomNavHelper.setup(this, BottomNavHelper.TAB_NONE);
         setupPlaceholderClickListeners();
 
         String teamName = getIntent().getStringExtra(EXTRA_TEAM_NAME);

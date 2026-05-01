@@ -11,7 +11,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
-import com.bigleagues.MainActivity;
+import com.bigleagues.WelcomeActivity;
 import com.bigleagues.R;
 import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.data.SessionManager;
@@ -95,7 +95,7 @@ public class ViewUserActivity extends AppCompatActivity {
         btnEditProfile.setOnClickListener(v -> startActivity(new Intent(this, EditUserActivity.class)));
         btnLogout.setOnClickListener(v -> {
             sessionManager.clearSession();
-            Intent intent = new Intent(this, MainActivity.class);
+            Intent intent = new Intent(this, WelcomeActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);
             finish();
