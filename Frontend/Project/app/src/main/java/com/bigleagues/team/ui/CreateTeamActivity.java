@@ -7,7 +7,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
+import com.bigleagues.base.BaseAuthenticatedActivity;
 
 import com.bigleagues.R;
 import com.bigleagues.team.TeamService;
@@ -16,7 +16,7 @@ import com.bigleagues.team.model.Team;
 /**
  * Activity for creating a new team inside an existing league.
  */
-public class CreateTeamActivity extends AppCompatActivity {
+public class CreateTeamActivity extends BaseAuthenticatedActivity {
     public static final String EXTRA_LEAGUE_ID = "LEAGUE_ID";
 
     private EditText nameEdt, sportEdt;
@@ -81,3 +81,4 @@ public class CreateTeamActivity extends AppCompatActivity {
         });
     }
 }
+
