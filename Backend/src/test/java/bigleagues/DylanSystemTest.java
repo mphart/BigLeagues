@@ -5,16 +5,31 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.*;
+import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketHttpHeaders;
+import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.client.standard.StandardWebSocketClient;
+import org.springframework.web.socket.handler.TextWebSocketHandler;
 
+import java.net.URI;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+import bigleagues.users.Password;
+import bigleagues.users.User;
+import bigleagues.users.UserDTO;
+import bigleagues.users.UserUpdateDTO;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -479,6 +494,376 @@ public class DylanSystemTest {
             silentDeleteTeam(t1);
             silentDeleteTeam(t2);
         }
+    }
+
+    // TEST 6: User CRUD lifecycle — covers all 4 UserController methods
+    //   POST /user, POST /user (duplicate), POST /user (missing field),
+    //   GET /user, PUT /user (email), PUT /user (wrong currentPassword -> 403),
+    //   DELETE /user/{name}, DELETE /user/{nonexistent} -> 404
+    @Test
+    @Order(6)
+    void testUserFullLifecycle() {
+        long ts = System.currentTimeMillis();
+        String tmpUsername = "DylanTmp_" + ts;
+        String tmpEmail    = "dyl_" + ts + "@t.com";
+        String tmpPassword = "longenoughpw";
+
+        Map<String, Object> create = new HashMap<>();
+        create.put("username", tmpUsername);
+        create.put("password", tmpPassword);
+        create.put("email",    tmpEmail);
+        create.put("name",     "Tmp User");
+        create.put("zipcode",  50011);
+        create.put("state",    "IA");
+
+        given().contentType(ContentType.JSON).body(create)
+                .when().post("/user")
+                .then().statusCode(200)
+                .body("message", containsString("created"));
+
+        boolean deleted = false;
+        try {
+            given().contentType(ContentType.JSON).body(create)
+                    .when().post("/user")
+                    .then().statusCode(400);
+
+            Map<String, Object> noPw = new HashMap<>(create);
+            noPw.remove("password");
+            noPw.put("username", tmpUsername + "_b");
+            noPw.put("email",    "dylb_" + ts + "@t.com");
+            given().contentType(ContentType.JSON).body(noPw)
+                    .when().post("/user")
+                    .then().statusCode(400);
+
+            given().header("Authorization", bearer)
+                    .when().get("/user")
+                    .then().statusCode(200)
+                    .body("username", equalTo(USERNAME));
+
+            String tmpBasic = Base64.getEncoder()
+                    .encodeToString((tmpUsername + ":" + tmpPassword).getBytes());
+            String tmpToken = given().header("Authorization", "Basic " + tmpBasic)
+                    .when().get("/auth/tok")
+                    .then().statusCode(200)
+                    .extract().asString();
+            String tmpBearer = "Bearer " + tmpToken;
+
+            String newEmail = "newer_" + ts + "@t.com";
+            Map<String, Object> emailUpdate = new HashMap<>();
+            emailUpdate.put("email", newEmail);
+            given().header("Authorization", tmpBearer)
+                    .contentType(ContentType.JSON).body(emailUpdate)
+                    .when().put("/user")
+                    .then().statusCode(200)
+                    .body("email", equalTo(newEmail));
+
+            Map<String, Object> badPw = new HashMap<>();
+            badPw.put("password",        "totallyDifferentPw");
+            badPw.put("currentPassword", "WRONG");
+            given().header("Authorization", tmpBearer)
+                    .contentType(ContentType.JSON).body(badPw)
+                    .when().put("/user")
+                    .then().statusCode(403);
+
+            given().when().delete("/user/" + tmpUsername)
+                    .then().statusCode(200);
+            deleted = true;
+
+            given().when().delete("/user/zzz_no_such_user_xyz_99999")
+                    .then().statusCode(404);
+
+        } finally {
+            if (!deleted) {
+                try { given().when().delete("/user/" + tmpUsername); } catch (Exception ignored) {}
+            }
+        }
+    }
+
+    // TEST 7: Chat WebSockets — covers @OnOpen / @OnMessage / @OnClose for
+    // TeamChatSocket and @OnOpen / @OnClose for LeagueChatSocket. Uses Spring's
+    // StandardWebSocketClient (already on the classpath via spring-boot-starter-websocket).
+    @Test
+    @Order(7)
+    void testChatSocketsRoundTrip() throws Exception {
+        StandardWebSocketClient client = new StandardWebSocketClient();
+        WebSocketHttpHeaders headers = new WebSocketHttpHeaders();
+        headers.add("Authorization", bearer);
+
+        Long teamId = createTeam("chat");
+        try {
+            URI teamUri = URI.create("ws://localhost:" + port + "/chat/team/" + teamId);
+            WebSocketSession teamSession = client.execute(
+                    new TextWebSocketHandler() { },
+                    headers, teamUri).get(5, TimeUnit.SECONDS);
+
+            assertNotNull(teamSession);
+            try {
+                Thread.sleep(500); // let server-side @OnOpen settle
+                if (teamSession.isOpen()) {
+                    teamSession.sendMessage(new TextMessage("hello team"));
+                    Thread.sleep(300);
+                }
+            } finally {
+                if (teamSession.isOpen()) teamSession.close();
+            }
+
+            URI leagueUri = URI.create("ws://localhost:" + port + "/chat/league/" + LEAGUE_ID);
+            WebSocketSession leagueSession = client.execute(
+                    new TextWebSocketHandler() { },
+                    headers, leagueUri).get(5, TimeUnit.SECONDS);
+
+            assertNotNull(leagueSession);
+            try {
+                Thread.sleep(500);
+                if (leagueSession.isOpen()) {
+                    try { leagueSession.sendMessage(new TextMessage("hello league")); } catch (Exception ignored) {}
+                    Thread.sleep(300);
+                }
+            } finally {
+                if (leagueSession.isOpen()) leagueSession.close();
+            }
+        } finally {
+            silentDeleteTeam(teamId);
+        }
+    }
+
+    // TEST 8: User branch coverage — every remaining branch in UserController.
+    //   GET /user            — 400 (Spring required=true, no header),
+    //                          401 (header present, non-Bearer scheme),
+    //                          400 (Bearer with malformed token -> catch(Exception))
+    //   PUT /user            — 401 (no Authorization), 401 (non-Bearer scheme),
+    //                          400 (Bearer with malformed token),
+    //                          400 (password set but currentPassword missing)
+    //   POST /user           — 400 (duplicate email, empty body)
+    //   DELETE /user/{name}  — already 200 + 404 in Test 6
+    @Test
+    @Order(8)
+    void testUserExtraCoverage() {
+        // GET /user — Spring rejects when required header is absent (400 from MissingRequestHeader)
+        given().when().get("/user").then().statusCode(400);
+        // GET /user — header present but not Bearer scheme -> manual 401 branch
+        given().header("Authorization", "NotBearer abc")
+                .when().get("/user").then().statusCode(401);
+        // GET /user — Bearer with unparseable token -> catch(Exception) "Malformed token" -> 400
+        given().header("Authorization", "Bearer not-a-real-token-12345")
+                .when().get("/user").then().statusCode(400);
+
+        // PUT /user — no header (required=false) -> manual 401 branch
+        given().contentType(ContentType.JSON).body(new HashMap<>())
+                .when().put("/user").then().statusCode(401);
+        // PUT /user — header present but not Bearer -> manual 401 branch
+        given().header("Authorization", "NotBearer abc")
+                .contentType(ContentType.JSON)
+                .body(Map.of("email", "x_" + System.currentTimeMillis() + "@t.com"))
+                .when().put("/user").then().statusCode(401);
+        // PUT /user — Bearer with unparseable token -> catch(Exception) -> 400
+        given().header("Authorization", "Bearer not-a-real-token-12345")
+                .contentType(ContentType.JSON)
+                .body(Map.of("email", "x_" + System.currentTimeMillis() + "@t.com"))
+                .when().put("/user").then().statusCode(400);
+
+        Map<String, Object> pwNoCurrent = new HashMap<>();
+        pwNoCurrent.put("password", "longenoughpw");
+        given().header("Authorization", bearer)
+                .contentType(ContentType.JSON).body(pwNoCurrent)
+                .when().put("/user").then().statusCode(400);
+
+        long ts = System.currentTimeMillis();
+        String dupEmail = "dup_" + ts + "@t.com";
+        String userA    = "DupA_" + ts;
+        String userB    = "DupB_" + ts;
+
+        Map<String, Object> a = new HashMap<>();
+        a.put("username", userA);
+        a.put("password", "longenoughpw");
+        a.put("email",    dupEmail);
+        a.put("name",     "A");
+        a.put("zipcode",  50011);
+        a.put("state",    "IA");
+
+        given().contentType(ContentType.JSON).body(a)
+                .when().post("/user").then().statusCode(200);
+
+        try {
+            Map<String, Object> b = new HashMap<>(a);
+            b.put("username", userB);
+            given().contentType(ContentType.JSON).body(b)
+                    .when().post("/user").then().statusCode(400);
+
+            given().contentType(ContentType.JSON).body("{}")
+                    .when().post("/user").then().statusCode(400);
+        } finally {
+            try { given().when().delete("/user/" + userA); } catch (Exception ignored) {}
+        }
+    }
+
+    // TEST 9: Branches in PUT /user that the earlier user tests skipped.
+    //   - Successful password change with the correct currentPassword
+    //     (covers User.getPassword(), Password.getPassword/setPassword on the success path)
+    //   - Successful username change via PUT /user (covers User.setUsername in the update flow)
+    //   - PUT /user with an empty body — none of the update branches fire, still 200
+    @Test
+    @Order(9)
+    void testUserUpdatePasswordAndUsername() {
+        long ts = System.currentTimeMillis();
+        String tmpUsername = "DylanPwd_" + ts;
+        String tmpEmail    = "pwd_" + ts + "@t.com";
+        String tmpPassword = "longenoughpw";
+
+        Map<String, Object> create = new HashMap<>();
+        create.put("username", tmpUsername);
+        create.put("password", tmpPassword);
+        create.put("email",    tmpEmail);
+        create.put("name",     "Pwd User");
+        create.put("zipcode",  50011);
+        create.put("state",    "IA");
+
+        given().contentType(ContentType.JSON).body(create)
+                .when().post("/user").then().statusCode(200);
+
+        String currentUsername = tmpUsername;
+        boolean deleted = false;
+        try {
+            String basic = Base64.getEncoder()
+                    .encodeToString((tmpUsername + ":" + tmpPassword).getBytes());
+            String tmpToken = given().header("Authorization", "Basic " + basic)
+                    .when().get("/auth/tok").then().statusCode(200).extract().asString();
+            String tmpBearer = "Bearer " + tmpToken;
+
+            // Successful password change with correct currentPassword
+            String newPassword = "anotherlongpw";
+            Map<String, Object> pwUpdate = new HashMap<>();
+            pwUpdate.put("password",        newPassword);
+            pwUpdate.put("currentPassword", tmpPassword);
+            given().header("Authorization", tmpBearer)
+                    .contentType(ContentType.JSON).body(pwUpdate)
+                    .when().put("/user").then().statusCode(200);
+
+            // Confirm the new password works for re-auth
+            String basic2 = Base64.getEncoder()
+                    .encodeToString((tmpUsername + ":" + newPassword).getBytes());
+            given().header("Authorization", "Basic " + basic2)
+                    .when().get("/auth/tok").then().statusCode(200);
+
+            // Successful username change
+            String renamed = tmpUsername + "_v2";
+            Map<String, Object> userUpdate = new HashMap<>();
+            userUpdate.put("username", renamed);
+            given().header("Authorization", tmpBearer)
+                    .contentType(ContentType.JSON).body(userUpdate)
+                    .when().put("/user").then().statusCode(200)
+                    .body("username", equalTo(renamed));
+            currentUsername = renamed;
+
+            // PUT with no actionable fields — exercises the "isUpdated == false" path
+            given().header("Authorization", tmpBearer)
+                    .contentType(ContentType.JSON).body(new HashMap<>())
+                    .when().put("/user").then().statusCode(200);
+
+            given().when().delete("/user/" + currentUsername).then().statusCode(200);
+            deleted = true;
+        } finally {
+            if (!deleted) {
+                try { given().when().delete("/user/" + currentUsername); } catch (Exception ignored) {}
+            }
+        }
+    }
+
+    // TEST 10: Direct unit coverage for the User entity. JPA uses field access
+    // on field-annotated entities, so Lombok-generated getters/setters aren't
+    // exercised by ORM hydration — invoke them explicitly.
+    @Test
+    @Order(10)
+    void testUserEntityUnit() {
+        User u = new User();
+        u.setId(42L);
+        u.setUsername("alice");
+        u.setEmail("alice@x.com");
+        u.setName("Alice");
+        u.setZipcode(12345);
+        u.setState("IA");
+        u.setIfActive(false);
+
+        Password pw = new Password();
+        u.setPassword(pw);
+
+        assertEquals(42L,           u.getId());
+        assertEquals("alice",       u.getUsername());
+        assertEquals("alice@x.com", u.getEmail());
+        assertEquals("Alice",       u.getName());
+        assertEquals(12345,         u.getZipcode());
+        assertEquals("IA",          u.getState());
+        assertFalse(u.isIfActive());
+        assertEquals(pw,            u.getPassword());
+
+        // 5-arg convenience constructor — used by UserController.createUser
+        User u2 = new User("Bob", "bob", "bob@x.com", "TX", 99999);
+        assertEquals("Bob",       u2.getName());
+        assertEquals("bob",       u2.getUsername());
+        assertEquals("bob@x.com", u2.getEmail());
+        assertEquals("TX",        u2.getState());
+        assertEquals(99999,       u2.getZipcode());
+        assertTrue(u2.isIfActive()); // default true
+
+        // Lombok @AllArgsConstructor — fields in declaration order
+        // (id, username, password, email, name, zipcode, state, ifActive)
+        User u3 = new User(7L, "carol", null, "carol@x.com", "Carol", 11111, "MN", true);
+        assertEquals(7L,            u3.getId());
+        assertEquals("carol",       u3.getUsername());
+        assertEquals("carol@x.com", u3.getEmail());
+        assertEquals("Carol",       u3.getName());
+        assertEquals(11111,         u3.getZipcode());
+        assertEquals("MN",          u3.getState());
+        assertTrue(u3.isIfActive());
+    }
+
+    // TEST 11: Direct unit coverage for the Password entity.
+    @Test
+    @Order(11)
+    void testPasswordEntityUnit() {
+        Password p = new Password();
+        User u = new User();
+        u.setId(5L);
+        p.setId(5L);
+        p.setUser(u);
+        p.setPassword("secret");
+
+        assertEquals(5L,       p.getId());
+        assertEquals(u,        p.getUser());
+        assertEquals("secret", p.getPassword());
+
+        p.setPassword("rotated");
+        assertEquals("rotated", p.getPassword());
+    }
+
+    // TEST 12: Record accessor coverage for UserDTO and UserUpdateDTO.
+    @Test
+    @Order(12)
+    void testUserRecords() {
+        UserDTO dto = new UserDTO(1L, "u", "e@e.com");
+        assertEquals(1L,        dto.id());
+        assertEquals("u",       dto.username());
+        assertEquals("e@e.com", dto.email());
+
+        UserUpdateDTO upd = new UserUpdateDTO(
+                "uname", "e@e.com", "cur", "Name", 12345, "IA", "newpassword");
+        assertEquals("uname",       upd.username());
+        assertEquals("e@e.com",     upd.email());
+        assertEquals("cur",         upd.currentPassword());
+        assertEquals("Name",        upd.name());
+        assertEquals(12345,         upd.zipcode());
+        assertEquals("IA",          upd.state());
+        assertEquals("newpassword", upd.password());
+
+        UserUpdateDTO copy = new UserUpdateDTO(
+                "uname", "e@e.com", "cur", "Name", 12345, "IA", "newpassword");
+        assertEquals(upd, copy);
+        assertEquals(upd.hashCode(), copy.hashCode());
+        assertNotNull(upd.toString());
+
+        UserUpdateDTO different = new UserUpdateDTO(
+                "other", "e@e.com", "cur", "Name", 12345, "IA", "newpassword");
+        assertNotEquals(upd, different);
     }
 
     //HEPLER METHODS
