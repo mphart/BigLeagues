@@ -98,10 +98,13 @@ public class ChatController {
                                         .data(chunk));
                             } catch (Exception e) {
                                 log.warn("Failed to send token to client: {}", e.getMessage());
-                                emitter.completeWithError(e);
+                                emitter.complete();
                             }
                         },
                         err -> {
+                            // Use complete() not completeWithError() — completeWithError triggers
+                            // Spring's exception handler which tries to serialize a LinkedHashMap
+                            // as text/event-stream and throws HttpMessageNotWritableException.
                             log.error("Ollama stream error for conversation={}: {}",
                                     req.conversationId(), err.getMessage());
                             try {
@@ -109,7 +112,7 @@ public class ChatController {
                                         .name("error")
                                         .data("Sorry, something went wrong."));
                             } catch (Exception ignored) {}
-                            emitter.completeWithError(err);
+                            emitter.complete();
                         },
                         () -> {
                             // Persist the full reply to conversation history.
@@ -138,9 +141,6 @@ public class ChatController {
 
     /**
      * Validates the Bearer token and returns the user id.
-     * Throws 401 ResponseStatusException on any failure — MVC handles this
-     * correctly even for SSE endpoints because the exception fires before
-     * the SseEmitter is created.
      */
     private Long requireUserId(String authHeader) {
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
