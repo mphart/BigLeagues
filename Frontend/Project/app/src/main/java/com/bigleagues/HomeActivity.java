@@ -10,9 +10,10 @@ import android.widget.LinearLayout;
 import android.widget.Button;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
+import com.bigleagues.base.BaseAuthenticatedActivity;
 
 import com.bigleagues.auth.LoginActivity;
+import com.bigleagues.ai.AiService;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.game.ui.GamesActivity;
 import com.bigleagues.league.ui.CreateLeagueActivity;
@@ -24,7 +25,7 @@ import com.bigleagues.stream.ui.HostStreamActivity;
 import com.bigleagues.stream.ui.ViewStreamActivity;
 import com.google.android.material.card.MaterialCardView;
 
-public class HomeActivity extends AppCompatActivity {
+public class HomeActivity extends BaseAuthenticatedActivity {
 
     MaterialCardView cardProfile, cardLeague, cardGames, cardCreateLeague, cardCreateTeam, cardViewTeam, cardStream, cardWatch;
     private Button logoutBtn;
@@ -100,6 +101,7 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private void logoutAndNavigateToLogin() {
+        new AiService(this).resetConversation();
         sessionManager.clearSession();
         Intent intent = new Intent(this, LoginActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -212,3 +214,4 @@ public class HomeActivity extends AppCompatActivity {
                 .show();
     }
 }
+

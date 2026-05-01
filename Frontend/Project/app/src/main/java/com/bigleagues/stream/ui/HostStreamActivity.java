@@ -22,7 +22,7 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
+import com.bigleagues.base.BaseAuthenticatedActivity;
 import androidx.camera.core.CameraSelector;
 import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.ImageProxy;
@@ -54,7 +54,7 @@ import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 import okio.ByteString;
 
-public class HostStreamActivity extends AppCompatActivity {
+public class HostStreamActivity extends BaseAuthenticatedActivity {
     public static final String EXTRA_LEAGUE_ID = "LEAGUE_ID";
     public static final String EXTRA_STREAM_ID = "STREAM_ID";
 
@@ -321,3 +321,4 @@ public class HostStreamActivity extends AppCompatActivity {
         if (cameraProvider != null) cameraProvider.unbindAll();
     }
 }
+
