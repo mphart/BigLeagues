@@ -32,15 +32,6 @@ import java.util.stream.Collectors;
 
 /**
  * Builds a compact text snapshot of the BigLeagues database for use as context
- * by the AI chat model. The snapshot is injected as a system message on every
- * chat turn so the LLM can answer questions like "when is team 1's next game",
- * "who's on the Cyclones", "who runs league 2", and "what are the rules for
- * league 1" using live data instead of guessing.
- *
- * Caps are tuned for llama3.2:1b which has a 4096 token context window.
- * A hard 8000-character truncation guard ensures the snapshot never overflows
- * the context window regardless of database size.
- *
  * @author Dylan Kramer
  */
 @Service
@@ -51,23 +42,14 @@ public class AppContextService {
     /** How long the base snapshot stays cached. Keeps chat fast under load. */
     private static final long CACHE_TTL_MS = 30_000L;
 
-    /**
-     * Caps tuned for llama3.2:1b (4096 token context window).
-     * llama3.2 (3b) users can safely raise these.
-     */
-    private static final int MAX_UPCOMING_GAMES    = 5;
-    private static final int MAX_RECENT_GAMES      = 5;
-    private static final int MAX_ROSTER_PER_TEAM   = 5;
-    private static final int MAX_MEMBERS_PER_LEAGUE = 5;
-    private static final int MAX_RULES_PER_LEAGUE  = 5;
+    /** Caps to keep the snapshot from blowing up the prompt on large datasets. */
+    private static final int MAX_UPCOMING_GAMES     = 30;
+    private static final int MAX_RECENT_GAMES       = 10;
+    private static final int MAX_ROSTER_PER_TEAM    = 25;
+    private static final int MAX_MEMBERS_PER_LEAGUE = 25;
+    private static final int MAX_RULES_PER_LEAGUE   = 20;
+    private static final int MAX_SNAPSHOT_CHARS = 32000;
 
-    /**
-     * Hard character cap on the snapshot. Rough rule: 1 token ≈ 4 chars.
-     * Reserve ~2000 tokens for conversation + reply → 2000 tokens for context = 8000 chars.
-     */
-    private static final int MAX_SNAPSHOT_CHARS = 8000;
-
-    /** Human-readable, unambiguous time format for the LLM to reason about. */
     private static final DateTimeFormatter HUMAN_TIME =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'").withZone(ZoneOffset.UTC);
 
@@ -159,7 +141,7 @@ public class AppContextService {
         Map<Long, String> teamName = new HashMap<>();
         for (Team t : teams) teamName.put(t.getId(), t.getName());
 
-        // ---- Leagues ----
+        //Leagues
         sb.append("LEAGUES:\n");
         for (League l : leagues) {
             sb.append("  id=").append(l.getId())
@@ -184,7 +166,7 @@ public class AppContextService {
         }
         sb.append('\n');
 
-        // ---- Teams ----
+        //Teams
         sb.append("TEAMS:\n");
         for (Team t : teams) {
             sb.append("  id=").append(t.getId())
@@ -204,7 +186,7 @@ public class AppContextService {
         }
         sb.append('\n');
 
-        // ---- Upcoming games ----
+        //Upcoming games
         Instant now = Instant.now();
         List<Game> upcoming = allGames.stream()
                 .filter(g -> g.getStatus() == GameStatus.SCHEDULED || g.getStatus() == GameStatus.IN_PROGRESS)

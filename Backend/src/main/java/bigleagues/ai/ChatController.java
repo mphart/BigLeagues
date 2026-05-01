@@ -28,10 +28,6 @@ public class ChatController {
 
     private static final Logger log = LoggerFactory.getLogger(ChatController.class);
 
-    /**
-     * How long to keep the SSE connection open waiting for Ollama.
-     * Set generously — a slow model can take 30-40 s to start the first token.
-     */
     private static final long SSE_TIMEOUT_MS = 120_000L;
 
     private final OllamaService ollama;
@@ -49,9 +45,6 @@ public class ChatController {
         this.appContext = appContext;
     }
 
-    /**
-     * Streams the assistant reply token-by-token as Server-Sent Events.
-     */
     @PostMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(
             @Valid @RequestBody ChatRequest req,
@@ -130,7 +123,7 @@ public class ChatController {
         return emitter;
     }
 
-    /** Wipes memory for a conversation. Call on logout or "New Chat". */
+    // Wipes memory for a conversation. Call on logout or "New Chat".
     @DeleteMapping("/{conversationId}")
     public void reset(
             @PathVariable String conversationId,
