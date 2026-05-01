@@ -21,5 +21,9 @@ public class PlaceBetPage extends AppCompatActivity {
 
     }
 
+    private void bindViews() {}
+
+    private void setOnClickListeners() {}
+
 
 }
