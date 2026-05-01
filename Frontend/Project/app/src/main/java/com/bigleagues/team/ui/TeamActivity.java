@@ -8,7 +8,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import com.bigleagues.base.BaseAuthenticatedActivity;
 
 import com.bigleagues.R;
 import com.bigleagues.chat.ui.ChatActivity;
@@ -21,7 +21,7 @@ import com.google.android.material.button.MaterialButton;
 /**
  * Activity for displaying details about a specific team.
  */
-public class TeamActivity extends AppCompatActivity {
+public class TeamActivity extends BaseAuthenticatedActivity {
     public static final String EXTRA_TEAM_NAME = "TEAM_NAME";
 
     private TextView tvTeamName, tvTeamSport, tvTeamLeague, tvTeamStatus;
@@ -171,3 +171,4 @@ public class TeamActivity extends AppCompatActivity {
         tvTeamStatus.setText("Team ID: " + (team.id != null ? team.id : "N/A"));
     }
 }
+

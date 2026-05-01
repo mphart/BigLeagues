@@ -1,6 +1,6 @@
 package com.bigleagues.game.ui;
 
-import androidx.appcompat.app.AppCompatActivity;
+import com.bigleagues.base.BaseAuthenticatedActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -28,7 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class GamesActivity extends AppCompatActivity {
+public class GamesActivity extends BaseAuthenticatedActivity {
     // UI components
     private Button btnCreateGame, btnGamesActivityFilter;
     private TextView gameListHeader;
@@ -130,3 +130,4 @@ public class GamesActivity extends AppCompatActivity {
         });
     }
 }
+

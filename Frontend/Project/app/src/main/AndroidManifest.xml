@@ -26,6 +26,9 @@
             android:exported="false" />
 
         <activity
+            android:name=".ai.ui.AiChatActivity"
+            android:exported="false" />
+        <activity
             android:name=".chat.ui.ChatActivity"
             android:exported="false" />
         <activity

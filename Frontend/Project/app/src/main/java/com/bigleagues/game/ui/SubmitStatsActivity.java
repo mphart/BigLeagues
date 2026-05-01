@@ -11,7 +11,7 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
+import com.bigleagues.base.BaseAuthenticatedActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -26,7 +26,7 @@ import com.bigleagues.game.model.GameStat;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SubmitStatsActivity extends AppCompatActivity {
+public class SubmitStatsActivity extends BaseAuthenticatedActivity {
 
     TextView headingText;
     Button addButton, submitButton, backButton;
@@ -186,3 +186,4 @@ public class SubmitStatsActivity extends AppCompatActivity {
         });
     }
 }
+

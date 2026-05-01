@@ -12,13 +12,13 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
+import com.bigleagues.base.BaseAuthenticatedActivity;
 
 import com.bigleagues.R;
 import com.bigleagues.game.api.GameService;
 import com.bigleagues.game.model.Game;
 
-public class GameInfoActivity extends AppCompatActivity {
+public class GameInfoActivity extends BaseAuthenticatedActivity {
 
     TextView headingText, teamsText;
     EditText locationText, dateText, timeText;
@@ -229,4 +229,5 @@ public class GameInfoActivity extends AppCompatActivity {
     }
 
 }
+
 

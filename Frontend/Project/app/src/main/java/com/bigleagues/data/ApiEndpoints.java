@@ -33,6 +33,8 @@ public class ApiEndpoints {
 
     public static final String WS_URL = "ws://coms-3090-020.class.las.iastate.edu:8080";
     public static final String WS_MOCK = "ws://grant.misc.iastate.edu:8080";
+    public static final String AI_STREAM_URL = BASE_URL + PORT + "/api/ai/chat/stream";
+    public static final String AI_RESET_URL = BASE_URL + PORT + "/api/ai/chat";
 
     public static String leagueById(long id) {
         return BASE_URL + PORT + LEAGUE + "/" + id;

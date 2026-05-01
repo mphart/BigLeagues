@@ -9,7 +9,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import com.bigleagues.base.BaseAuthenticatedActivity;
 
 import com.bigleagues.HomeActivity;
 import com.bigleagues.R;
@@ -19,7 +19,7 @@ import com.bigleagues.team.model.Team;
 /**
  * Simple form for updating an existing team name and sport.
  */
-public class UpdateTeamActivity extends AppCompatActivity {
+public class UpdateTeamActivity extends BaseAuthenticatedActivity {
     public static final String EXTRA_TEAM_ID = "TEAM_ID";
     public static final String EXTRA_TEAM_NAME = "TEAM_NAME";
     public static final String EXTRA_TEAM_SPORT = "TEAM_SPORT";
@@ -98,3 +98,4 @@ public class UpdateTeamActivity extends AppCompatActivity {
         });
     }
 }
+
