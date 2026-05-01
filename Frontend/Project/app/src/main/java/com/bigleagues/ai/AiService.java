@@ -1,6 +1,7 @@
 package com.bigleagues.ai;
 
 import android.content.Context;
+import android.util.Log;
 
 import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.data.SessionManager;
@@ -8,6 +9,8 @@ import com.bigleagues.data.SessionManager;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.net.SocketTimeoutException;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -19,6 +22,7 @@ import okhttp3.Response;
 import okio.BufferedSource;
 
 public class AiService {
+    private static final String TAG = "AiService";
     private static final MediaType JSON = MediaType.parse("application/json; charset=utf-8");
 
     private final OkHttpClient client;
@@ -26,7 +30,11 @@ public class AiService {
     private final ExecutorService executor;
 
     public AiService(Context context) {
-        this.client = new OkHttpClient.Builder().build();
+        this.client = new OkHttpClient.Builder()
+                .connectTimeout(20, TimeUnit.SECONDS)
+                .readTimeout(0, TimeUnit.MILLISECONDS)
+                .writeTimeout(30, TimeUnit.SECONDS)
+                .build();
         this.sessionManager = new SessionManager(context);
         this.executor = Executors.newSingleThreadExecutor();
     }
@@ -54,17 +62,28 @@ public class AiService {
         executor.execute(() -> {
             StringBuilder fullResponse = new StringBuilder();
             try {
+                String convoId = conversationId();
+                String token = sessionManager.getAccessToken();
                 JSONObject bodyJson = new JSONObject();
-                bodyJson.put("conversationId", conversationId());
+                bodyJson.put("conversationId", convoId);
                 bodyJson.put("message", userMessage.trim());
 
-                Request request = new Request.Builder()
+                Log.d(TAG, "POST " + ApiEndpoints.AI_STREAM_URL + " conversationId=" + convoId);
+                Request.Builder requestBuilder = new Request.Builder()
                         .url(ApiEndpoints.AI_STREAM_URL)
-                        .post(RequestBody.create(bodyJson.toString(), JSON))
-                        .build();
+                        .post(RequestBody.create(bodyJson.toString(), JSON));
+                if (token != null && !token.trim().isEmpty()) {
+                    requestBuilder.header("Authorization", "Bearer " + token.trim());
+                }
+                Request request = requestBuilder.build();
 
                 try (Response response = client.newCall(request).execute()) {
                     if (!response.isSuccessful() || response.body() == null) {
+                        String errorBody = response.body() != null ? response.body().string() : "";
+                        String bodyPreview = errorBody.length() > 200 ? errorBody.substring(0, 200) : errorBody;
+                        Log.e(TAG, "AI stream failed: code=" + response.code()
+                                + " url=" + ApiEndpoints.AI_STREAM_URL
+                                + " body=" + bodyPreview);
                         if (response.code() == 404) {
                             listener.onError("Sorry, there is a problem right now.");
                         } else {
@@ -95,18 +114,28 @@ public class AiService {
                                 fullResponse.append(data);
                                 listener.onToken(data);
                             } else if ("done".equals(currentEvent)) {
+                                Log.d(TAG, "AI stream completed: conversationId=" + convoId
+                                        + " chars=" + fullResponse.length());
                                 listener.onDone(fullResponse.toString());
                                 return;
                             } else if ("error".equals(currentEvent)) {
+                                Log.e(TAG, "AI stream emitted error event: " + data);
                                 listener.onError(data.isEmpty() ? "AI unavailable" : data);
                                 return;
                             }
                         }
                     }
 
+                    Log.d(TAG, "AI stream ended without explicit done: conversationId=" + convoId
+                            + " chars=" + fullResponse.length());
                     listener.onDone(fullResponse.toString());
                 }
             } catch (Exception e) {
+                Log.e(TAG, "AI stream exception", e);
+                if (e instanceof SocketTimeoutException) {
+                    listener.onError("The AI took too long to respond. Please try again.");
+                    return;
+                }
                 listener.onError(errorMessage(e));
             }
         });
@@ -114,15 +143,22 @@ public class AiService {
 
     public void resetConversation() {
         executor.execute(() -> {
-            Request request = new Request.Builder()
-                    .url(ApiEndpoints.AI_RESET_URL + "/" + conversationId())
-                    .delete()
-                    .build();
+            String convoId = conversationId();
+            String resetUrl = ApiEndpoints.AI_RESET_URL + "/" + convoId;
+            String token = sessionManager.getAccessToken();
+            Log.d(TAG, "DELETE " + resetUrl);
+            Request.Builder requestBuilder = new Request.Builder()
+                    .url(resetUrl)
+                    .delete();
+            if (token != null && !token.trim().isEmpty()) {
+                requestBuilder.header("Authorization", "Bearer " + token.trim());
+            }
+            Request request = requestBuilder.build();
 
-            try (Response ignored = client.newCall(request).execute()) {
-                // best-effort reset
-            } catch (IOException ignored) {
-                // no-op
+            try (Response response = client.newCall(request).execute()) {
+                Log.d(TAG, "AI reset response code=" + response.code());
+            } catch (IOException e) {
+                Log.e(TAG, "AI reset failed", e);
             }
         });
     }
