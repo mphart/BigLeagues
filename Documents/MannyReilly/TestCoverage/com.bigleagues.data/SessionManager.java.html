@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SessionManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.data</a> &gt; <span class="el_source">SessionManager.java</span></div><h1>SessionManager.java</h1><pre class="source lang-java linenums">package com.bigleagues.data;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+/**
+ * Manager class for handling user session data using SharedPreferences.
+ * Stores and retrieves information like access tokens, usernames, and user IDs.
+ */
+public class SessionManager {
+    private static final String PREF_NAME = &quot;big_leagues_session&quot;;
+    private static final String KEY_IS_LOGGED_IN = &quot;is_logged_in&quot;;
+    private static final String KEY_ACCESS_TOKEN = &quot;access_token&quot;;
+    private static final String KEY_REFRESH_TOKEN = &quot;refresh_token&quot;;
+    private static final String KEY_USERNAME = &quot;username&quot;;
+    private static final String KEY_USER_ID = &quot;user_id&quot;;
+    private final SharedPreferences prefs;
+
+    /**
+     * Constructs a new SessionManager.
+     * @param context The application context to access SharedPreferences.
+     */
+<span class="fc" id="L23">    public SessionManager(Context context) {</span>
+<span class="fc" id="L24">        prefs = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);</span>
+<span class="fc" id="L25">    }</span>
+
+    /**
+     * Save session information. Fields are updated only if they are not null.
+     * @param accessToken The JWT access token.
+     * @param refreshToken The JWT refresh token.
+     * @param username The logged-in user's username.
+     * @param userId The logged-in user's unique ID.
+     */
+    public void saveSession(String accessToken, String refreshToken, String username, Long userId) {
+<span class="nc" id="L35">        SharedPreferences.Editor editor = prefs.edit();</span>
+<span class="nc" id="L36">        editor.putBoolean(KEY_IS_LOGGED_IN, true);</span>
+<span class="nc bnc" id="L37" title="All 2 branches missed.">        if (accessToken != null) {</span>
+<span class="nc" id="L38">            editor.putString(KEY_ACCESS_TOKEN, accessToken);</span>
+        }
+<span class="nc bnc" id="L40" title="All 2 branches missed.">        if (refreshToken != null) {</span>
+<span class="nc" id="L41">            editor.putString(KEY_REFRESH_TOKEN, refreshToken);</span>
+        }
+<span class="nc bnc" id="L43" title="All 2 branches missed.">        if (username != null) {</span>
+<span class="nc" id="L44">            editor.putString(KEY_USERNAME, username);</span>
+        }
+<span class="nc bnc" id="L46" title="All 2 branches missed.">        if (userId != null) {</span>
+<span class="nc" id="L47">            editor.putLong(KEY_USER_ID, userId);</span>
+        }
+<span class="nc" id="L49">        editor.apply();</span>
+<span class="nc" id="L50">    }</span>
+
+    /**
+     * Checks if a user is currently logged in.
+     * @return True if the user is logged in and has an access token, false otherwise.
+     */
+    public boolean isLoggedIn() {
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        return prefs.getBoolean(KEY_IS_LOGGED_IN, false)</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">                &amp;&amp; getAccessToken() != null</span>
+<span class="pc bnc" id="L59" title="All 2 branches missed.">                &amp;&amp; !getAccessToken().isEmpty();</span>
+    }
+
+    /** @return The stored access token, or null if not set. */
+    public String getAccessToken() {
+<span class="nc" id="L64">        return prefs.getString(KEY_ACCESS_TOKEN, null);</span>
+    }
+
+    /** @return The stored refresh token, or null if not set. */
+    public String getRefreshToken() {
+<span class="nc" id="L69">        return prefs.getString(KEY_REFRESH_TOKEN, null);</span>
+    }
+
+    /** @return The stored username, or null if not set. */
+    public String getUsername() {
+<span class="nc" id="L74">        return prefs.getString(KEY_USERNAME, null);</span>
+    }
+
+    /** @return The stored user ID, or -1 if not set. */
+    public Long getUserId() {
+<span class="nc" id="L79">        return prefs.getLong(KEY_USER_ID, -1L);</span>
+    }
+
+    /**
+     * Clears all session data from SharedPreferences, effectively logging the user out.
+     */
+    public void clearSession() {
+<span class="fc" id="L86">        prefs.edit().clear().apply();</span>
+<span class="fc" id="L87">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

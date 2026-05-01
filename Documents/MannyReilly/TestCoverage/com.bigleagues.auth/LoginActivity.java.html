@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LoginActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.auth</a> &gt; <span class="el_source">LoginActivity.java</span></div><h1>LoginActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.auth;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import android.content.Intent;
+import android.os.Build;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Toast;
+
+import com.android.volley.AuthFailureError;
+import com.android.volley.Request;
+import com.android.volley.Response;
+import com.android.volley.VolleyError;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.android.volley.toolbox.StringRequest;
+import com.bigleagues.HomeActivity;
+import com.bigleagues.R;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.data.VolleySingleton;
+
+import org.json.JSONObject;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.Map;
+
+<span class="fc" id="L33">public class LoginActivity extends AppCompatActivity {</span>
+
+    private Button submitBtn, forgotPassword;
+    private EditText usernameText, passwordText;
+    private SessionManager sessionManager;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L41">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L42">        setContentView(R.layout.activity_login); // Set the UI layout</span>
+
+<span class="fc" id="L44">        sessionManager = new SessionManager(this);</span>
+
+<span class="fc" id="L46">        usernameText = findViewById(R.id.usernameEditText);</span>
+<span class="fc" id="L47">        passwordText = findViewById(R.id.passwordEditText);</span>
+<span class="fc" id="L48">        submitBtn = findViewById(R.id.submitButton);</span>
+
+<span class="fc" id="L50">        submitBtn.setOnClickListener(new View.OnClickListener(){</span>
+            @Override
+            public void onClick(View view) {
+<span class="fc" id="L53">                submitForm(</span>
+<span class="fc" id="L54">                        usernameText.getText().toString(),</span>
+<span class="fc" id="L55">                        passwordText.getText().toString()</span>
+                );
+<span class="fc" id="L57">            }</span>
+        });
+
+<span class="fc" id="L60">    }</span>
+
+    @Override
+    protected void onStart() {
+<span class="fc" id="L64">        super.onStart();</span>
+<span class="fc" id="L65">        tryRestoreSessionAndNavigate();</span>
+<span class="fc" id="L66">    }</span>
+
+    protected void submitForm(String usr, String pswd){
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        if(!validateFields(usr, pswd)){</span>
+<span class="fc" id="L70">            return;</span>
+        }
+
+        // Creating a new String request
+<span class="nc" id="L74">        StringRequest stringRequest = new StringRequest(</span>
+                Request.Method.GET,
+                ApiEndpoints.AUTH_TOKEN_URL,
+<span class="nc" id="L77">                new Response.Listener&lt;String&gt;() {</span>
+                    @Override
+                    public void onResponse(String response) {
+                        // Log the response for debugging purposes
+<span class="nc" id="L81">                        Log.d(&quot;Volley Response&quot;, response);</span>
+
+                        // store the token in session manager
+<span class="nc" id="L84">                        sessionManager.saveSession(response, null, null, null);</span>
+
+<span class="nc" id="L86">                        getUserFromToken(response);</span>
+
+<span class="nc" id="L88">                    }</span>
+                },
+<span class="nc" id="L90">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+                        // Log the error details
+<span class="nc" id="L94">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+
+<span class="nc" id="L96">                    }</span>
+                }
+<span class="nc" id="L98">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() {
+                // Headers for the request (if needed)
+<span class="nc" id="L102">                Map&lt;String, String&gt; headers = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L103">                String cred = usr+&quot;:&quot;+pswd;</span>
+<span class="nc" id="L104">                String basicAuth = &quot;&quot;;</span>
+<span class="nc bnc" id="L105" title="All 2 branches missed.">                if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {</span>
+<span class="nc" id="L106">                    basicAuth = &quot;Basic &quot; + Base64.getEncoder().encodeToString(cred.getBytes(StandardCharsets.UTF_8));</span>
+                }
+<span class="nc" id="L108">                 headers.put(&quot;Authorization&quot;, basicAuth);</span>
+//                 headers.put(&quot;Content-Type&quot;, &quot;application/json&quot;);
+<span class="nc" id="L110">                return headers;</span>
+            }
+        };
+
+        // Adding request to the Volley request queue
+<span class="nc" id="L115">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(stringRequest);</span>
+<span class="nc" id="L116">    }</span>
+
+    protected void getUserFromToken(String token){
+        // send request
+<span class="nc" id="L120">        JsonObjectRequest req = new JsonObjectRequest(</span>
+                Request.Method.GET,
+                ApiEndpoints.AUTH_USER_URL,
+                null,
+<span class="nc" id="L124">                new Response.Listener&lt;JSONObject&gt;(){</span>
+                    @Override
+                    public void onResponse(JSONObject response) {
+<span class="nc" id="L127">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+
+<span class="nc" id="L129">                        Long userId = response.optLong(&quot;id&quot;, -1L);</span>
+<span class="nc" id="L130">                        String username = response.optString(&quot;username&quot;, &quot;&quot;);</span>
+
+<span class="nc" id="L132">                        sessionManager.saveSession(null, null, username, userId);</span>
+
+<span class="nc" id="L134">                        launchHomeAndFinish();</span>
+<span class="nc" id="L135">                    }</span>
+                },
+<span class="nc" id="L137">                new Response.ErrorListener(){</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc" id="L140">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc bnc" id="L141" title="All 2 branches missed.">                        if (shouldClearSession(error)) {</span>
+<span class="nc" id="L142">                            sessionManager.clearSession();</span>
+                        }
+<span class="nc" id="L144">                    }</span>
+                }
+<span class="nc" id="L146">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+                // Define headers
+<span class="nc" id="L150">                HashMap&lt;String, String&gt; headers = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L151">                headers.put(&quot;Authorization&quot;, &quot;Bearer &quot;.concat(token));</span>
+<span class="nc" id="L152">                headers.put(&quot;Content-Type&quot;, &quot;application/json&quot;);</span>
+<span class="nc" id="L153">                return headers;</span>
+            }
+        };
+
+        // Adding request to the Volley request queue
+<span class="nc" id="L158">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(req);</span>
+<span class="nc" id="L159">    }</span>
+
+    private boolean validateFields(String identity, String password){
+<span class="fc" id="L162">        boolean emptyField = false;</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">        if(identity.isEmpty()){</span>
+<span class="fc" id="L164">            emptyField = true;</span>
+        }
+<span class="pc bpc" id="L166" title="1 of 2 branches missed.">        if(password.isEmpty()){</span>
+<span class="fc" id="L167">            emptyField = true;</span>
+        }
+
+<span class="pc bpc" id="L170" title="1 of 2 branches missed.">        if(emptyField) Toast.makeText(getApplicationContext(), &quot;Please fill all fields&quot;, Toast.LENGTH_LONG).show();</span>
+<span class="pc bpc" id="L171" title="1 of 2 branches missed.">        return !emptyField;</span>
+    }
+
+    private void tryRestoreSessionAndNavigate() {
+<span class="pc bpc" id="L175" title="1 of 2 branches missed.">        if (!sessionManager.isLoggedIn()) {</span>
+<span class="fc" id="L176">            return;</span>
+        }
+<span class="nc" id="L178">        String token = sessionManager.getAccessToken();</span>
+<span class="nc" id="L179">        getUserFromToken(token);</span>
+<span class="nc" id="L180">    }</span>
+
+    private void launchHomeAndFinish() {
+<span class="nc" id="L183">        Intent intent = new Intent(LoginActivity.this, HomeActivity.class);</span>
+<span class="nc" id="L184">        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);</span>
+<span class="nc" id="L185">        startActivity(intent);</span>
+<span class="nc" id="L186">        finish();</span>
+<span class="nc" id="L187">    }</span>
+
+    private boolean shouldClearSession(VolleyError error) {
+<span class="nc bnc" id="L190" title="All 4 branches missed.">        if (error == null || error.networkResponse == null) {</span>
+<span class="nc" id="L191">            return false;</span>
+        }
+<span class="nc" id="L193">        int statusCode = error.networkResponse.statusCode;</span>
+<span class="nc bnc" id="L194" title="All 4 branches missed.">        return statusCode == 401 || statusCode == 403;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>
