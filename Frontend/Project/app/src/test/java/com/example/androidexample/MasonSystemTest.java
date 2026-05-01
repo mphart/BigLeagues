@@ -22,7 +22,7 @@ import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
 @RunWith(AndroidJUnit4.class)
 @LargeTest
-public class GameSystemTest {
+public class MasonSystemTest {
 
     @Rule
     public ActivityScenarioRule<CreateGameActivity> createGameRule =
@@ -78,4 +78,9 @@ public class GameSystemTest {
 
         onView(withText("No Matches Found")).check(matches(isDisplayed()));
     }
+
+
+    // Service tests
+
+
 }
