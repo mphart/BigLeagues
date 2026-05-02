@@ -152,7 +152,7 @@ public class UserController {
   })
   @Transactional
   @PostMapping(path = "/user")
-  public ResponseEntity<Map<String, String>> createUser(@RequestBody UserUpdateDTO req) {
+  public ResponseEntity<?> createUser(@RequestBody UserUpdateDTO req) {
     if (req == null) {
       return ResponseEntity.badRequest()
           .body(Map.of("error", "Bad request", "message", "Format issues; fill in all fields."));
@@ -173,6 +173,7 @@ public class UserController {
     Password credentials = new Password();
     credentials.setPassword(req.password());
 
+    assert req.permissions() != null;
     User user = new User(req.name(), req.username(), req.email(), req.state(), req.zipcode(), req.permissions(),
         credentials);
     credentials.setUser(user);

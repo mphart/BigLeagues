@@ -7,11 +7,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.security.Key;
 
+import bigleagues.games.Game;
+import bigleagues.games.GameRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 
+import com.github.f4b6a3.ulid.Ulid;
 import com.github.f4b6a3.ulid.UlidFactory;
 
 import bigleagues.admin.keys.KeyService;
@@ -47,17 +50,19 @@ public class StreamController {
   private final LeagueMemberRepository leagueMemberRepository;
   private final StreamRepository streamRepository;
   private final KeyService keyService;
+  private final GameRepository gameRepository;
 
   private final Key jwtSecretKey = Keys.secretKeyFor(SignatureAlgorithm.HS256);
 
   public StreamController(UserRepository userRepository, LeagueRepository leagueRepository,
       LeagueMemberRepository leagueMemberRepository, StreamRepository streamRepository,
-      KeyService keyService) {
+      KeyService keyService, GameRepository gameRepository) {
     this.userRepository = userRepository;
     this.leagueRepository = leagueRepository;
     this.leagueMemberRepository = leagueMemberRepository;
     this.streamRepository = streamRepository;
     this.keyService = keyService;
+    this.gameRepository = gameRepository;
   }
 
   @Operation(summary = "Start a league stream", description = "Creates a new live stream for a league and returns the stream details along with a WebRTC signaling JWT. "
@@ -72,7 +77,7 @@ public class StreamController {
   @PostMapping("/league/{id}/stream")
   public ResponseEntity<?> postLeagueStream(
       @Parameter(description = "Bearer token – format: 'Bearer <token>'") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
-      @Parameter(description = "Unique ID of the league to stream for") @PathVariable("id") Long leagueId) {
+      @Parameter(description = "Unique ID of the league to stream for") @PathVariable("id") Long leagueId, @RequestBody StreamCreateDTO stream) {
 
     try {
       User user = AccessToken.getUser(userRepository, authHeader, keyService);
@@ -100,7 +105,13 @@ public class StreamController {
       League l = leagueRepository.findById(leagueId)
           .orElseThrow(() -> new IllegalArgumentException("League with ID " + leagueId + " does not exist"));
 
-      Stream s = new Stream(new UlidFactory().create(), l, Stream.GameStatus.IN_PROGRESS, null, 0L, Instant.now(),
+      Optional<Game> g = gameRepository.findById(stream.gameId());
+
+      if (g.isEmpty()) {
+        return ResponseEntity.notFound().build();
+      }
+
+      Stream s = new Stream(new UlidFactory().create(), l, Stream.GameStatus.IN_PROGRESS, g.get(), 0L, Instant.now(),
           null);
       streamRepository.save(s);
 
@@ -111,6 +122,68 @@ public class StreamController {
 
       Map<String, Object> response = new HashMap<>();
       response.put("stream", s.toDto());
+      response.put("signalingToken", signalingToken);
+
+      log.info("POST /league/{}/stream – stream started by user '{}' (id={})", leagueId, user.getUsername(),
+          user.getId());
+
+      return ResponseEntity.ok(response);
+
+    } catch (SecurityException e) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
+    } catch (IllegalArgumentException e) {
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+    } catch (Exception e) {
+      log.error("POST /league/{}/stream – unexpected error", leagueId, e);
+      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+          .body("Unexpected error occurred while starting stream");
+    }
+  }
+
+  @PostMapping("/league/{id}/stream/{sid}")
+  public ResponseEntity<?> postLeagueStreamJoin(
+      @Parameter(description = "Bearer token – format: 'Bearer <token>'") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @Parameter(description = "Unique ID of the league to stream for") @PathVariable("id") Long leagueId,
+      @PathVariable("sid") String streamId) {
+
+    try {
+      User user = AccessToken.getUser(userRepository, authHeader, keyService);
+      if (user == null) {
+        log.warn("POST /league/{}/stream – rejected: invalid or expired token", leagueId);
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
+      }
+
+      boolean hasGlobalPermission = Permissions.check_or(user.getPermissions(),
+          Permissions.requires(Permissions.Role.CREATE_STREAM));
+
+      Optional<LeagueMember> lm = leagueMemberRepository.findByLeague_IdAndUser_Id(leagueId, user.getId());
+      boolean hasLeaguePermission = lm
+          .map(m -> Permissions.check_or(m.getPermissions(),
+              Permissions.requires(Permissions.Role.CREATE_STREAM, Permissions.Role.MODIFY_LEAGUE)))
+          .orElse(false);
+
+      if (!hasGlobalPermission && !hasLeaguePermission) {
+        log.warn("POST /league/{}/stream – forbidden: user '{}' (id={}) lacks permission", leagueId, user.getUsername(),
+            user.getId());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+            .body("You do not have permission to start a stream for this league");
+      }
+
+      League l = leagueRepository.findById(leagueId)
+          .orElseThrow(() -> new IllegalArgumentException("League with ID " + leagueId + " does not exist"));
+
+      Optional<Stream> stream = streamRepository.findById(Ulid.from(streamId));
+
+      if (stream.isEmpty()) {
+        return ResponseEntity.notFound().build();
+      }
+
+      boolean isBroadcaster = false;
+      String signalingToken = generateCustomSignalingJwt(user.getId().toString(), stream.get().getId().toString(),
+          isBroadcaster);
+
+      Map<String, Object> response = new HashMap<>();
+      response.put("stream", stream.get().toDto());
       response.put("signalingToken", signalingToken);
 
       log.info("POST /league/{}/stream – stream started by user '{}' (id={})", leagueId, user.getUsername(),
