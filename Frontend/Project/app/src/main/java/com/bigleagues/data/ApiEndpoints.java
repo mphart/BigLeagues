@@ -39,7 +39,9 @@ public class ApiEndpoints {
     public static final String GET_BALANCE_URL = BASE_URL + PORT + "/betting/wallet";
     public static final String POST_WALLET_URL = BASE_URL + PORT + "/wallet/topup";
     public static final String GET_BETTING_LINES_URL = BASE_URL + PORT + "/betting/lines/";
-    public static final String POST_BET_URL = BASE_URL + PORT + "";
+    public static final String POST_BET_URL = BASE_URL + PORT + "betting/bets";
+    public static final String GET_BETS_URL = BASE_URL + PORT + "betting/bets/me";
+    public static final String POST_SETTLE_BETS = BASE_URL + PORT + "betting/settle/";
 
     // WEBSOCKET
 
@@ -74,4 +76,8 @@ public class ApiEndpoints {
         return BASE_URL + PORT + LEAGUE + "/" + leagueId + "/rule/" + ruleId;
     }
     public static String getStreamingUrl(long lid, long sid){return WS_URL + "/league/" + lid + "/stream/" + sid + "/video";}
+
+    public static String getRequiredStats(long gameId){
+        return BASE_URL + PORT + "/betting/bets/game/" + gameId + "/required-stats";
+    }
 }
