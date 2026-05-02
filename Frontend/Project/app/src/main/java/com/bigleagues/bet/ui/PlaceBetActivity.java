@@ -4,9 +4,7 @@ import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.bigleagues.R;
-
-public class PlaceBetPage extends AppCompatActivity {
+public class PlaceBetActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState){

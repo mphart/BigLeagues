@@ -38,9 +38,9 @@
                 android:text="PENDING"
                 android:textSize="12sp"
                 android:textColor="@android:color/white"
-                android:background="@drawable/bg_status_badge"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"/>
+<!--            android:background="@drawable/bg_status_badge"-->
 
         </LinearLayout>
 
