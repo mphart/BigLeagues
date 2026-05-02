@@ -7,7 +7,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:gravity="center_horizontal"
-    android:padding="20dp">  <!-- Adds padding for better spacing -->
+    android:padding="20dp">
 
     <TextView
         android:layout_width="match_parent"
@@ -16,7 +16,7 @@
         android:textSize="30sp"
         android:text="Edit Account"
         android:textStyle="bold"
-        android:gravity="center" />  <!-- Centers text inside TextView -->
+        android:gravity="center" />
 
     <LinearLayout
         android:layout_width="wrap_content"
@@ -30,15 +30,13 @@
             android:layout_height="wrap_content"
             android:text="Username:"
             android:textSize="20dp"
-            android:textColor="?attr/colorOnSurface">
-        </TextView>
+            android:textColor="?attr/colorOnSurface" />
 
         <EditText
             android:id="@+id/edt_profile_username"
             android:layout_width="wrap_content"
             android:hint="New Username"
-            android:layout_height="50dp">
-        </EditText>
+            android:layout_height="50dp" />
     </LinearLayout>
 
     <LinearLayout
@@ -53,15 +51,13 @@
             android:layout_height="wrap_content"
             android:text="Email:"
             android:textSize="20dp"
-            android:textColor="?attr/colorOnSurface">
-        </TextView>
+            android:textColor="?attr/colorOnSurface" />
 
         <EditText
             android:id="@+id/edt_profile_email"
             android:layout_width="wrap_content"
             android:hint="New Email"
-            android:layout_height="50dp">
-        </EditText>
+            android:layout_height="50dp" />
     </LinearLayout>
 
     <LinearLayout
@@ -76,16 +72,14 @@
             android:layout_height="wrap_content"
             android:text="New Password:"
             android:textSize="20dp"
-            android:textColor="?attr/colorOnSurface">
-        </TextView>
+            android:textColor="?attr/colorOnSurface" />
 
         <EditText
             android:id="@+id/edt_profile_newpswd"
             android:layout_width="wrap_content"
             android:hint="New Password"
             android:inputType="textPassword"
-            android:layout_height="50dp">
-        </EditText>
+            android:layout_height="50dp" />
     </LinearLayout>
 
     <LinearLayout
@@ -100,17 +94,76 @@
             android:layout_height="wrap_content"
             android:text="Old Password:"
             android:textSize="20dp"
-            android:textColor="?attr/colorOnSurface">
-        </TextView>
+            android:textColor="?attr/colorOnSurface" />
 
         <EditText
             android:id="@+id/edt_profile_oldpswd"
             android:layout_width="wrap_content"
             android:hint="Old Password"
             android:inputType="textPassword"
-            android:layout_height="50dp">
-        </EditText>
+            android:layout_height="50dp" />
     </LinearLayout>
+
+    <!-- Balance Section -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginBottom="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Balance:"
+            android:textSize="20dp"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:id="@+id/txt_balance"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:text="$0.00"
+            android:textSize="20dp"
+            android:textStyle="bold"
+            android:textColor="@color/lime" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="30dp"
+        android:orientation="horizontal"
+        android:gravity="center">
+
+        <Button
+            android:id="@+id/btn_add_balance"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="5dp"
+            android:backgroundTint="@color/lime"
+            android:text="Add Funds" />
+
+        <Button
+            android:id="@+id/btn_cash_out"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="5dp"
+            android:backgroundTint="@color/red"
+            android:text="Cash Out" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/btn_view_bets"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="20dp"
+        android:text="View Past Bets" />
+    <!-- End Balance Section -->
 
     <Button
         android:id="@+id/edituser_update_btn"
@@ -136,4 +189,3 @@
         android:text="Cancel" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>
-
