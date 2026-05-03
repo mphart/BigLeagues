@@ -11,6 +11,7 @@ public class Permissions {
     JOIN_LEAGUE,
     CREATE_LEAGUE,
     DELETE_UNOWNED_LEAGUE,
+    MODIFY_LEAGUE,
   }
 
   private List<Role> perms;
