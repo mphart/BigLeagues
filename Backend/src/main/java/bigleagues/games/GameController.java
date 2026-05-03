@@ -136,7 +136,7 @@ public class GameController {
     }
   }
 
-  @GetMapping("/game/{gameID}/stream")
+  @GetMapping("/game/{gameID}/streams")
   public ResponseEntity<?> listStreamsByGameID(
       @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
       @PathVariable Long gameID) {
@@ -146,6 +146,7 @@ public class GameController {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token");
 
       List<Stream> streams = streamRepository.findByGameGameID(gameID);
+      log.error(streams.get(0).getId().toString());
 
       return ResponseEntity.ok(streams.stream().map(Stream::toDto));
     } catch (Exception e) {

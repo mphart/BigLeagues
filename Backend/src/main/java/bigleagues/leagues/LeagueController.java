@@ -209,7 +209,7 @@ public class LeagueController {
 
       log.info("GET /league/{} – returned by user '{}' (id={})", id, user.getUsername(), user.getId());
 
-      return ResponseEntity.ok(teams.stream().map(Team::toDTO));
+      return ResponseEntity.ok(teams.stream().map(Team::toResDTO));
 
     } catch (SecurityException e) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");

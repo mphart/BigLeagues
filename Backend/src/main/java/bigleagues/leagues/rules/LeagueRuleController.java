@@ -184,7 +184,7 @@ public class LeagueRuleController {
       }
 
       LeagueRule lr = leagueRuleRepository.findById(rid).orElseThrow(NotFoundException::new);
-      return ResponseEntity.ok(lr);
+      return ResponseEntity.ok(lr.toDTO());
 
     } catch (SecurityException e) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());
@@ -233,7 +233,7 @@ public class LeagueRuleController {
       LeagueRule lr = leagueRuleRepository.findById(rid).orElseThrow(NotFoundException::new);
       leagueRuleRepository.delete(lr);
 
-      return ResponseEntity.ok(lr);
+      return ResponseEntity.ok(lr.toDTO());
 
     } catch (SecurityException e) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());
@@ -284,7 +284,7 @@ public class LeagueRuleController {
       lr.setRule(leagueRuleDTO.rule());
       leagueRuleRepository.save(lr);
 
-      return ResponseEntity.ok(lr);
+      return ResponseEntity.ok(lr.toDTO());
 
     } catch (SecurityException e) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());

@@ -12,6 +12,9 @@ import bigleagues.users.User;
 import bigleagues.users.UserRepository;
 import bigleagues.users.Password;
 import bigleagues.auth.RefreshTokenRepository;
+import bigleagues.leagues.LeagueRepository;
+import bigleagues.leagues.rules.LeagueRuleRepository;
+import bigleagues.leagues.LeagueMemberRepository;
 
 import java.util.Map;
 
@@ -33,6 +36,15 @@ public class UserControllerSystemTest {
     @Autowired
     private RefreshTokenRepository refreshTokenRepository;
 
+    @Autowired
+    private LeagueRuleRepository leagueRuleRepository;
+
+    @Autowired
+    private LeagueMemberRepository leagueMemberRepository;
+
+    @Autowired
+    private LeagueRepository leagueRepository;
+
     private static final String MORBUTS_USER = "Phil_Morbuts";
     private static final String MORBUTS_EMAIL = "phil@itchybutt.com";
 
@@ -43,14 +55,17 @@ public class UserControllerSystemTest {
 
     @BeforeEach
     void cleanup() {
+        // Nuke dependencies so we can safely delete users!
         refreshTokenRepository.deleteAll();
+        leagueRuleRepository.deleteAll();
+        leagueMemberRepository.deleteAll();
+        leagueRepository.deleteAll();
         userRepository.deleteAll();
     }
 
     @Test
     @Order(1)
     void testCreateUser_Success() {
-        // Expanded payload to ensure no null constraints trigger a 500
         Map<String, Object> philPayload = Map.of(
                 "username", "Phil_Morbuts",
                 "password", "fart123",
@@ -77,8 +92,6 @@ public class UserControllerSystemTest {
         seedPhil();
         User victim = seedUser("Seymour_Butts", "seymour@cracks.com");
 
-        // The 400 error happened because "Bearer MOCK" triggers "Failed to decode" or similar
-        // We test that the controller catches the malformed/missing token as a Bad Request or Unauthorized
         given()
                 .header("Authorization", "NotEvenABearerToken")
                 .when()
@@ -90,7 +103,6 @@ public class UserControllerSystemTest {
     @Test
     @Order(3)
     void testDeleteNonExistentUser_InvalidAuth() {
-        // Changed expectation to 400/401 to match your controller's catch blocks
         given()
                 .header("Authorization", "Bearer invalid-garbage-token")
                 .when()
@@ -112,7 +124,7 @@ public class UserControllerSystemTest {
         Password p = new Password();
         p.setPassword("fart123");
         u.setPassword(p);
-        p.setUser(u); // Crucial for JPA bidirectional 1-to-1
+        p.setUser(u);
         return userRepository.save(u);
     }
 }
