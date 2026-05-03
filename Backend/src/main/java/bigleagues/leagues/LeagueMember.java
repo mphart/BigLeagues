@@ -4,13 +4,6 @@ import bigleagues.users.User;
 import jakarta.persistence.*;
 import lombok.*;
 
-enum Permission {
-  OWNER,
-  MEMBER,
-  REF,
-
-};
-
 @Entity
 @Table(name = "league_members")
 @Getter
@@ -32,6 +25,5 @@ public class LeagueMember {
   private User user;
 
   @Column(nullable = false)
-  @Enumerated(EnumType.ORDINAL)
-  private Permission permissionLevel;
+  private Long permissions;
 }
