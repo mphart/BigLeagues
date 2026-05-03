@@ -241,7 +241,7 @@ public class UserController {
         throw new IllegalArgumentException("User not found");
       }
 
-      userRepository.delete(user);
+      userRepository.deleteById(user.getId());
 
       UserDTO response = new UserDTO(user.getId(), user.getUsername(), user.getEmail());
       return ResponseEntity.ok(response);

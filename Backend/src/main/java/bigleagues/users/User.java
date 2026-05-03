@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.*;
 import jakarta.persistence.*;
 import lombok.*;
+import bigleagues.auth.RefreshTokenEntity;
 
 @Entity
 @Table(name = "users")
@@ -44,8 +45,11 @@ public class User {
 
   private Long permissions = 0L;
 
+  @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+  private java.util.List<RefreshTokenEntity> refreshTokens;
+
   public User(String name, String username, String email, String state, int zipcode, Long permissions,
-      Password password) {
+    Password password) {
     this.name = name;
     this.username = username;
     this.email = email;
