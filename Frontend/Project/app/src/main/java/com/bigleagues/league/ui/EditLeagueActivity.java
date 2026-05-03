@@ -10,7 +10,7 @@ import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
+import com.bigleagues.base.BaseAuthenticatedActivity;
 
 import com.bigleagues.R;
 import com.bigleagues.data.SessionManager;
@@ -21,7 +21,7 @@ import com.bigleagues.league.model.League;
  * Activity for editing the details of an existing league.
  * Allows users to modify the league name, sport, state, and zipcode.
  */
-public class EditLeagueActivity extends AppCompatActivity {
+public class EditLeagueActivity extends BaseAuthenticatedActivity {
     private EditText nameEdt, sportEdt, zipcodeEdt;
     private Spinner stateSpinner;
     private Button submitBtn, cancelBtn;

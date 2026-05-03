@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ChatActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.chat.ui</a> &gt; <span class="el_source">ChatActivity.java</span></div><h1>ChatActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.chat.ui;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.TextView;
+
+import androidx.annotation.Nullable;
+import com.bigleagues.base.BaseAuthenticatedActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.bigleagues.R;
+import com.bigleagues.chat.ChatManager;
+import com.bigleagues.chat.ChatSocketKey;
+import com.bigleagues.chat.WebSocketService;
+import com.bigleagues.chat.model.Message;
+import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.data.SessionManager;
+
+import java.util.Locale;
+
+/**
+ * Activity for displaying and interacting with a chat room.
+ * It manages the WebSocket connection for a specific chat room, displays messages in a RecyclerView,
+ * and allows users to send new messages.
+ */
+<span class="nc" id="L29">public class ChatActivity extends BaseAuthenticatedActivity {</span>
+
+    /** Intent extra key for the type of chat (e.g., &quot;league&quot;, &quot;team&quot;). */
+    public static final String EXTRA_CHAT_TYPE = &quot;chatType&quot;;
+    /** Intent extra key for the room ID. */
+    public static final String EXTRA_ROOM_ID = &quot;roomId&quot;;
+    /** Intent extra key for the display name of the chat. */
+    public static final String EXTRA_CHAT_NAME = &quot;chatName&quot;;
+
+    private String chatType;
+    private long roomId;
+    private String chatName;
+    private String socketKey;
+    private String accessToken;
+    private String currentUsername;
+
+    private RecyclerView recyclerView;
+    private MessageAdapter adapter;
+    private EditText messageInput;
+    private ImageButton sendButton;
+    private ImageButton backButton;
+    private TextView tvChatName;
+    private TextView tvChatSubtitle;
+
+    /**
+     * Listener that receives new messages from ChatManager and updates the UI.
+     */
+<span class="nc" id="L56">    private final ChatManager.MessageListener messageListener = new ChatManager.MessageListener() {</span>
+        @Override
+        public void onNewMessage(Message message) {
+<span class="nc bnc" id="L59" title="All 2 branches missed.">            if (message == null) {</span>
+<span class="nc" id="L60">                return;</span>
+            }
+
+<span class="nc bnc" id="L63" title="All 2 branches missed.">            if (chatType == null) {</span>
+<span class="nc" id="L64">                return;</span>
+            }
+
+            // Verify the message belongs to this chat room
+<span class="nc bnc" id="L68" title="All 4 branches missed.">            if (!chatType.equalsIgnoreCase(message.getChatType()) || roomId != message.getRoomId()) {</span>
+<span class="nc" id="L69">                return;</span>
+            }
+
+<span class="nc" id="L72">            runOnUiThread(() -&gt; {</span>
+<span class="nc" id="L73">                adapter.addMessage(message);</span>
+<span class="nc" id="L74">                recyclerView.scrollToPosition(adapter.getItemCount() - 1);</span>
+<span class="nc" id="L75">            });</span>
+<span class="nc" id="L76">        }</span>
+    };
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+<span class="nc" id="L81">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L82">        setContentView(R.layout.activity_chat);</span>
+
+        // Get intent extras
+<span class="nc" id="L85">        chatType = normalizeChatType(getIntent().getStringExtra(EXTRA_CHAT_TYPE));</span>
+<span class="nc" id="L86">        roomId = getIntent().getLongExtra(EXTRA_ROOM_ID, -1L);</span>
+<span class="nc" id="L87">        chatName = getIntent().getStringExtra(EXTRA_CHAT_NAME);</span>
+
+<span class="nc" id="L89">        SessionManager sessionManager = new SessionManager(this);</span>
+<span class="nc" id="L90">        accessToken = sessionManager.getAccessToken();</span>
+<span class="nc" id="L91">        currentUsername = sessionManager.getUsername();</span>
+
+        // Set defaults if extras are missing
+<span class="nc bnc" id="L94" title="All 4 branches missed.">        if (chatType == null || chatType.trim().isEmpty()) {</span>
+<span class="nc" id="L95">            chatType = &quot;team&quot;;</span>
+        }
+
+<span class="nc bnc" id="L98" title="All 4 branches missed.">        if (chatName == null || chatName.trim().isEmpty()) {</span>
+<span class="nc" id="L99">            chatName = buildDefaultChatName(chatType, roomId);</span>
+        }
+
+<span class="nc" id="L102">        socketKey = ChatSocketKey.forRoom(chatType, roomId);</span>
+
+        // Initialize UI components
+<span class="nc" id="L105">        recyclerView = findViewById(R.id.recyclerMessages);</span>
+<span class="nc" id="L106">        messageInput = findViewById(R.id.etMessage);</span>
+<span class="nc" id="L107">        sendButton = findViewById(R.id.btnSend);</span>
+<span class="nc" id="L108">        backButton = findViewById(R.id.btnBack);</span>
+<span class="nc" id="L109">        tvChatName = findViewById(R.id.tvChatName);</span>
+<span class="nc" id="L110">        tvChatSubtitle = findViewById(R.id.tvChatSubtitle);</span>
+
+<span class="nc" id="L112">        tvChatName.setText(chatName);</span>
+<span class="nc" id="L113">        tvChatSubtitle.setText(formatSubtitle(chatType, roomId));</span>
+
+        // Setup RecyclerView
+<span class="nc" id="L116">        adapter = new MessageAdapter();</span>
+<span class="nc" id="L117">        adapter.setCurrentUsername(currentUsername);</span>
+<span class="nc" id="L118">        LinearLayoutManager layoutManager = new LinearLayoutManager(this);</span>
+<span class="nc" id="L119">        layoutManager.setStackFromEnd(true);</span>
+<span class="nc" id="L120">        recyclerView.setLayoutManager(layoutManager);</span>
+<span class="nc" id="L121">        recyclerView.setAdapter(adapter);</span>
+
+<span class="nc" id="L123">        backButton.setOnClickListener(v -&gt; finish());</span>
+<span class="nc" id="L124">        sendButton.setOnClickListener(v -&gt; sendCurrentMessage());</span>
+
+        // Connect to WebSocket
+<span class="nc" id="L127">        Intent serviceIntent = new Intent(this, WebSocketService.class);</span>
+<span class="nc" id="L128">        serviceIntent.setAction(WebSocketService.ACTION_CONNECT);</span>
+<span class="nc" id="L129">        serviceIntent.putExtra(WebSocketService.EXTRA_KEY, socketKey);</span>
+<span class="nc" id="L130">        serviceIntent.putExtra(WebSocketService.EXTRA_URL, buildSocketUrl(chatType, roomId));</span>
+<span class="nc" id="L131">        serviceIntent.putExtra(WebSocketService.EXTRA_CHAT_TYPE, chatType);</span>
+<span class="nc" id="L132">        serviceIntent.putExtra(WebSocketService.EXTRA_ROOM_ID, roomId);</span>
+<span class="nc" id="L133">        serviceIntent.putExtra(WebSocketService.EXTRA_AUTH_TOKEN, accessToken);</span>
+<span class="nc" id="L134">        startService(serviceIntent);</span>
+<span class="nc" id="L135">    }</span>
+
+    @Override
+    protected void onStart() {
+<span class="nc" id="L139">        super.onStart();</span>
+<span class="nc" id="L140">        ChatManager.getInstance().addListener(messageListener);</span>
+<span class="nc" id="L141">    }</span>
+
+    @Override
+    protected void onStop() {
+<span class="nc" id="L145">        super.onStop();</span>
+<span class="nc" id="L146">        ChatManager.getInstance().removeListener(messageListener);</span>
+<span class="nc" id="L147">    }</span>
+
+    @Override
+    protected void onDestroy() {
+<span class="nc" id="L151">        super.onDestroy();</span>
+
+        // Disconnect from WebSocket when activity is destroyed
+<span class="nc" id="L154">        Intent serviceIntent = new Intent(this, WebSocketService.class);</span>
+<span class="nc" id="L155">        serviceIntent.setAction(WebSocketService.ACTION_DISCONNECT);</span>
+<span class="nc" id="L156">        serviceIntent.putExtra(WebSocketService.EXTRA_KEY, socketKey);</span>
+<span class="nc" id="L157">        startService(serviceIntent);</span>
+<span class="nc" id="L158">    }</span>
+
+    /**
+     * Reads the message from input field and sends plain text over WebSocket.
+     */
+    private void sendCurrentMessage() {
+<span class="nc" id="L164">        String text = messageInput.getText().toString().trim();</span>
+<span class="nc bnc" id="L165" title="All 2 branches missed.">        if (text.isEmpty()) {</span>
+<span class="nc" id="L166">            return;</span>
+        }
+
+<span class="nc" id="L169">        Intent sendIntent = new Intent(this, WebSocketService.class);</span>
+<span class="nc" id="L170">        sendIntent.setAction(WebSocketService.ACTION_SEND_MESSAGE);</span>
+<span class="nc" id="L171">        sendIntent.putExtra(WebSocketService.EXTRA_KEY, socketKey);</span>
+<span class="nc" id="L172">        sendIntent.putExtra(WebSocketService.EXTRA_MESSAGE, text);</span>
+<span class="nc" id="L173">        startService(sendIntent);</span>
+
+<span class="nc" id="L175">        messageInput.setText(&quot;&quot;);</span>
+<span class="nc" id="L176">    }</span>
+
+    /**
+     * Constructs the WebSocket URL for the specific chat room.
+     * @param normalizedChatType chat type normalized to &quot;league&quot; or &quot;team&quot;
+     * @param roomId room ID
+     * @return backend endpoint URL
+     */
+    private String buildSocketUrl(String normalizedChatType, long roomId) {
+<span class="nc" id="L185">        return ApiEndpoints.WS_URL + &quot;/chat/&quot; + normalizedChatType + &quot;/&quot; + roomId;</span>
+    }
+
+    private String normalizeChatType(String rawType) {
+<span class="nc bnc" id="L189" title="All 2 branches missed.">        if (rawType == null) {</span>
+<span class="nc" id="L190">            return &quot;team&quot;;</span>
+        }
+
+<span class="nc" id="L193">        String lower = rawType.trim().toLowerCase(Locale.US);</span>
+<span class="nc bnc" id="L194" title="All 2 branches missed.">        if (&quot;league&quot;.equals(lower)) {</span>
+<span class="nc" id="L195">            return &quot;league&quot;;</span>
+        }
+<span class="nc" id="L197">        return &quot;team&quot;;</span>
+    }
+
+    /**
+     * Builds a default display name for the chat room based on its type and ID.
+     * @param chatType The type of chat.
+     * @param roomId The room ID.
+     * @return A formatted chat name.
+     */
+    private String buildDefaultChatName(String chatType, long roomId) {
+        String prettyType;
+
+<span class="nc bnc" id="L209" title="All 2 branches missed.">        if (&quot;league&quot;.equalsIgnoreCase(chatType)) {</span>
+<span class="nc" id="L210">            prettyType = &quot;League Chat&quot;;</span>
+<span class="nc bnc" id="L211" title="All 2 branches missed.">        } else if (&quot;team&quot;.equalsIgnoreCase(chatType)) {</span>
+<span class="nc" id="L212">            prettyType = &quot;Team Chat&quot;;</span>
+<span class="nc bnc" id="L213" title="All 2 branches missed.">        } else if (&quot;direct&quot;.equalsIgnoreCase(chatType)) {</span>
+<span class="nc" id="L214">            prettyType = &quot;Direct Message&quot;;</span>
+        } else {
+<span class="nc" id="L216">            prettyType = &quot;Chat&quot;;</span>
+        }
+
+<span class="nc bnc" id="L219" title="All 2 branches missed.">        if (roomId &gt;= 0) {</span>
+<span class="nc" id="L220">            return prettyType + &quot; #&quot; + roomId;</span>
+        }
+
+<span class="nc" id="L223">        return prettyType;</span>
+    }
+
+    /**
+     * Formats a subtitle string for the chat header.
+     * @param chatType The type of chat.
+     * @param roomId The room ID.
+     * @return A formatted subtitle string.
+     */
+    private String formatSubtitle(String chatType, long roomId) {
+        String typeLabel;
+
+<span class="nc bnc" id="L235" title="All 2 branches missed.">        if (&quot;league&quot;.equalsIgnoreCase(chatType)) {</span>
+<span class="nc" id="L236">            typeLabel = &quot;League&quot;;</span>
+<span class="nc bnc" id="L237" title="All 2 branches missed.">        } else if (&quot;team&quot;.equalsIgnoreCase(chatType)) {</span>
+<span class="nc" id="L238">            typeLabel = &quot;Team&quot;;</span>
+<span class="nc bnc" id="L239" title="All 2 branches missed.">        } else if (&quot;direct&quot;.equalsIgnoreCase(chatType)) {</span>
+<span class="nc" id="L240">            typeLabel = &quot;Direct Message&quot;;</span>
+        } else {
+<span class="nc" id="L242">            typeLabel = &quot;Messaging&quot;;</span>
+        }
+
+<span class="nc bnc" id="L245" title="All 2 branches missed.">        if (roomId &gt;= 0) {</span>
+<span class="nc" id="L246">            return typeLabel + &quot; - Room &quot; + roomId;</span>
+        }
+
+<span class="nc" id="L249">        return typeLabel;</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

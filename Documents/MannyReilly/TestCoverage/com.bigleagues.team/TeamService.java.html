@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TeamService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.team</a> &gt; <span class="el_source">TeamService.java</span></div><h1>TeamService.java</h1><pre class="source lang-java linenums">package com.bigleagues.team;
+
+import android.content.Context;
+import android.util.Log;
+
+import com.android.volley.AuthFailureError;
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.android.volley.toolbox.StringRequest;
+import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.data.VolleySingleton;
+import com.bigleagues.team.model.Team;
+import com.google.gson.Gson;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Service class for handling team-related API requests.
+ */
+public class TeamService {
+
+    /**
+     * Generic callback interface for team API operations.
+     * @param &lt;T&gt; The type of data returned on success.
+     */
+    public interface Callback&lt;T&gt; {
+        /**
+         * Called when the API request is successful.
+         * @param data The result data from the request.
+         */
+        void onSuccess(T data);
+
+        /**
+         * Called when the API request fails.
+         * @param statusCode The HTTP status code of the error, or -1 for network errors.
+         * @param message A descriptive error message.
+         */
+        void onError(int statusCode, String message);
+    }
+
+    private final Context ctx;
+    private final SessionManager session;
+<span class="nc" id="L49">    private final Gson gson = new Gson();</span>
+
+    /**
+     * Constructs a new TeamService.
+     * @param ctx The context used to access app-specific storage.
+     */
+<span class="nc" id="L55">    public TeamService(Context ctx) {</span>
+<span class="nc" id="L56">        this.ctx = ctx.getApplicationContext();</span>
+<span class="nc" id="L57">        this.session = new SessionManager(this.ctx);</span>
+<span class="nc" id="L58">    }</span>
+
+    /**
+     * Generates authentication headers including the Bearer token.
+     * @return A map containing the Authorization and Content-Type headers.
+     * @throws AuthFailureError If the access token is missing from the session.
+     */
+    private Map&lt;String, String&gt; authHeaders() throws AuthFailureError {
+<span class="nc" id="L66">        String token = session.getAccessToken();</span>
+
+<span class="nc bnc" id="L68" title="All 4 branches missed.">        if (token == null || token.isEmpty()) {</span>
+<span class="nc" id="L69">            throw new AuthFailureError(&quot;Missing token&quot;);</span>
+        }
+
+<span class="nc" id="L72">        Map&lt;String, String&gt; headers = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L73">        headers.put(&quot;Authorization&quot;, &quot;Bearer &quot; + token);</span>
+<span class="nc" id="L74">        headers.put(&quot;Content-Type&quot;, &quot;application/json&quot;);</span>
+
+<span class="nc" id="L76">        return headers;</span>
+    }
+
+    /**
+     * Builds the backend request body for creating a team.
+     * @param teamName The team name.
+     * @param sport The team sport.
+     * @param leagueId The league ID this team belongs to.
+     * @return A JSON object containing teamName, sport, and leagueId.
+     * @throws JSONException If there is an error during JSON construction.
+     */
+    private JSONObject createTeamBody(String teamName, String sport, long leagueId) throws JSONException {
+<span class="nc" id="L88">        JSONObject body = new JSONObject();</span>
+<span class="nc" id="L89">        body.put(&quot;teamName&quot;, teamName);</span>
+<span class="nc" id="L90">        body.put(&quot;sport&quot;, sport);</span>
+<span class="nc" id="L91">        body.put(&quot;leagueId&quot;, leagueId);</span>
+<span class="nc" id="L92">        return body;</span>
+    }
+
+    /**
+     * Builds the backend request body for updating a team.
+     * @param teamName The updated team name, or null to leave unchanged.
+     * @param sport The updated sport, or null to leave unchanged.
+     * @return A JSON object containing only the provided editable fields.
+     * @throws JSONException If there is an error during JSON construction.
+     */
+    private JSONObject updateTeamBody(String teamName, String sport) throws JSONException {
+<span class="nc" id="L103">        JSONObject body = new JSONObject();</span>
+<span class="nc bnc" id="L104" title="All 2 branches missed.">        if (teamName != null) body.put(&quot;teamName&quot;, teamName);</span>
+<span class="nc bnc" id="L105" title="All 2 branches missed.">        if (sport != null) body.put(&quot;sport&quot;, sport);</span>
+<span class="nc" id="L106">        return body;</span>
+    }
+
+    /**
+     * Builds the backend request body for adding a member to a team.
+     * @param userId The user to add.
+     * @param permission Permission level expected by backend enum (e.g., PLAYER).
+     * @return A JSON object containing userId and permission.
+     * @throws JSONException If there is an error during JSON construction.
+     */
+    private JSONObject addTeamMemberBody(long userId, String permission) throws JSONException {
+<span class="nc" id="L117">        JSONObject body = new JSONObject();</span>
+<span class="nc" id="L118">        body.put(&quot;userId&quot;, userId);</span>
+<span class="nc" id="L119">        body.put(&quot;permission&quot;, permission);</span>
+<span class="nc" id="L120">        return body;</span>
+    }
+
+    /**
+     * Creates a new team.
+     * @param teamName The team name.
+     * @param sport The team sport.
+     * @param leagueId The league ID this team belongs to.
+     * @param cb Callback to handle the created team.
+     */
+    public void createTeam(String teamName, String sport, long leagueId, Callback&lt;Team&gt; cb) {
+<span class="nc" id="L131">        String url = ApiEndpoints.BASE_URL + ApiEndpoints.PORT + ApiEndpoints.TEAM;</span>
+
+        JSONObject body;
+        try {
+<span class="nc" id="L135">            body = createTeamBody(teamName, sport, leagueId);</span>
+<span class="nc" id="L136">        } catch (JSONException e) {</span>
+<span class="nc" id="L137">            cb.onError(-1, &quot;JSON error: &quot; + e.getMessage());</span>
+<span class="nc" id="L138">            return;</span>
+<span class="nc" id="L139">        }</span>
+
+<span class="nc" id="L141">        JsonObjectRequest request = new JsonObjectRequest(</span>
+                Request.Method.POST,
+                url,
+                body,
+                response -&gt; {
+<span class="nc" id="L146">                    Team team = gson.fromJson(response.toString(), Team.class);</span>
+<span class="nc" id="L147">                    Log.d(&quot;TEAM_CREATE&quot;, &quot;Team: &quot; + team);</span>
+<span class="nc" id="L148">                    cb.onSuccess(team);</span>
+<span class="nc" id="L149">                },</span>
+<span class="nc" id="L150">                error -&gt; cb.onError(</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">                        error.networkResponse != null ? error.networkResponse.statusCode : -1,</span>
+<span class="nc" id="L152">                        parseError(error)</span>
+                )
+<span class="nc" id="L154">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L157">                return authHeaders();</span>
+            }
+        };
+
+<span class="nc" id="L161">        VolleySingleton.getInstance(ctx).addToRequestQueue(request);</span>
+<span class="nc" id="L162">    }</span>
+
+    /**
+     * Fetches a team by name.
+     * @param teamName The team name path parameter.
+     * @param cb Callback to handle the fetched team.
+     */
+    public void getTeamByName(String teamName, Callback&lt;Team&gt; cb) {
+<span class="nc" id="L170">        String url = ApiEndpoints.teamByName(teamName);</span>
+
+<span class="nc" id="L172">        JsonObjectRequest request = new JsonObjectRequest(</span>
+                Request.Method.GET,
+                url,
+                null,
+                response -&gt; {
+<span class="nc" id="L177">                    Team team = gson.fromJson(response.toString(), Team.class);</span>
+<span class="nc" id="L178">                    Log.d(&quot;TEAM_GET&quot;, &quot;Team: &quot; + team);</span>
+<span class="nc" id="L179">                    cb.onSuccess(team);</span>
+<span class="nc" id="L180">                },</span>
+<span class="nc" id="L181">                error -&gt; cb.onError(</span>
+<span class="nc bnc" id="L182" title="All 2 branches missed.">                        error.networkResponse != null ? error.networkResponse.statusCode : -1,</span>
+<span class="nc" id="L183">                        parseError(error)</span>
+                )
+<span class="nc" id="L185">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L188">                return authHeaders();</span>
+            }
+        };
+
+<span class="nc" id="L192">        VolleySingleton.getInstance(ctx).addToRequestQueue(request);</span>
+<span class="nc" id="L193">    }</span>
+
+    /**
+     * Updates an existing team's editable fields.
+     * @param teamId The ID of the team to update.
+     * @param teamName The updated team name, or null to leave unchanged.
+     * @param sport The updated sport, or null to leave unchanged.
+     * @param cb Callback to handle the updated team.
+     */
+    public void updateTeam(long teamId, String teamName, String sport, Callback&lt;Team&gt; cb) {
+<span class="nc" id="L203">        String url = ApiEndpoints.teamById(teamId);</span>
+
+        JSONObject body;
+        try {
+<span class="nc" id="L207">            body = updateTeamBody(teamName, sport);</span>
+<span class="nc" id="L208">        } catch (JSONException e) {</span>
+<span class="nc" id="L209">            cb.onError(-1, &quot;JSON error: &quot; + e.getMessage());</span>
+<span class="nc" id="L210">            return;</span>
+<span class="nc" id="L211">        }</span>
+
+<span class="nc" id="L213">        JsonObjectRequest request = new JsonObjectRequest(</span>
+                Request.Method.PUT,
+                url,
+                body,
+                response -&gt; {
+<span class="nc" id="L218">                    Team team = gson.fromJson(response.toString(), Team.class);</span>
+<span class="nc" id="L219">                    Log.d(&quot;TEAM_UPDATE&quot;, &quot;Team: &quot; + team);</span>
+<span class="nc" id="L220">                    cb.onSuccess(team);</span>
+<span class="nc" id="L221">                },</span>
+<span class="nc" id="L222">                error -&gt; cb.onError(</span>
+<span class="nc bnc" id="L223" title="All 2 branches missed.">                        error.networkResponse != null ? error.networkResponse.statusCode : -1,</span>
+<span class="nc" id="L224">                        parseError(error)</span>
+                )
+<span class="nc" id="L226">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L229">                return authHeaders();</span>
+            }
+        };
+
+<span class="nc" id="L233">        VolleySingleton.getInstance(ctx).addToRequestQueue(request);</span>
+<span class="nc" id="L234">    }</span>
+
+    /**
+     * Deletes a team by ID.
+     * @param teamId The ID of the team to delete.
+     * @param cb Callback to handle completion.
+     */
+    public void deleteTeam(long teamId, Callback&lt;Void&gt; cb) {
+<span class="nc" id="L242">        String url = ApiEndpoints.teamById(teamId);</span>
+
+<span class="nc" id="L244">        StringRequest request = new StringRequest(</span>
+                Request.Method.DELETE,
+                url,
+                response -&gt; {
+<span class="nc" id="L248">                    Log.d(&quot;TEAM_DELETE&quot;, &quot;Deleted team ID: &quot; + teamId);</span>
+<span class="nc" id="L249">                    cb.onSuccess(null);</span>
+<span class="nc" id="L250">                },</span>
+<span class="nc" id="L251">                error -&gt; cb.onError(</span>
+<span class="nc bnc" id="L252" title="All 2 branches missed.">                        error.networkResponse != null ? error.networkResponse.statusCode : -1,</span>
+<span class="nc" id="L253">                        parseError(error)</span>
+                )
+<span class="nc" id="L255">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L258">                return authHeaders();</span>
+            }
+        };
+
+<span class="nc" id="L262">        VolleySingleton.getInstance(ctx).addToRequestQueue(request);</span>
+<span class="nc" id="L263">    }</span>
+
+    /**
+     * Adds a user as a member of a team.
+     * Backend route: POST /team/{teamId}/member
+     * Body: {&quot;userId&quot;: &lt;id&gt;, &quot;permission&quot;: &quot;PLAYER|COACH|OWNER&quot;}
+     * @param teamId The team ID.
+     * @param userId The user ID to add.
+     * @param permission Team permission enum value expected by backend.
+     * @param cb Callback to handle completion.
+     */
+    public void addTeamMember(long teamId, long userId, String permission, Callback&lt;Void&gt; cb) {
+<span class="nc" id="L275">        String url = ApiEndpoints.BASE_URL + ApiEndpoints.PORT + ApiEndpoints.TEAM + &quot;/&quot; + teamId + &quot;/member&quot;;</span>
+
+        JSONObject body;
+        try {
+<span class="nc" id="L279">            body = addTeamMemberBody(userId, permission);</span>
+<span class="nc" id="L280">        } catch (JSONException e) {</span>
+<span class="nc" id="L281">            cb.onError(-1, &quot;JSON error: &quot; + e.getMessage());</span>
+<span class="nc" id="L282">            return;</span>
+<span class="nc" id="L283">        }</span>
+
+<span class="nc" id="L285">        JsonObjectRequest request = new JsonObjectRequest(</span>
+                Request.Method.POST,
+                url,
+                body,
+                response -&gt; {
+<span class="nc" id="L290">                    Log.d(&quot;TEAM_MEMBER_ADD&quot;, &quot;Added user &quot; + userId + &quot; to team &quot; + teamId);</span>
+<span class="nc" id="L291">                    cb.onSuccess(null);</span>
+<span class="nc" id="L292">                },</span>
+<span class="nc" id="L293">                error -&gt; cb.onError(</span>
+<span class="nc bnc" id="L294" title="All 2 branches missed.">                        error.networkResponse != null ? error.networkResponse.statusCode : -1,</span>
+<span class="nc" id="L295">                        parseError(error)</span>
+                )
+<span class="nc" id="L297">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L300">                return authHeaders();</span>
+            }
+        };
+
+<span class="nc" id="L304">        VolleySingleton.getInstance(ctx).addToRequestQueue(request);</span>
+<span class="nc" id="L305">    }</span>
+
+    /**
+     * Utility method to extract a meaningful error message from Volley errors.
+     * @param error The VolleyError object.
+     * @return A string containing the error message or raw error body.
+     */
+    private String parseError(com.android.volley.VolleyError error) {
+
+<span class="nc bnc" id="L314" title="All 4 branches missed.">        if (error.networkResponse != null &amp;&amp; error.networkResponse.data != null) {</span>
+<span class="nc" id="L315">            return new String(error.networkResponse.data, StandardCharsets.UTF_8);</span>
+        }
+
+<span class="nc bnc" id="L318" title="All 2 branches missed.">        if (error.getMessage() != null) {</span>
+<span class="nc" id="L319">            return error.getMessage();</span>
+        }
+
+<span class="nc" id="L322">        return &quot;Unknown error&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

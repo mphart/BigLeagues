@@ -6,7 +6,7 @@ import android.util.Log;
 import android.view.View;
 import android.widget.TextView;
 import androidx.annotation.OptIn;
-import androidx.appcompat.app.AppCompatActivity;
+import com.bigleagues.base.BaseAuthenticatedActivity;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.util.UnstableApi;
@@ -32,7 +32,7 @@ import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 import okio.ByteString;
 
-public class ViewStreamActivity extends AppCompatActivity {
+public class ViewStreamActivity extends BaseAuthenticatedActivity {
     public static final String EXTRA_LEAGUE_ID = "LEAGUE_ID";
     public static final String EXTRA_STREAM_ID = "STREAM_ID";
 

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApiEndpoints.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.data</a> &gt; <span class="el_source">ApiEndpoints.java</span></div><h1>ApiEndpoints.java</h1><pre class="source lang-java linenums">package com.bigleagues.data;
+
+import android.net.Uri;
+
+/**
+ * These specify the endpoints for the app
+ */
+<span class="nc" id="L8">public class ApiEndpoints {</span>
+    public static final String MOCK_BASE_URL = &quot;http://10.0.2.2:&quot;; // emulator -&gt; localhost
+    public static final String BASE_URL = &quot;http://coms-3090-020.class.las.iastate.edu:&quot;;
+    public static final String PORT = &quot;8080&quot;;
+    public static final String LEAGUE = &quot;/league&quot;;
+    public static final String TEAM = &quot;/team&quot;;
+    public static final String USER = &quot;/user&quot;;
+
+    public static final String AUTH_TOKEN_URL = BASE_URL + PORT + &quot;/auth/tok&quot;;
+    public static final String AUTH_USER_URL = BASE_URL + PORT + &quot;/user&quot;;
+
+    public static final String URL_SIGNUP = BASE_URL + PORT + &quot;/user&quot;;
+
+    public static final String GET_GAMES_ARRAY = BASE_URL + PORT + &quot;/games/league/&quot;;
+    public static final String GET_GAME_URL = BASE_URL + PORT + &quot;/games/&quot;;
+    public static final String UPDATE_GAME_URL = BASE_URL + PORT + &quot;/games/&quot;;
+    public static final String DELETE_GAME_URL = BASE_URL + PORT + &quot;/games/&quot;;
+    public static final String POST_GAME_URL = BASE_URL + PORT + &quot;/games&quot;;
+
+    public static final String POST_STATS_URL = BASE_URL + PORT + &quot;/stats&quot;;
+    public static final String GET_GAME_STATS_URL = BASE_URL + PORT + &quot;/stats/game/&quot;;
+    public static final String GET_USER_STATS_URL = BASE_URL + PORT + &quot;/stats/users/&quot;;
+    public static final String UPDATE_STATS_URL = BASE_URL + PORT + &quot;/stats/&quot;;
+    public static final String DELETE_STATS_URL = BASE_URL + PORT + &quot;/stats/&quot;;
+
+    public static final String WS_URL = &quot;ws://coms-3090-020.class.las.iastate.edu:8080&quot;;
+    public static final String WS_MOCK = &quot;ws://grant.misc.iastate.edu:8080&quot;;
+    public static final String AI_STREAM_URL = BASE_URL + PORT + &quot;/api/ai/chat/stream&quot;;
+    public static final String AI_RESET_URL = BASE_URL + PORT + &quot;/api/ai/chat&quot;;
+
+    public static String leagueById(long id) {
+<span class="nc" id="L39">        return BASE_URL + PORT + LEAGUE + &quot;/&quot; + id;</span>
+    }
+    public static String mockLeagueById(long id) {
+<span class="nc" id="L42">        return MOCK_BASE_URL + PORT + LEAGUE+ &quot;/&quot; + id;</span>
+    }
+    public static String teamById(long id) {
+<span class="nc" id="L45">        return BASE_URL + PORT + TEAM + &quot;/&quot; + id;</span>
+    }
+    public static String teamByName(String teamName) {
+<span class="nc" id="L48">        return BASE_URL + PORT + TEAM + &quot;/&quot; + Uri.encode(teamName);</span>
+    }
+    public static String userById(long id) {
+<span class="nc" id="L51">        return BASE_URL + PORT + USER + &quot;/&quot; + id;</span>
+    }
+    public static String mockUserById(long id) {
+<span class="nc" id="L54">        return MOCK_BASE_URL + PORT + USER + &quot;/&quot; + id;</span>
+    }
+    public static String leagueRules(long leagueId) {
+<span class="nc" id="L57">        return BASE_URL + PORT + LEAGUE + &quot;/&quot; + leagueId + &quot;/rules&quot;;</span>
+    }
+    public static String leagueRule(long leagueId) {
+<span class="nc" id="L60">        return BASE_URL + PORT + LEAGUE + &quot;/&quot; + leagueId + &quot;/rule&quot;;</span>
+    }
+    public static String leagueRuleById(long leagueId, long ruleId) {
+<span class="nc" id="L63">        return BASE_URL + PORT + LEAGUE + &quot;/&quot; + leagueId + &quot;/rule/&quot; + ruleId;</span>
+    }
+<span class="nc" id="L65">    public static String getStreamingUrl(long lid, long sid){return WS_URL + &quot;/league/&quot; + lid + &quot;/stream/&quot; + sid + &quot;/video&quot;;}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

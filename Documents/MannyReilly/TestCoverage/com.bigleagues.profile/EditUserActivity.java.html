@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EditUserActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.profile</a> &gt; <span class="el_source">EditUserActivity.java</span></div><h1>EditUserActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.profile;
+
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Toast;
+
+import com.bigleagues.base.BaseAuthenticatedActivity;
+
+import com.android.volley.AuthFailureError;
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.bigleagues.MainActivity;
+import com.bigleagues.R;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.data.VolleySingleton;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Activity for editing user profile information such as username, email, and password.
+ * It also provides functionality to delete the user account.
+ */
+<span class="nc" id="L33">public class EditUserActivity  extends BaseAuthenticatedActivity {</span>
+    private EditText usernameEdt, emailEdt, newpswdEdt, oldpswdEdt;
+    private Button updateAcBtn, deleteAcBtn, cancelBtn;
+    private SessionManager sessionManager;
+    private static final String URL_UPDATE = &quot;http://coms-3090-020.class.las.iastate.edu:8080/user&quot;;
+    private static final String URL_DEL = &quot;http://coms-3090-020.class.las.iastate.edu:8080/user/&quot;;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState){
+<span class="nc" id="L42">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L43">        setContentView(R.layout.activity_edit_user);</span>
+
+<span class="nc" id="L45">        sessionManager = new SessionManager(this);</span>
+
+<span class="nc" id="L47">        usernameEdt = findViewById(R.id.edt_profile_username);</span>
+<span class="nc" id="L48">        emailEdt = findViewById(R.id.edt_profile_email);</span>
+<span class="nc" id="L49">        newpswdEdt = findViewById(R.id.edt_profile_newpswd);</span>
+<span class="nc" id="L50">        oldpswdEdt = findViewById(R.id.edt_profile_oldpswd);</span>
+<span class="nc" id="L51">        updateAcBtn = findViewById(R.id.edituser_update_btn);</span>
+<span class="nc" id="L52">        deleteAcBtn = findViewById(R.id.edituser_delete_btn);</span>
+<span class="nc" id="L53">        cancelBtn = findViewById(R.id.edituser_cancel_btn);</span>
+
+<span class="nc" id="L55">        deleteAcBtn.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L56">            new AlertDialog.Builder(this)</span>
+<span class="nc" id="L57">                    .setTitle(&quot;Delete Account&quot;)</span>
+<span class="nc" id="L58">                    .setMessage(&quot;Are you sure you want to delete your account?&quot;)</span>
+<span class="nc" id="L59">                    .setPositiveButton(&quot;Delete&quot;, (dialog, which) -&gt; {</span>
+<span class="nc" id="L60">                        String username = sessionManager.getUsername();</span>
+<span class="nc" id="L61">                        sendDelUser(username);</span>
+<span class="nc" id="L62">                    })</span>
+<span class="nc" id="L63">                    .setNegativeButton(&quot;Cancel&quot;, null)</span>
+<span class="nc" id="L64">                    .show();</span>
+<span class="nc" id="L65">        });</span>
+
+<span class="nc" id="L67">        updateAcBtn.setOnClickListener(new View.OnClickListener() {</span>
+            @Override
+            public void onClick(View v) {
+<span class="nc" id="L70">                sendUpdateUser();</span>
+<span class="nc" id="L71">            }</span>
+        });
+
+<span class="nc" id="L74">        cancelBtn.setOnClickListener(v -&gt; finish());</span>
+
+<span class="nc" id="L76">    }</span>
+
+    /**
+     * Collects data from input fields and sends a PUT request to update user profile information.
+     */
+    private void sendUpdateUser(){
+<span class="nc" id="L82">        JSONObject body = new JSONObject();</span>
+        try{
+<span class="nc bnc" id="L84" title="All 2 branches missed.">            if(usernameEdt.getText().length() &gt; 0){</span>
+<span class="nc" id="L85">                body.put(&quot;username&quot;, usernameEdt.getText());</span>
+            }
+<span class="nc bnc" id="L87" title="All 2 branches missed.">            if(emailEdt.getText().length() &gt; 0){</span>
+<span class="nc" id="L88">                body.put(&quot;email&quot;, emailEdt.getText());</span>
+            }
+<span class="nc bnc" id="L90" title="All 2 branches missed.">            if(newpswdEdt.getText().length() &gt; 0){</span>
+<span class="nc" id="L91">                body.put(&quot;password&quot;, newpswdEdt.getText());</span>
+<span class="nc" id="L92">                body.put(&quot;currentPassword&quot;, oldpswdEdt.getText());</span>
+            }
+<span class="nc" id="L94">        }catch(JSONException e){</span>
+<span class="nc" id="L95">            System.err.println(e);</span>
+<span class="nc" id="L96">        }</span>
+<span class="nc" id="L97">        String url = URL_UPDATE;</span>
+
+<span class="nc" id="L99">        JsonObjectRequest request = new JsonObjectRequest(</span>
+                Request.Method.PUT,
+                url,
+                body,
+                response -&gt; {
+<span class="nc" id="L104">                    Log.d(&quot;UPDATE_SUCCESS&quot;, &quot;Response: &quot; + response.toString());</span>
+
+<span class="nc" id="L106">                    String msg = response.optString(&quot;message&quot;, &quot;User updated!&quot;);</span>
+<span class="nc" id="L107">                    Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();</span>
+                    
+<span class="nc" id="L109">                    String newUsername = usernameEdt.getText().toString();</span>
+<span class="nc" id="L110">                    sessionManager.saveSession(null, null, newUsername, null);</span>
+                    
+<span class="nc" id="L112">                    finish();</span>
+<span class="nc" id="L113">                },</span>
+                error -&gt; {
+<span class="nc" id="L115">                    Log.e(&quot;UPDATE_ERROR&quot;, &quot;Error: &quot; + error.toString());</span>
+
+<span class="nc bnc" id="L117" title="All 2 branches missed.">                    if (error.networkResponse != null) {</span>
+<span class="nc" id="L118">                        int status = error.networkResponse.statusCode;</span>
+<span class="nc" id="L119">                        Log.e(&quot;UPDATE_ERROR&quot;, &quot;Status: &quot; + status);</span>
+
+<span class="nc" id="L121">                        String res = &quot;&quot;;</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">                        if (error.networkResponse.data != null) {</span>
+<span class="nc" id="L123">                            res = new String(error.networkResponse.data, StandardCharsets.UTF_8);</span>
+<span class="nc" id="L124">                            Log.e(&quot;UPDATE_ERROR&quot;, &quot;Body: &quot; + res);</span>
+                        }
+
+<span class="nc bnc" id="L127" title="All 2 branches missed.">                        if (status == 404) {</span>
+                            try {
+<span class="nc" id="L129">                                JSONObject obj = new JSONObject(res);</span>
+<span class="nc" id="L130">                                String msg = obj.optString(&quot;message&quot;, &quot;Username doesn't exist&quot;);</span>
+<span class="nc" id="L131">                                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L132">                            } catch (Exception e) {</span>
+<span class="nc" id="L133">                                Toast.makeText(this, &quot;Username doesn't exist&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L134">                            }</span>
+<span class="nc" id="L135">                            return;</span>
+                        }
+
+<span class="nc" id="L138">                        Toast.makeText(this, &quot;Update failed (HTTP &quot; + status + &quot;)&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L139">                    } else {</span>
+<span class="nc" id="L140">                        Toast.makeText(this, &quot;Network error&quot;, Toast.LENGTH_SHORT).show();</span>
+                    }
+<span class="nc" id="L142">                }</span>
+<span class="nc" id="L143">        ){</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L146">                HashMap&lt;String, String&gt; headers = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L147">                String token = sessionManager.getAccessToken();</span>
+<span class="nc bnc" id="L148" title="All 2 branches missed.">                if (token != null) {</span>
+<span class="nc" id="L149">                    headers.put(&quot;Authorization&quot;, &quot;Bearer &quot; + token);</span>
+                }
+<span class="nc" id="L151">                headers.put(&quot;Content-Type&quot;, &quot;application/json&quot;);</span>
+<span class="nc" id="L152">                return headers;</span>
+            }};
+
+<span class="nc" id="L155">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);</span>
+<span class="nc" id="L156">    }</span>
+
+    /**
+     * Sends a DELETE request to remove the user account based on the provided username.
+     * @param username The username of the account to be deleted.
+     */
+    private void sendDelUser(String username){
+<span class="nc bnc" id="L163" title="All 4 branches missed.">        if (username == null || username.isEmpty()) {</span>
+<span class="nc" id="L164">            Toast.makeText(this, &quot;Cannot delete: username not found in session&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L165">            return;</span>
+        }
+<span class="nc" id="L167">        String safeUsername = Uri.encode(username.trim());</span>
+<span class="nc" id="L168">        String url = URL_DEL + safeUsername;</span>
+
+<span class="nc" id="L170">        JsonObjectRequest request = new JsonObjectRequest(</span>
+                Request.Method.DELETE,
+                url,
+                null,
+                response -&gt; {
+<span class="nc" id="L175">                    Log.d(&quot;DELETE_SUCCESS&quot;, &quot;Response: &quot; + response.toString());</span>
+
+<span class="nc" id="L177">                    String msg = response.optString(&quot;message&quot;, &quot;User deleted!&quot;);</span>
+<span class="nc" id="L178">                    Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();</span>
+                    
+<span class="nc" id="L180">                    sessionManager.clearSession();</span>
+                    
+<span class="nc" id="L182">                    startActivity(new Intent(EditUserActivity.this, MainActivity.class));</span>
+<span class="nc" id="L183">                    finishAffinity();</span>
+<span class="nc" id="L184">                },</span>
+                error -&gt; {
+<span class="nc" id="L186">                    Log.e(&quot;DELETE_ERROR&quot;, &quot;Error: &quot; + error.toString());</span>
+
+<span class="nc bnc" id="L188" title="All 2 branches missed.">                    if (error.networkResponse != null) {</span>
+<span class="nc" id="L189">                        int status = error.networkResponse.statusCode;</span>
+<span class="nc" id="L190">                        Log.e(&quot;DELETE_ERROR&quot;, &quot;Status: &quot; + status);</span>
+
+<span class="nc" id="L192">                        String body = &quot;&quot;;</span>
+<span class="nc bnc" id="L193" title="All 2 branches missed.">                        if (error.networkResponse.data != null) {</span>
+<span class="nc" id="L194">                            body = new String(error.networkResponse.data, StandardCharsets.UTF_8);</span>
+<span class="nc" id="L195">                            Log.e(&quot;DELETE_ERROR&quot;, &quot;Body: &quot; + body);</span>
+                        }
+
+<span class="nc bnc" id="L198" title="All 2 branches missed.">                        if (status == 404) {</span>
+                            try {
+<span class="nc" id="L200">                                JSONObject obj = new JSONObject(body);</span>
+<span class="nc" id="L201">                                String msg = obj.optString(&quot;message&quot;, &quot;Username doesn't exist&quot;);</span>
+<span class="nc" id="L202">                                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L203">                            } catch (Exception e) {</span>
+<span class="nc" id="L204">                                Toast.makeText(this, &quot;Username doesn't exist&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L205">                            }</span>
+<span class="nc" id="L206">                            return;</span>
+                        }
+
+<span class="nc" id="L209">                        Toast.makeText(this, &quot;Delete failed (HTTP &quot; + status + &quot;)&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L210">                    } else {</span>
+<span class="nc" id="L211">                        Toast.makeText(this, &quot;Network error&quot;, Toast.LENGTH_SHORT).show();</span>
+                    }
+<span class="nc" id="L213">                }</span>
+<span class="nc" id="L214">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L217">                HashMap&lt;String, String&gt; headers = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L218">                String token = sessionManager.getAccessToken();</span>
+<span class="nc bnc" id="L219" title="All 2 branches missed.">                if (token != null) {</span>
+<span class="nc" id="L220">                    headers.put(&quot;Authorization&quot;, &quot;Bearer &quot; + token);</span>
+                }
+<span class="nc" id="L222">                headers.put(&quot;Content-Type&quot;, &quot;application/json&quot;);</span>
+<span class="nc" id="L223">                return headers;</span>
+            }
+        };
+
+<span class="nc" id="L227">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);</span>
+<span class="nc" id="L228">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>
