@@ -62,12 +62,7 @@ public class UserController {
     }
 
     try {
-      String tokenString = authHeader.substring(7);
-      AccessToken token = AccessToken.parse(tokenString);
-
-      Long userId = token.getRequiredContent().getSub();
-
-      User user = userRepository.findById(userId).get();
+      User user = AccessToken.getUser(userRepository, authHeader);
 
       if (user == null) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
@@ -209,4 +204,27 @@ public class UserController {
     return ResponseEntity.ok(Map.of("message", "Account deleted successfully"));
   }
 
+  @Operation(summary = "Delete a user", description = "Deletes the user account currently logged in.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Account deleted successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"Account deleted successfully\"}"))),
+      @ApiResponse(responseCode = "404", description = "Username not found", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"username doesn't exist\"}")))
+  })
+  // Delete a user using their username
+  // Format: DELETE /users/{username}
+  @Transactional
+  @DeleteMapping(path = "/user")
+  ResponseEntity<?> deleteCurrentUser(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader) {
+
+    User user = AccessToken.getUser(userRepository, authHeader);
+
+    if (user == null) {
+      return ResponseEntity.badRequest().build();
+    }
+
+    userRepository.delete(user);
+
+    UserDTO response = new UserDTO(user.getId(), user.getUsername(), user.getEmail());
+    return ResponseEntity.ok(response);
+  }
 }

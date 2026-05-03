@@ -1,9 +1,8 @@
 package bigleagues.users;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-
-import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
+import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
@@ -35,6 +34,8 @@ public class User {
   private int zipcode;
   private String state;
   private boolean ifActive = true;
+
+  private Long permissions = 0L;
 
   public User(String name, String username, String email, String state, int zipcode) {
     this.name = name;

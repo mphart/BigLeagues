@@ -5,11 +5,11 @@ import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 
 import bigleagues.auth.AccessToken;
+import bigleagues.users.Permissions;
 import bigleagues.users.User;
 import bigleagues.users.UserRepository;
 import jakarta.transaction.Transactional;
 
-// --- Added Swagger Imports ---
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -130,7 +130,7 @@ public class LeagueController {
       @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader,
       @PathVariable Long leagueId,
       @RequestParam Long userId,
-      @RequestParam Permission permission) {
+      @RequestParam Long permission) {
 
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -149,16 +149,13 @@ public class LeagueController {
     LeagueMember member = new LeagueMember();
     member.setLeague(league);
     member.setUser(user);
-    member.setPermissionLevel(permission);
+    member.setPermissions(permission);
 
     leagueMemberRepository.save(member);
 
     return ResponseEntity.ok().build();
   }
 
-  /**
-   * Updates an existing league's details.
-   */
   @Operation(summary = "Update a league", description = "Updates the properties of an existing league. Requires authorization.")
   @ApiResponses(value = {
       @ApiResponse(responseCode = "200", description = "League successfully updated"),
@@ -171,17 +168,16 @@ public class LeagueController {
       @Parameter(description = "Bearer token for authorization") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
       @Parameter(description = "ID of the league to update") @PathVariable Long id,
       @RequestBody LeagueCreateDTO leagueCreation) {
-
-    if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-    }
-
     try {
-      String tokenString = authHeader.substring(7);
-      AccessToken token = AccessToken.parse(tokenString);
 
-      if (token == null) {
-        throw new SecurityException();
+      User user = AccessToken.getUser(userRepository, authHeader);
+
+      if (user == null) {
+        return ResponseEntity.status(401).build();
+      }
+
+      if (!Permissions.check_or(user.getPermissions())) {
+        return ResponseEntity.status(403).build();
       }
 
       League response = leagueRepository.findById(id).get();

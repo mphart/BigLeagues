@@ -1,6 +1,9 @@
 package bigleagues.auth;
 
 import bigleagues.KeyManager;
+import bigleagues.users.Permissions;
+import bigleagues.users.User;
+import bigleagues.users.UserRepository;
 import lombok.Getter;
 import org.json.JSONObject;
 
@@ -42,8 +45,9 @@ public class AccessToken {
     long exp;
     long iat;
     Long sub;
+    Long scope;
 
-    MContent(Long sub, int lifetime) {
+    MContent(Long sub, Long scope, int lifetime) {
       Instant now = Instant.now();
       this.iat = now.getEpochSecond();
       this.exp = now.plusSeconds(lifetime).getEpochSecond();
@@ -65,10 +69,10 @@ public class AccessToken {
 
   public JSONObject content = new JSONObject();
 
-  public AccessToken(Long sub) {
+  public AccessToken(Long sub, Long scope) {
     KeyManager.Key k = KeyManager.getKey("accessToken");
     this.hdr = new Header(k);
-    this.requiredContent = new MContent(sub, 60 * 60);
+    this.requiredContent = new MContent(sub, scope, 60 * 60);
   }
 
   private AccessToken() {
@@ -135,12 +139,23 @@ public class AccessToken {
     token.hdr = token.new Header(k);
     token.hdr.alg = headerObj.optString("alg", "HS256");
 
-    token.requiredContent = token.new MContent(payloadObj.getLong("sub"), 0);
+    token.requiredContent = token.new MContent(payloadObj.getLong("sub"), payloadObj.getLong("scope"), 0);
     token.requiredContent.iat = payloadObj.getLong("iat");
     token.requiredContent.exp = exp;
 
     token.content = payloadObj;
 
     return token;
+  }
+
+  public static User getUser(UserRepository userRepository, String authHeader) {
+    String tokenString = authHeader.substring(7);
+    AccessToken token = AccessToken.parse(tokenString);
+
+    Long userId = token.getRequiredContent().getSub();
+
+    User user = userRepository.findById(userId).get();
+
+    return user;
   }
 }

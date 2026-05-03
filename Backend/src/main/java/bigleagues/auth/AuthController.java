@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.RestController;
 import bigleagues.users.User;
 import bigleagues.users.UserRepository;
 
-// --- Added Swagger Imports ---
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -74,7 +73,7 @@ public class AuthController {
       User user = ur.findByUsername(username);
 
       if (user != null && user.getPassword().getPassword().equals(password)) {
-        return ResponseEntity.ok(new AccessToken(user.getId()).toBase64String());
+        return ResponseEntity.ok(new AccessToken(user.getId(), user.getPermissions()).toBase64String());
       } else {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Failed to decode Basic Auth header");
       }
