@@ -39,11 +39,20 @@ public class ApiEndpoints {
     public static String leagueById(long id) {
         return BASE_URL + PORT + LEAGUE + "/" + id;
     }
+    public static String leagues() {
+        return BASE_URL + PORT + "/leagues";
+    }
+    public static String myLeagues() {
+        return BASE_URL + PORT + "/me/leagues";
+    }
     public static String mockLeagueById(long id) {
         return MOCK_BASE_URL + PORT + LEAGUE+ "/" + id;
     }
     public static String teamById(long id) {
         return BASE_URL + PORT + TEAM + "/" + id;
+    }
+    public static String myTeams() {
+        return BASE_URL + PORT + "/me/teams";
     }
     public static String teamByName(String teamName) {
         return BASE_URL + PORT + TEAM + "/" + Uri.encode(teamName);

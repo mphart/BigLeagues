@@ -36,7 +36,15 @@ public class ChatManager {
         void onNewMessage(Message message);
     }
 
+    /**
+     * Listener for WebSocket connection status changes.
+     */
+    public interface ConnectionListener {
+        void onConnectionStatus(String key, boolean connected, String message);
+    }
+
     private final List<MessageListener> listeners = new ArrayList<>();
+    private final List<ConnectionListener> connectionListeners = new ArrayList<>();
 
     /**
      * Adds a listener to be notified of new messages.
@@ -54,14 +62,28 @@ public class ChatManager {
         listeners.remove(listener);
     }
 
+    public void addConnectionListener(ConnectionListener listener) {
+        connectionListeners.add(listener);
+    }
+
+    public void removeConnectionListener(ConnectionListener listener) {
+        connectionListeners.remove(listener);
+    }
+
     /**
      * Dispatches a new message to all registered listeners.
      * Usually called by {@link WebSocketService} when a message is received from the server.
      * @param message The message to dispatch.
      */
     public void dispatchMessage(Message message) {
-        for (MessageListener listener : listeners) {
+        for (MessageListener listener : new ArrayList<>(listeners)) {
             listener.onNewMessage(message);
+        }
+    }
+
+    public void dispatchConnectionStatus(String key, boolean connected, String message) {
+        for (ConnectionListener listener : new ArrayList<>(connectionListeners)) {
+            listener.onConnectionStatus(key, connected, message);
         }
     }
 }

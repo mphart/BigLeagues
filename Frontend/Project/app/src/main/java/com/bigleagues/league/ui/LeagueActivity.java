@@ -309,7 +309,7 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
         btnJoinLeague.setEnabled(false);
         btnJoinLeague.setText("Joining...");
 
-        service.addLeagueMember(league.id, userId, "MEMBER", new LeagueService.Callback<Void>() {
+        service.addLeagueMember(league.id, userId, 0L, new LeagueService.Callback<Void>() {
             @Override
             public void onSuccess(Void data) {
                 joinedLeagueInSession = true;
@@ -361,7 +361,7 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
             return;
         }
 
-        service.addLeagueMember(league.id, userId, "MEMBER", new LeagueService.Callback<Void>() {
+        service.addLeagueMember(league.id, userId, 0L, new LeagueService.Callback<Void>() {
             @Override
             public void onSuccess(Void data) {
                 joinedLeagueInSession = true;

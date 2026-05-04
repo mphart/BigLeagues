@@ -17,6 +17,7 @@ import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.R;
 import com.bigleagues.WelcomeActivity;
+import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.data.VolleySingleton;
 
@@ -34,8 +35,8 @@ public class EditUserActivity  extends BaseAuthenticatedActivity {
     private EditText usernameEdt, emailEdt, newpswdEdt, oldpswdEdt;
     private Button updateAcBtn, deleteAcBtn, cancelBtn;
     private SessionManager sessionManager;
-    private static final String URL_UPDATE = "http://coms-3090-020.class.las.iastate.edu:8080/user";
-    private static final String URL_DEL = "http://coms-3090-020.class.las.iastate.edu:8080/user/";
+    private static final String URL_UPDATE = ApiEndpoints.AUTH_USER_URL;
+    private static final String URL_DEL = ApiEndpoints.AUTH_USER_URL + "/";
 
     @Override
     protected void onCreate(Bundle savedInstanceState){
@@ -51,6 +52,9 @@ public class EditUserActivity  extends BaseAuthenticatedActivity {
         updateAcBtn = findViewById(R.id.edituser_update_btn);
         deleteAcBtn = findViewById(R.id.edituser_delete_btn);
         cancelBtn = findViewById(R.id.edituser_cancel_btn);
+
+        prefillFromSession();
+        loadCurrentUser();
 
         deleteAcBtn.setOnClickListener(v -> {
             new AlertDialog.Builder(this)
@@ -73,6 +77,47 @@ public class EditUserActivity  extends BaseAuthenticatedActivity {
 
         cancelBtn.setOnClickListener(v -> finish());
 
+    }
+
+    private void prefillFromSession() {
+        String username = sessionManager.getUsername();
+        if (username != null && !username.trim().isEmpty()) {
+            usernameEdt.setText(username);
+        }
+        newpswdEdt.setText("");
+        oldpswdEdt.setText("");
+    }
+
+    private void loadCurrentUser() {
+        JsonObjectRequest request = new JsonObjectRequest(
+                Request.Method.GET,
+                ApiEndpoints.AUTH_USER_URL,
+                null,
+                response -> {
+                    Long userId = response.optLong("id", -1L);
+                    String username = response.optString("username", "");
+                    String email = response.optString("email", "");
+
+                    if (!username.trim().isEmpty()) {
+                        usernameEdt.setText(username);
+                    }
+                    if (!email.trim().isEmpty()) {
+                        emailEdt.setText(email);
+                    }
+
+                    if (!username.trim().isEmpty() || userId >= 0) {
+                        sessionManager.saveSession(null, null, username.trim().isEmpty() ? null : username, userId >= 0 ? userId : null);
+                    }
+                },
+                error -> Toast.makeText(this, "Unable to refresh profile info", Toast.LENGTH_SHORT).show()
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);
     }
 
     /**
@@ -225,5 +270,15 @@ public class EditUserActivity  extends BaseAuthenticatedActivity {
         };
 
         VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);
+    }
+
+    private HashMap<String, String> authHeaders() {
+        HashMap<String, String> headers = new HashMap<>();
+        String token = sessionManager.getAccessToken();
+        if (token != null) {
+            headers.put("Authorization", "Bearer " + token);
+        }
+        headers.put("Content-Type", "application/json");
+        return headers;
     }
 }

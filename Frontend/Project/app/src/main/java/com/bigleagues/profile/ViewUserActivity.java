@@ -11,6 +11,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
+import com.bigleagues.AdminActivity;
 import com.bigleagues.WelcomeActivity;
 import com.bigleagues.R;
 import com.bigleagues.data.ApiEndpoints;
@@ -24,7 +25,7 @@ import java.util.Map;
 public class ViewUserActivity extends AppCompatActivity {
     private SessionManager sessionManager;
     private TextView tvUsername, tvUserId, tvEmail;
-    private Button btnEditProfile, btnLogout;
+    private Button btnEditProfile, btnAdminTools, btnLogout;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,6 +45,7 @@ public class ViewUserActivity extends AppCompatActivity {
         tvUserId = findViewById(R.id.tvViewUserId);
         tvEmail = findViewById(R.id.tvViewEmail);
         btnEditProfile = findViewById(R.id.btnEditProfile);
+        btnAdminTools = findViewById(R.id.btnProfileAdminTools);
         btnLogout = findViewById(R.id.btnProfileLogout);
     }
 
@@ -93,6 +95,7 @@ public class ViewUserActivity extends AppCompatActivity {
 
     private void setupClickListeners() {
         btnEditProfile.setOnClickListener(v -> startActivity(new Intent(this, EditUserActivity.class)));
+        btnAdminTools.setOnClickListener(v -> startActivity(new Intent(this, AdminActivity.class)));
         btnLogout.setOnClickListener(v -> {
             sessionManager.clearSession();
             Intent intent = new Intent(this, WelcomeActivity.class);

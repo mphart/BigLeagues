@@ -29,6 +29,9 @@
             android:name=".ai.ui.AiChatActivity"
             android:exported="false" />
         <activity
+            android:name=".chat.ui.ChatsActivity"
+            android:exported="false" />
+        <activity
             android:name=".chat.ui.ChatActivity"
             android:exported="false" />
         <activity
@@ -36,6 +39,9 @@
             android:exported="false" />
         <activity
             android:name=".league.ui.LeagueRulesActivity"
+            android:exported="false" />
+        <activity
+            android:name=".league.ui.DiscoverLeaguesActivity"
             android:exported="false" />
         <activity
             android:name=".league.ui.CreateLeagueActivity"

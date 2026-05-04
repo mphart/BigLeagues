@@ -6,6 +6,7 @@ import android.util.Log;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
+import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.StringRequest;
 import com.bigleagues.data.SessionManager;
@@ -19,7 +20,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -209,18 +212,104 @@ public class LeagueService {
     /* ---------------- LEAGUE MEMBERS ---------------- */
 
     /**
+     * Searches leagues with the backend's optional zipcode, state, and sport filters.
+     * Backend route: GET /leagues?zipcode={zip}&state={state}&sport={sport}
+     * @param zipcode optional zipcode filter.
+     * @param state optional state abbreviation/name filter.
+     * @param sport optional sport filter.
+     * @param cb Callback to handle matching leagues.
+     */
+    public void searchLeagues(String zipcode, String state, String sport, Callback<List<League>> cb) {
+        Uri.Builder builder = Uri.parse(ApiEndpoints.leagues()).buildUpon();
+        if (zipcode != null && !zipcode.trim().isEmpty()) {
+            builder.appendQueryParameter("zipcode", zipcode.trim());
+        }
+        if (state != null && !state.trim().isEmpty()) {
+            builder.appendQueryParameter("state", state.trim());
+        }
+        if (sport != null && !sport.trim().isEmpty()) {
+            builder.appendQueryParameter("sport", sport.trim());
+        }
+
+        JsonArrayRequest request = new JsonArrayRequest(
+                Request.Method.GET,
+                builder.build().toString(),
+                null,
+                response -> cb.onSuccess(parseLeagueArray(response)),
+                error -> cb.onError(
+                        error.networkResponse != null ? error.networkResponse.statusCode : -1,
+                        parseError(error)
+                )
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(ctx).addToRequestQueue(request);
+    }
+
+    /**
+     * Fetches leagues the authenticated user belongs to.
+     * Backend route: GET /me/leagues
+     * @param cb Callback to handle the user's leagues.
+     */
+    public void getMyLeagues(Callback<List<League>> cb) {
+        JsonArrayRequest request = new JsonArrayRequest(
+                Request.Method.GET,
+                ApiEndpoints.myLeagues(),
+                null,
+                response -> cb.onSuccess(parseLeagueArray(response)),
+                error -> cb.onError(
+                        error.networkResponse != null ? error.networkResponse.statusCode : -1,
+                        parseError(error)
+                )
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(ctx).addToRequestQueue(request);
+    }
+
+    private List<League> parseLeagueArray(org.json.JSONArray response) {
+        List<League> leagues = new ArrayList<>();
+        for (int i = 0; i < response.length(); i++) {
+            JSONObject obj = response.optJSONObject(i);
+            if (obj == null) {
+                continue;
+            }
+            League league = gson.fromJson(obj.toString(), League.class);
+            if (league != null) {
+                String commissionerUsername = obj.optString("commissionerUsername", null);
+                if (commissionerUsername != null && !commissionerUsername.isEmpty()) {
+                    if (league.commissioner == null) {
+                        league.commissioner = new User();
+                    }
+                    league.commissioner.username = commissionerUsername;
+                }
+                leagues.add(league);
+            }
+        }
+        return leagues;
+    }
+
+    /**
      * Adds a user as a member of a league.
      * Backend route: POST /league/{leagueId}/member?userId={id}&permission={permission}
      * @param leagueId The league to join.
      * @param userId The user ID joining the league.
-     * @param permission Permission enum expected by backend (OWNER|MEMBER|REF).
+     * @param permission Permission bitmask expected by backend.
      * @param cb Callback to handle completion.
      */
-    public void addLeagueMember(long leagueId, long userId, String permission, Callback<Void> cb) {
+    public void addLeagueMember(long leagueId, long userId, long permission, Callback<Void> cb) {
         String baseUrl = ApiEndpoints.BASE_URL + ApiEndpoints.PORT + ApiEndpoints.LEAGUE + "/" + leagueId + "/member";
         String url = Uri.parse(baseUrl).buildUpon()
                 .appendQueryParameter("userId", String.valueOf(userId))
-                .appendQueryParameter("permission", permission)
+                .appendQueryParameter("permission", String.valueOf(permission))
                 .build()
                 .toString();
 

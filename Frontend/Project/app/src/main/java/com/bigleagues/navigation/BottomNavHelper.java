@@ -2,11 +2,11 @@ package com.bigleagues.navigation;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.widget.Toast;
 
 import com.bigleagues.HomeActivity;
 import com.bigleagues.R;
 import com.bigleagues.ai.ui.AiChatActivity;
+import com.bigleagues.chat.ui.ChatsActivity;
 import com.bigleagues.profile.ViewUserActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -53,9 +53,8 @@ public final class BottomNavHelper {
             }
 
             if (itemId == TAB_CHATS) {
-                Toast.makeText(activity, "Chats coming soon", Toast.LENGTH_SHORT).show();
-                nav.setSelectedItemId(selectedItemId);
-                return false;
+                openIfNeeded(activity, ChatsActivity.class);
+                return true;
             }
 
             return false;

@@ -5,6 +5,7 @@ import android.util.Log;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
+import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.StringRequest;
 import com.bigleagues.data.ApiEndpoints;
@@ -17,7 +18,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -177,6 +180,44 @@ public class TeamService {
                     Team team = gson.fromJson(response.toString(), Team.class);
                     Log.d("TEAM_GET", "Team: " + team);
                     cb.onSuccess(team);
+                },
+                error -> cb.onError(
+                        error.networkResponse != null ? error.networkResponse.statusCode : -1,
+                        parseError(error)
+                )
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(ctx).addToRequestQueue(request);
+    }
+
+    /**
+     * Fetches teams the authenticated user belongs to.
+     * Backend route: GET /me/teams
+     * @param cb Callback to handle the user's teams.
+     */
+    public void getMyTeams(Callback<List<Team>> cb) {
+        JsonArrayRequest request = new JsonArrayRequest(
+                Request.Method.GET,
+                ApiEndpoints.myTeams(),
+                null,
+                response -> {
+                    List<Team> teams = new ArrayList<>();
+                    for (int i = 0; i < response.length(); i++) {
+                        JSONObject obj = response.optJSONObject(i);
+                        if (obj == null) {
+                            continue;
+                        }
+                        Team team = gson.fromJson(obj.toString(), Team.class);
+                        if (team != null) {
+                            teams.add(team);
+                        }
+                    }
+                    cb.onSuccess(teams);
                 },
                 error -> cb.onError(
                         error.networkResponse != null ? error.networkResponse.statusCode : -1,
