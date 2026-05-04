@@ -2,7 +2,7 @@ package bigleagues.leagues.stream;
 
 import com.github.f4b6a3.ulid.Ulid;
 
-import bigleagues.Games.Game;
+import bigleagues.games.Game;
 import bigleagues.leagues.League;
 import jakarta.annotation.Nullable;
 import jakarta.persistence.*;

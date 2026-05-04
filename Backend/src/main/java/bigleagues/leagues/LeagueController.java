@@ -4,10 +4,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.crossstore.ChangeSetPersister.NotFoundException;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 
+import bigleagues.admin.keys.KeyService;
 import bigleagues.auth.AccessToken;
 import bigleagues.users.Permissions;
 import bigleagues.users.User;
@@ -18,53 +21,80 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
  * REST controller for managing leagues.
- * Provides endpoints to create, retrieve, update, and delete league entities.
- * All endpoints require a valid Bearer token for authorization.
+ *
+ * <p>
+ * Permission model (three tiers, checked in order):
+ * <ol>
+ * <li><b>Global (ADMIN)</b> – a user whose global bitmask has the ADMIN bit set
+ * bypasses every per-endpoint permission check via
+ * {@code Permissions.check_or}.</li>
+ * <li><b>Global role</b> – the user's own {@code permissions} bitmask must
+ * contain the required role bit (e.g. {@code CREATE_LEAGUE},
+ * {@code LIST_LEAGUES}).</li>
+ * <li><b>League-member role</b> – for mutating operations on a specific league
+ * the caller's {@link LeagueMember#getPermissions()} bitmask is also accepted
+ * as an
+ * alternative to the global role.</li>
+ * </ol>
  *
  * @author Brady Bangasser
  */
 @RestController
 @Tag(name = "League Management", description = "Endpoints for creating, retrieving, updating, and deleting leagues")
+@SecurityRequirement(name = "bearerAuth")
 public class LeagueController {
+
+  private static final Logger log = LoggerFactory.getLogger(LeagueController.class);
 
   private final UserRepository userRepository;
   private final LeagueRepository leagueRepository;
   private final LeagueMemberRepository leagueMemberRepository;
+  private final KeyService keyService;
 
-  public LeagueController(UserRepository userRepository, LeagueRepository leagueRepository,
-      LeagueMemberRepository leagueMemberRepository) {
+  public LeagueController(UserRepository userRepository,
+      LeagueRepository leagueRepository,
+      LeagueMemberRepository leagueMemberRepository,
+      KeyService keyService) {
     this.userRepository = userRepository;
     this.leagueRepository = leagueRepository;
     this.leagueMemberRepository = leagueMemberRepository;
+    this.keyService = keyService;
   }
 
-  /**
-   * Creates a new league.
-   */
-  @Operation(summary = "Create a new league", description = "Creates a new league and assigns the authenticated user as the creator.")
-  @ApiResponses(value = {
+  // ---------------------------------------------------------------------------
+  // POST /league – create a new league
+  // ---------------------------------------------------------------------------
+
+  @Operation(summary = "Create a new league", description = "Creates a new league and assigns the authenticated user as the creator. "
+      + "Requires the global CREATE_LEAGUE permission (or ADMIN).")
+  @ApiResponses({
       @ApiResponse(responseCode = "200", description = "League successfully created"),
-      @ApiResponse(responseCode = "400", description = "Invalid request data or user does not exist"),
-      @ApiResponse(responseCode = "401", description = "Unauthorized - Missing or invalid Bearer token")
+      @ApiResponse(responseCode = "400", description = "Invalid request body or referenced user does not exist"),
+      @ApiResponse(responseCode = "401", description = "Missing or invalid Bearer token"),
+      @ApiResponse(responseCode = "403", description = "Authenticated user lacks CREATE_LEAGUE permission")
   })
   @Transactional
   @PostMapping("/league")
-  ResponseEntity<?> postLeague(
-      @Parameter(description = "Bearer token for authorization") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+  public ResponseEntity<?> postLeague(
+      @Parameter(description = "Bearer token – format: 'Bearer <token>'") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
       @RequestBody LeagueCreateDTO leagueCreation) {
+
     try {
-      User user = AccessToken.getUser(userRepository, authHeader);
+      User user = AccessToken.getUser(userRepository, authHeader, keyService);
 
       if (user == null) {
-        return ResponseEntity.status(401).build();
+        log.warn("POST /league – rejected: invalid or expired token");
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
       }
 
       if (!Permissions.check_or(user.getPermissions(), Permissions.requires(Permissions.Role.CREATE_LEAGUE))) {
-        return ResponseEntity.status(403).build();
+        log.warn("POST /league – forbidden: user '{}' (id={}) lacks CREATE_LEAGUE", user.getUsername(), user.getId());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You do not have permission to create leagues");
       }
 
       User commissioner = (leagueCreation.commissionerId() != user.getId())
@@ -72,179 +102,231 @@ public class LeagueController {
               .orElseThrow(() -> new IllegalArgumentException(
                   "User with ID " + leagueCreation.commissionerId() + " does not exist"))
           : user;
-      User createdBy = userRepository.findById(user.getId())
-          .orElseThrow(() -> new SecurityException());
 
-      League response = new League(leagueCreation.name(), commissioner, createdBy, leagueCreation.zipcode(),
-          leagueCreation.state(), true, leagueCreation.sport());
+      League response = new League(
+          leagueCreation.name(), commissioner, user,
+          leagueCreation.zipcode(), leagueCreation.state(),
+          true, leagueCreation.sport());
 
       leagueRepository.save(response);
+
+      log.info("POST /league – created league '{}' (id={}) by user '{}' (id={})",
+          response.getName(), response.getId(), user.getUsername(), user.getId());
 
       return ResponseEntity.ok(response);
 
     } catch (SecurityException e) {
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e);
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
     } catch (IllegalArgumentException e) {
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e);
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
     } catch (Exception e) {
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e);
+      log.error("POST /league – unexpected error", e);
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Unexpected error");
     }
   }
 
-  /**
-   * Retrieves a specific league by its unique identifier.
-   */
-  @Operation(summary = "Get a league by ID", description = "Fetches a specific league using its unique ID.")
-  @ApiResponses(value = {
+  // ---------------------------------------------------------------------------
+  // GET /league/{id} – retrieve a single league
+  // ---------------------------------------------------------------------------
+
+  @Operation(summary = "Get a league by ID", description = "Fetches a specific league. "
+      + "Requires Global VIEW_LEAGUE permission, Global LIST_LEAGUES permission, OR active membership in the requested league.")
+  @ApiResponses({
       @ApiResponse(responseCode = "200", description = "League found and returned"),
-      @ApiResponse(responseCode = "404", description = "League not found"),
-      @ApiResponse(responseCode = "401", description = "Unauthorized - Missing or invalid Bearer token")
+      @ApiResponse(responseCode = "401", description = "Missing or invalid Bearer token"),
+      @ApiResponse(responseCode = "403", description = "Authenticated user lacks permission to view this league"),
+      @ApiResponse(responseCode = "404", description = "League not found")
   })
   @GetMapping("/league/{id}")
-  ResponseEntity<?> getLeague(
-      @Parameter(description = "Bearer token for authorization") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
-      @Parameter(description = "ID of the league to retrieve") @PathVariable Long id) {
+  public ResponseEntity<?> getLeague(
+      @Parameter(description = "Bearer token – format: 'Bearer <token>'") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @Parameter(description = "Unique ID of the league to retrieve") @PathVariable Long id) {
 
     try {
-      User user = AccessToken.getUser(userRepository, authHeader);
+      User user = AccessToken.getUser(userRepository, authHeader, keyService);
 
       if (user == null) {
-        return ResponseEntity.status(401).build();
+        log.warn("GET /league/{} – rejected: invalid or expired token", id);
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
       }
 
-      if (!Permissions.check_or(user.getPermissions(), Permissions.requires(Permissions.Role.LIST_LEAGUES))) {
-        return ResponseEntity.status(403).build();
+      boolean hasGlobalPerm = Permissions.check_or(user.getPermissions(),
+          Permissions.requires(Permissions.Role.LIST_LEAGUES, Permissions.Role.VIEW_LEAGUE));
+
+      boolean isMember = leagueMemberRepository.findByLeague_IdAndUser_Id(id, user.getId()).isPresent();
+
+      if (!hasGlobalPerm && !isMember) {
+        log.warn("GET /league/{} – forbidden: user '{}' (id={}) lacks permission", id, user.getUsername(),
+            user.getId());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You do not have permission to view this league");
       }
 
-      League response = leagueRepository.findById(id).orElseThrow(() -> new NotFoundException());
+      League response = leagueRepository.findById(id).orElseThrow(NotFoundException::new);
+
+      log.info("GET /league/{} – returned by user '{}' (id={})", id, user.getUsername(), user.getId());
 
       return ResponseEntity.ok(response.toDTO());
 
     } catch (SecurityException e) {
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e);
-    } catch (IllegalArgumentException e) {
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e);
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
     } catch (NotFoundException e) {
       return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     } catch (Exception e) {
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e);
+      log.error("GET /league/{} – unexpected error", id, e);
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Unexpected error");
     }
   }
 
-  /**
-   * Retrieves a list of leagues, optionally filtered by criteria.
-   */
-  @Operation(summary = "Get all leagues", description = "Fetches a list of leagues, optionally filtered by zipcode, state, and sport.")
-  @ApiResponses(value = {
-      @ApiResponse(responseCode = "200", description = "Leagues found and returned"),
-      @ApiResponse(responseCode = "401", description = "Unauthorized - Missing or invalid Bearer token"),
-      @ApiResponse(responseCode = "403", description = "Forbidden - Insufficient permissions")
+  // ---------------------------------------------------------------------------
+  // GET /leagues – list leagues with optional filters
+  // ---------------------------------------------------------------------------
+
+  @Operation(summary = "Get all leagues", description = "Fetches a list of leagues, optionally filtered by zipcode, state, and sport. "
+      + "Requires the global LIST_LEAGUES permission (or ADMIN).")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "League list returned (may be empty)"),
+      @ApiResponse(responseCode = "401", description = "Missing or invalid Bearer token"),
+      @ApiResponse(responseCode = "403", description = "Authenticated user lacks LIST_LEAGUES permission")
   })
   @GetMapping("/leagues")
-  ResponseEntity<?> getLeagues(
-      @Parameter(description = "Bearer token for authorization") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
-      @Parameter(description = "Optional zipcode filter") @RequestParam("zipcode") Optional<Integer> zip,
-      @Parameter(description = "Optional state filter") @RequestParam("state") Optional<String> state,
-      @Parameter(description = "Optional sport filter") @RequestParam("sport") Optional<String> sport) {
+  public ResponseEntity<?> getLeagues(
+      @Parameter(description = "Bearer token – format: 'Bearer <token>'") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @Parameter(description = "Filter by zipcode (optional)") @RequestParam("zipcode") Optional<Integer> zip,
+      @Parameter(description = "Filter by state abbreviation, case-insensitive (optional)") @RequestParam("state") Optional<String> state,
+      @Parameter(description = "Filter by sport name, case-insensitive (optional)") @RequestParam("sport") Optional<String> sport) {
 
     try {
-      User user = AccessToken.getUser(userRepository, authHeader);
+      User user = AccessToken.getUser(userRepository, authHeader, keyService);
 
       if (user == null) {
-        return ResponseEntity.status(401).build();
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
       }
 
       if (!Permissions.check_or(user.getPermissions(), Permissions.requires(Permissions.Role.LIST_LEAGUES))) {
-        return ResponseEntity.status(403).build();
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You do not have permission to list leagues");
       }
 
-      List<League> allLeagues = leagueRepository.findAll();
-
-      List<Object> response = allLeagues.stream()
-          .filter(league -> zip.isEmpty() || zip.get().equals(league.getZipcode()))
-          .filter(league -> state.isEmpty() || state.get().equalsIgnoreCase(league.getState()))
-          .filter(league -> sport.isEmpty() || sport.get().equalsIgnoreCase(league.getSport()))
+      List<Object> response = leagueRepository.findAll().stream()
+          .filter(l -> zip.isEmpty() || zip.get().equals(l.getZipcode()))
+          .filter(l -> state.isEmpty() || state.get().equalsIgnoreCase(l.getState()))
+          .filter(l -> sport.isEmpty() || sport.get().equalsIgnoreCase(l.getSport()))
           .map(League::toDTO)
           .collect(Collectors.toList());
 
       return ResponseEntity.ok(response);
 
     } catch (SecurityException e) {
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e);
-    } catch (IllegalArgumentException e) {
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e);
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
     } catch (Exception e) {
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e);
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Unexpected error");
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // POST /league/{leagueId}/member – add a member to a league
+  // ---------------------------------------------------------------------------
+
+  @Operation(summary = "Add a member to a league", description = "Adds the specified user to a league with a given permission bitmask. "
+      + "Requires MODIFY_LEAGUE at the global level OR at the league-member level (or ADMIN).")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Member successfully added"),
+      @ApiResponse(responseCode = "400", description = "League or user not found"),
+      @ApiResponse(responseCode = "401", description = "Missing or invalid Bearer token"),
+      @ApiResponse(responseCode = "403", description = "Caller lacks MODIFY_LEAGUE permission for this league"),
+      @ApiResponse(responseCode = "409", description = "User is already a member of this league")
+  })
   @PostMapping("/league/{leagueId}/member")
   @Transactional
   public ResponseEntity<?> addLeagueMember(
-      @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader,
-      @PathVariable Long leagueId,
-      @RequestParam Long userId,
-      @RequestParam Long permission) {
+      @Parameter(description = "Bearer token – format: 'Bearer <token>'") @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader,
+      @Parameter(description = "ID of the league to add the member to") @PathVariable Long leagueId,
+      @Parameter(description = "ID of the user to add") @RequestParam Long userId,
+      @Parameter(description = "Permission bitmask to grant the new member") @RequestParam Long permission) {
 
-    User u = AccessToken.getUser(userRepository, authHeader);
+    try {
+      User caller = AccessToken.getUser(userRepository, authHeader, keyService);
 
-    if (u == null) {
-      return ResponseEntity.status(401).build();
+      if (caller == null) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
+      }
+
+      boolean hasGlobalPermission = Permissions.check_or(caller.getPermissions(),
+          Permissions.requires(Permissions.Role.MODIFY_LEAGUE));
+      Optional<LeagueMember> callerMembership = leagueMemberRepository.findByLeague_IdAndUser_Id(leagueId,
+          caller.getId());
+      boolean hasLeaguePermission = callerMembership
+          .map(lm -> Permissions.check_or(lm.getPermissions(), Permissions.requires(Permissions.Role.MODIFY_LEAGUE)))
+          .orElse(false);
+
+      if (!hasGlobalPermission && !hasLeaguePermission) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You do not have permission to modify this league");
+      }
+
+      League league = leagueRepository.findById(leagueId)
+          .orElseThrow(() -> new IllegalArgumentException("League not found"));
+      User user = userRepository.findById(userId).orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+      if (leagueMemberRepository.existsByLeague_Id_AndUser_Id(leagueId, userId)) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body("User already in league");
+      }
+
+      LeagueMember member = new LeagueMember();
+      member.setLeague(league);
+      member.setUser(user);
+      member.setPermissions(permission);
+
+      leagueMemberRepository.save(member);
+      return ResponseEntity.ok().build();
+
+    } catch (SecurityException e) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
+    } catch (IllegalArgumentException e) {
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+    } catch (Exception e) {
+      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Unexpected error");
     }
-
-    if (!Permissions.check_or(u.getPermissions(), Permissions.requires(Permissions.Role.MODIFY_LEAGUE))) {
-      return ResponseEntity.status(403).build();
-    }
-
-    League league = leagueRepository.findById(leagueId)
-        .orElseThrow(() -> new IllegalArgumentException("League not found"));
-
-    User user = userRepository.findById(userId)
-        .orElseThrow(() -> new IllegalArgumentException("User not found"));
-
-    if (leagueMemberRepository.existsByLeague_Id_AndUser_Id(leagueId, userId)) {
-      return ResponseEntity.status(HttpStatus.CONFLICT).body("User already in league");
-    }
-
-    LeagueMember member = new LeagueMember();
-    member.setLeague(league);
-    member.setUser(user);
-    member.setPermissions(permission);
-
-    leagueMemberRepository.save(member);
-
-    return ResponseEntity.ok().build();
   }
 
-  @Operation(summary = "Update a league", description = "Updates the properties of an existing league. Requires authorization.")
-  @ApiResponses(value = {
+  // ---------------------------------------------------------------------------
+  // PUT /league/{id} – update a league
+  // ---------------------------------------------------------------------------
+
+  @Operation(summary = "Update a league", description = "Updates the name, commissioner, state, zipcode, and sport of an existing league. "
+      + "Requires MODIFY_LEAGUE at the global level OR at the league-member level (or ADMIN).")
+  @ApiResponses({
       @ApiResponse(responseCode = "200", description = "League successfully updated"),
-      @ApiResponse(responseCode = "400", description = "Invalid request data"),
-      @ApiResponse(responseCode = "401", description = "Unauthorized - Missing or invalid Bearer token")
+      @ApiResponse(responseCode = "400", description = "Invalid request body or referenced user does not exist"),
+      @ApiResponse(responseCode = "401", description = "Missing or invalid Bearer token"),
+      @ApiResponse(responseCode = "403", description = "Caller lacks MODIFY_LEAGUE permission for this league"),
+      @ApiResponse(responseCode = "404", description = "League not found")
   })
   @Transactional
   @PutMapping("/league/{id}")
-  ResponseEntity<League> putLeague(
-      @Parameter(description = "Bearer token for authorization") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+  public ResponseEntity<?> putLeague(
+      @Parameter(description = "Bearer token – format: 'Bearer <token>'") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
       @Parameter(description = "ID of the league to update") @PathVariable Long id,
       @RequestBody LeagueCreateDTO leagueCreation) {
-    try {
 
-      User user = AccessToken.getUser(userRepository, authHeader);
+    try {
+      User user = AccessToken.getUser(userRepository, authHeader, keyService);
 
       if (user == null) {
-        return ResponseEntity.status(401).build();
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
       }
 
-      Optional<LeagueMember> lm = leagueMemberRepository.findById(user.getId());
+      boolean hasGlobalPermission = Permissions.check_or(user.getPermissions(),
+          Permissions.requires(Permissions.Role.MODIFY_LEAGUE));
+      Optional<LeagueMember> lm = leagueMemberRepository.findByLeague_IdAndUser_Id(id, user.getId());
+      boolean hasLeaguePermission = lm
+          .map(m -> Permissions.check_or(m.getPermissions(), Permissions.requires(Permissions.Role.MODIFY_LEAGUE)))
+          .orElse(false);
 
-      if ((lm.isEmpty()
-          || !Permissions.check_or(lm.get().getPermissions(), Permissions.requires(Permissions.Role.MODIFY_LEAGUE)))
-          && !Permissions.check_or(user.getPermissions())) {
-        return ResponseEntity.status(403).build();
+      if (!hasGlobalPermission && !hasLeaguePermission) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You do not have permission to modify this league");
       }
 
-      League response = leagueRepository.findById(id).get();
+      League response = leagueRepository.findById(id)
+          .orElseThrow(() -> new IllegalArgumentException("League with id " + id + " not found"));
 
       User commissioner = userRepository.findById(leagueCreation.commissionerId())
           .orElseThrow(() -> new IllegalArgumentException(
@@ -257,59 +339,95 @@ public class LeagueController {
       response.setSport(leagueCreation.sport());
 
       leagueRepository.save(response);
-
       return ResponseEntity.ok(response);
 
     } catch (SecurityException e) {
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
     } catch (IllegalArgumentException e) {
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
     } catch (Exception e) {
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Unexpected error");
     }
   }
 
-  /**
-   * Deletes a specific league.
-   */
-  @Operation(summary = "Delete a league", description = "Deletes a league from the database. Only the commissioner can perform this action.")
-  @ApiResponses(value = {
-      @ApiResponse(responseCode = "200", description = "League successfully deleted"),
-      @ApiResponse(responseCode = "400", description = "Failed to delete league"),
-      @ApiResponse(responseCode = "401", description = "Unauthorized - Token invalid or user is not the commissioner")
-  })
-  @DeleteMapping("/league/{id}")
-  ResponseEntity<League> deleteLeague(
-      @Parameter(description = "Bearer token for authorization") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
-      @Parameter(description = "ID of the league to delete") @PathVariable Long id) {
+  // ---------------------------------------------------------------------------
+  // GET /me/leagues – retrieve user's leagues
+  // ---------------------------------------------------------------------------
 
-    if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-    }
-
+  @Operation(summary = "Get my leagues", description = "Returns all leagues the authenticated user is a member of.")
+  @GetMapping("/me/leagues")
+  public ResponseEntity<?> getMyLeagues(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader) {
     try {
-      String tokenString = authHeader.substring(7);
-      AccessToken token = AccessToken.parse(tokenString);
+      User user = AccessToken.getUser(userRepository, authHeader, keyService);
 
-      if (token == null) {
-        throw new SecurityException();
+      if (user == null) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
       }
 
-      League response = leagueRepository.findById(id).get();
+      List<League> leagues = leagueMemberRepository.findAllLeaguesByUserId(user.getId());
+      return ResponseEntity.ok(leagues.stream().map(League::toDTO));
 
-      // Verify that the user attempting to delete is the league's commissioner
-      if (!response.getCommissioner().getId().equals(token.getRequiredContent().getSub())) {
-        throw new SecurityException();
+    } catch (SecurityException e) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
+    } catch (Exception e) {
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Unexpected error");
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // DELETE /league/{id} – delete a league
+  // ---------------------------------------------------------------------------
+
+  @Operation(summary = "Delete a league", description = "Deletes a league. The caller must be the league's commissioner, "
+      + "hold DELETE_UNOWNED_LEAGUE globally, or be an ADMIN.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "League successfully deleted"),
+      @ApiResponse(responseCode = "400", description = "Unexpected error processing request"),
+      @ApiResponse(responseCode = "401", description = "Missing or invalid Bearer token"),
+      @ApiResponse(responseCode = "403", description = "Caller is not the commissioner and lacks override permission"),
+      @ApiResponse(responseCode = "404", description = "League not found")
+  })
+  @DeleteMapping("/league/{id}")
+  public ResponseEntity<?> deleteLeague(
+      @Parameter(description = "Bearer token – format: 'Bearer <token>'") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @Parameter(description = "ID of the league to delete") @PathVariable Long id) {
+
+    try {
+      User caller = AccessToken.getUser(userRepository, authHeader, keyService);
+
+      if (caller == null) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
+      }
+
+      League response = leagueRepository.findById(id)
+          .orElseThrow(() -> new IllegalArgumentException("League with id " + id + " not found"));
+
+      boolean isCommissioner = response.getCommissioner().getId().equals(caller.getId());
+
+      if (!isCommissioner) {
+        if (!Permissions.check_or(caller.getPermissions(),
+            Permissions.requires(Permissions.Role.DELETE_UNOWNED_LEAGUE))) {
+          log.warn("DELETE /league/{} – forbidden: user (id={}) is not commissioner and lacks DELETE_UNOWNED_LEAGUE",
+              id, caller.getId());
+          return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You do not have permission to delete this league");
+        }
+        log.info("DELETE /league/{} – deleted via DELETE_UNOWNED_LEAGUE by user (id={})", id, caller.getId());
+      } else {
+        log.info("DELETE /league/{} – deleted by commissioner (id={})", id, caller.getId());
       }
 
       leagueRepository.delete(response);
-
       return ResponseEntity.ok(response);
 
     } catch (SecurityException e) {
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+          .body(e.getMessage() != null ? e.getMessage() : "Unauthorized");
+    } catch (IllegalArgumentException e) {
+      return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
     } catch (Exception e) {
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+      log.error("DELETE /league/{} – unexpected error", id, e);
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Unexpected error");
     }
   }
 }

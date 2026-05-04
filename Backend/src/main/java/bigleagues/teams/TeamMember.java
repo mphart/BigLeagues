@@ -30,4 +30,8 @@ public class TeamMember {
 
   @Column(nullable = false)
   private Long permissions;
+
+  public TeamMemberResponseDTO toDTO() {
+    return new TeamMemberResponseDTO(user.getId(), user.getUsername(), permissions);
+  }
 }
