@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HostStreamActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.stream.ui</a> &gt; <span class="el_source">HostStreamActivity.java</span></div><h1>HostStreamActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.stream.ui;
+
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.ImageFormat;
+import android.graphics.Rect;
+import android.graphics.YuvImage;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+import android.util.Size;
+import android.view.Surface;
+import android.view.View;
+import android.widget.Button;
+import android.widget.Toast;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
+import com.bigleagues.base.BaseAuthenticatedActivity;
+import androidx.camera.core.CameraSelector;
+import androidx.camera.core.ImageAnalysis;
+import androidx.camera.core.ImageProxy;
+import androidx.camera.core.Preview;
+import androidx.camera.core.SurfaceRequest;
+import androidx.camera.lifecycle.ProcessCameraProvider;
+import androidx.camera.view.PreviewView;
+import androidx.core.content.ContextCompat;
+
+import com.bigleagues.HomeActivity;
+import com.bigleagues.R;
+import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.game.ui.CreateGameActivity;
+import com.bigleagues.game.ui.GamesActivity;
+import com.bigleagues.stream.model.StreamingEncoder;
+import com.google.common.util.concurrent.ListenableFuture;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.WebSocket;
+import okhttp3.WebSocketListener;
+import okio.ByteString;
+
+<span class="nc" id="L57">public class HostStreamActivity extends BaseAuthenticatedActivity {</span>
+    public static final String EXTRA_LEAGUE_ID = &quot;LEAGUE_ID&quot;;
+    public static final String EXTRA_STREAM_ID = &quot;STREAM_ID&quot;;
+
+    private PreviewView previewView;
+    private Button recordButton, backButton;
+    private StreamingEncoder streamingEncoder;
+    private ProcessCameraProvider cameraProvider;
+    private WebSocket webSocket;
+    private OkHttpClient client;
+<span class="nc" id="L67">    private boolean isStreaming = false;</span>
+<span class="nc" id="L68">    private long leagueId = -1;</span>
+<span class="nc" id="L69">    private long streamId = -1;</span>
+
+    private ActivityResultLauncher&lt;String[]&gt; requestPermissionsLauncher;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L75">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L76">        setContentView(R.layout.activity_host_stream);</span>
+
+<span class="nc" id="L78">        leagueId = getIntent().getLongExtra(EXTRA_LEAGUE_ID, -1);</span>
+<span class="nc" id="L79">        streamId = getIntent().getLongExtra(EXTRA_STREAM_ID, -1);</span>
+<span class="nc bnc" id="L80" title="All 4 branches missed.">        if (leagueId &lt;= 0 || streamId &lt;= 0) {</span>
+<span class="nc" id="L81">            Toast.makeText(this, &quot;Missing league/stream context&quot;, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L82">            finish();</span>
+<span class="nc" id="L83">            return;</span>
+        }
+
+<span class="nc" id="L86">        previewView = findViewById(R.id.previewView);</span>
+<span class="nc" id="L87">        recordButton = findViewById(R.id.recordButton);</span>
+<span class="nc" id="L88">        backButton = findViewById(R.id.startStreamBackButton);</span>
+
+        // Register permission launcher
+<span class="nc" id="L91">        requestPermissionsLauncher = registerForActivityResult(</span>
+                new ActivityResultContracts.RequestMultiplePermissions(),
+                permissions -&gt; {
+<span class="nc" id="L94">                    boolean cameraGranted = Boolean.TRUE.equals(permissions.get(Manifest.permission.CAMERA));</span>
+<span class="nc" id="L95">                    boolean audioGranted = Boolean.TRUE.equals(permissions.get(Manifest.permission.RECORD_AUDIO));</span>
+
+<span class="nc bnc" id="L97" title="All 4 branches missed.">                    if (cameraGranted &amp;&amp; audioGranted) {</span>
+<span class="nc" id="L98">                        initEncoder();</span>
+<span class="nc" id="L99">                        connectWebSocket();</span>
+<span class="nc" id="L100">                        startCamera();</span>
+                    } else {
+<span class="nc" id="L102">                        Toast.makeText(this, &quot;Camera and audio permissions are required&quot;, Toast.LENGTH_LONG).show();</span>
+                    }
+<span class="nc" id="L104">                }</span>
+        );
+
+<span class="nc" id="L107">        backButton.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L108">            startActivity(new Intent(HostStreamActivity.this, HomeActivity.class));</span>
+<span class="nc" id="L109">        });</span>
+
+<span class="nc" id="L111">        recordButton.setOnClickListener(v -&gt; {</span>
+<span class="nc bnc" id="L112" title="All 2 branches missed.">            if (isStreaming) {</span>
+<span class="nc" id="L113">                stopStreaming();</span>
+            } else {
+<span class="nc" id="L115">                startStreaming();</span>
+            }
+<span class="nc" id="L117">        });</span>
+
+<span class="nc" id="L119">        checkPermissions();</span>
+<span class="nc" id="L120">    }</span>
+
+    // ─── Permissions ────────────────────────────────────────────────────────────
+
+    private void checkPermissions() {
+<span class="nc bnc" id="L125" title="All 2 branches missed.">        boolean cameraGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)</span>
+                == PackageManager.PERMISSION_GRANTED;
+<span class="nc bnc" id="L127" title="All 2 branches missed.">        boolean audioGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)</span>
+                == PackageManager.PERMISSION_GRANTED;
+
+<span class="nc bnc" id="L130" title="All 4 branches missed.">        if (cameraGranted &amp;&amp; audioGranted) {</span>
+<span class="nc" id="L131">            initEncoder();</span>
+<span class="nc" id="L132">            connectWebSocket();</span>
+<span class="nc" id="L133">            startCamera();</span>
+        } else {
+<span class="nc" id="L135">            requestPermissionsLauncher.launch(new String[]{</span>
+                    Manifest.permission.CAMERA,
+                    Manifest.permission.RECORD_AUDIO
+            });
+        }
+<span class="nc" id="L140">    }</span>
+
+    // ─── Encoder ────────────────────────────────────────────────────────────────
+
+    private void initEncoder() {
+<span class="nc" id="L145">        streamingEncoder = new StreamingEncoder(this, chunk -&gt; {</span>
+<span class="nc bnc" id="L146" title="All 2 branches missed.">            Log.d(&quot;WS&quot;, &quot;onChunkReady fired, isStreaming=&quot; + isStreaming + &quot; webSocket=&quot; + (webSocket != null));</span>
+<span class="nc" id="L147">            Log.d(&quot;WS&quot;, &quot;Chunk size: &quot; + chunk.length + &quot; bytes (&quot; + (chunk.length / 1024) + &quot; KB)&quot;);</span>
+<span class="nc bnc" id="L148" title="All 4 branches missed.">            if (webSocket != null &amp;&amp; isStreaming) {</span>
+<span class="nc" id="L149">                boolean sent = webSocket.send(ByteString.of(chunk));</span>
+<span class="nc" id="L150">                Log.d(&quot;Camera&quot;, &quot;Sent fMP4 chunk: &quot; + chunk.length + &quot; bytes, success=&quot; + sent);</span>
+            }
+<span class="nc" id="L152">        });</span>
+
+        try {
+<span class="nc" id="L155">            streamingEncoder.prepare();</span>
+<span class="nc" id="L156">        } catch (IOException e) {</span>
+<span class="nc" id="L157">            Log.e(&quot;Camera&quot;, &quot;Failed to prepare encoder: &quot; + e.getMessage());</span>
+<span class="nc" id="L158">        }</span>
+<span class="nc" id="L159">    }</span>
+
+    // ─── WebSocket ───────────────────────────────────────────────────────────────
+
+    private void connectWebSocket() {
+<span class="nc" id="L164">        client = new OkHttpClient.Builder()</span>
+<span class="nc" id="L165">                .readTimeout(0, TimeUnit.MILLISECONDS)</span>
+<span class="nc" id="L166">                .build();</span>
+
+<span class="nc" id="L168">        Request request = new Request.Builder()</span>
+<span class="nc" id="L169">                .url(ApiEndpoints.getStreamingUrl(leagueId, streamId))</span>
+<span class="nc" id="L170">                .build();</span>
+
+<span class="nc" id="L172">        webSocket = client.newWebSocket(request, new WebSocketListener() {</span>
+            @Override
+            public void onOpen(WebSocket ws, Response response) {
+<span class="nc" id="L175">                Log.d(&quot;WS&quot;, &quot;WebSocket connected&quot;);</span>
+<span class="nc" id="L176">                runOnUiThread(() -&gt;</span>
+<span class="nc" id="L177">                        recordButton.setEnabled(true)</span>
+                );
+<span class="nc" id="L179">            }</span>
+
+            @Override
+            public void onFailure(WebSocket ws, Throwable t, Response response) {
+<span class="nc bnc" id="L183" title="All 2 branches missed.">                Log.e(&quot;WS&quot;, &quot;WebSocket error: &quot; + (t != null ? t.getMessage() : &quot;null&quot;));</span>
+<span class="nc bnc" id="L184" title="All 2 branches missed.">                Log.e(&quot;WS&quot;, &quot;Response: &quot; + (response != null ? response.code() : &quot;null&quot;)); // add this</span>
+<span class="nc" id="L185">                webSocket = null;</span>
+<span class="nc" id="L186">                runOnUiThread(() -&gt; {</span>
+<span class="nc" id="L187">                    recordButton.setEnabled(false);</span>
+<span class="nc" id="L188">                    Toast.makeText(HostStreamActivity.this, &quot;Connection failed&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L189">                });</span>
+                // Reconnect after 2 seconds
+<span class="nc" id="L191">                new Handler(Looper.getMainLooper()).postDelayed(() -&gt; {</span>
+<span class="nc" id="L192">                    Log.d(&quot;WS&quot;, &quot;Attempting reconnect...&quot;);</span>
+<span class="nc" id="L193">                    connectWebSocket();</span>
+<span class="nc" id="L194">                }, 2000);</span>
+<span class="nc" id="L195">            }</span>
+
+            @Override
+            public void onClosing(WebSocket ws, int code, String reason) {
+<span class="nc" id="L199">                ws.close(1000, null);</span>
+<span class="nc" id="L200">                webSocket = null;</span>
+<span class="nc" id="L201">                Log.d(&quot;WS&quot;, &quot;WebSocket closing: &quot; + reason);</span>
+<span class="nc" id="L202">            }</span>
+        });
+<span class="nc" id="L204">    }</span>
+
+    // ─── Camera ──────────────────────────────────────────────────────────────────
+
+    private void startCamera() {
+<span class="nc" id="L209">        ListenableFuture&lt;ProcessCameraProvider&gt; future = ProcessCameraProvider.getInstance(this);</span>
+
+<span class="nc" id="L211">        future.addListener(() -&gt; {</span>
+            try {
+<span class="nc" id="L213">                cameraProvider = future.get();</span>
+
+                // Single Preview use case for the screen
+<span class="nc" id="L216">                Preview preview = new Preview.Builder().build();</span>
+<span class="nc" id="L217">                preview.setSurfaceProvider(previewView.getSurfaceProvider());</span>
+
+                // ImageAnalysis feeds frames to the encoder
+<span class="nc" id="L220">                ImageAnalysis imageAnalysis = new ImageAnalysis.Builder()</span>
+<span class="nc" id="L221">                        .setTargetResolution(new Size(640, 480))</span>
+<span class="nc" id="L222">                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)</span>
+<span class="nc" id="L223">                        .build();</span>
+
+<span class="nc" id="L225">                imageAnalysis.setAnalyzer(</span>
+<span class="nc" id="L226">                        Executors.newSingleThreadExecutor(),</span>
+                        image -&gt; {
+<span class="nc bnc" id="L228" title="All 2 branches missed.">                            if (isStreaming) {</span>
+<span class="nc" id="L229">                                writeFrameToEncoderSurface(image);</span>
+<span class="nc" id="L230">                                streamingEncoder.drainEncoder();</span>
+                            }
+<span class="nc" id="L232">                            image.close();</span>
+<span class="nc" id="L233">                        }</span>
+                );
+
+                // Only bind ONE preview + imageAnalysis
+<span class="nc" id="L237">                cameraProvider.unbindAll();</span>
+<span class="nc" id="L238">                cameraProvider.bindToLifecycle(</span>
+                        this,
+                        CameraSelector.DEFAULT_BACK_CAMERA,
+                        preview,
+                        imageAnalysis
+                );
+
+<span class="nc" id="L245">            } catch (Exception e) {</span>
+<span class="nc" id="L246">                Log.e(&quot;Camera&quot;, &quot;Failed to start camera: &quot; + e.getMessage());</span>
+<span class="nc" id="L247">            }</span>
+<span class="nc" id="L248">        }, ContextCompat.getMainExecutor(this));</span>
+<span class="nc" id="L249">    }</span>
+
+    private void writeFrameToEncoderSurface(ImageProxy image) {
+<span class="nc" id="L252">        Surface encoderSurface = streamingEncoder.getInputSurface();</span>
+<span class="nc bnc" id="L253" title="All 2 branches missed.">        if (encoderSurface == null) return;</span>
+
+        // Get the YUV planes from the image
+<span class="nc" id="L256">        ImageProxy.PlaneProxy[] planes = image.getPlanes();</span>
+<span class="nc" id="L257">        ByteBuffer yBuffer = planes[0].getBuffer();</span>
+<span class="nc" id="L258">        ByteBuffer uBuffer = planes[1].getBuffer();</span>
+<span class="nc" id="L259">        ByteBuffer vBuffer = planes[2].getBuffer();</span>
+
+<span class="nc" id="L261">        int ySize = yBuffer.remaining();</span>
+<span class="nc" id="L262">        int uSize = uBuffer.remaining();</span>
+<span class="nc" id="L263">        int vSize = vBuffer.remaining();</span>
+
+<span class="nc" id="L265">        byte[] nv21 = new byte[ySize + uSize + vSize];</span>
+<span class="nc" id="L266">        yBuffer.get(nv21, 0, ySize);</span>
+<span class="nc" id="L267">        vBuffer.get(nv21, ySize, vSize);</span>
+<span class="nc" id="L268">        uBuffer.get(nv21, ySize + vSize, uSize);</span>
+
+        // Convert NV21 to a Bitmap, then draw onto the encoder surface
+<span class="nc" id="L271">        YuvImage yuvImage = new YuvImage(nv21, ImageFormat.NV21, image.getWidth(), image.getHeight(), null);</span>
+<span class="nc" id="L272">        ByteArrayOutputStream out = new ByteArrayOutputStream();</span>
+<span class="nc" id="L273">        yuvImage.compressToJpeg(new Rect(0, 0, image.getWidth(), image.getHeight()), 90, out);</span>
+<span class="nc" id="L274">        byte[] jpegBytes = out.toByteArray();</span>
+<span class="nc" id="L275">        Bitmap bitmap = BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.length);</span>
+
+        // Draw bitmap onto encoder surface
+<span class="nc" id="L278">        Canvas canvas = encoderSurface.lockCanvas(null);</span>
+<span class="nc bnc" id="L279" title="All 2 branches missed.">        if (canvas != null) {</span>
+<span class="nc" id="L280">            Log.d(&quot;Encoder&quot;, &quot;Frame drawn to surface&quot;);</span>
+
+<span class="nc" id="L282">            canvas.drawBitmap(bitmap, 0, 0, null);</span>
+<span class="nc" id="L283">            encoderSurface.unlockCanvasAndPost(canvas);</span>
+<span class="nc" id="L284">        } else {Log.e(&quot;Encoder&quot;, &quot;lockCanvas returned null&quot;);}</span>
+
+<span class="nc" id="L286">        bitmap.recycle();</span>
+<span class="nc" id="L287">    }</span>
+
+    // ─── Streaming Controls ──────────────────────────────────────────────────────
+
+    private void startStreaming() {
+<span class="nc bnc" id="L292" title="All 2 branches missed.">        if (webSocket == null) {</span>
+<span class="nc" id="L293">            Toast.makeText(this, &quot;Not connected to server&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L294">            return;</span>
+        }
+<span class="nc" id="L296">        isStreaming = true;</span>
+<span class="nc" id="L297">        recordButton.setText(&quot;Stop Streaming&quot;);</span>
+<span class="nc" id="L298">        Log.d(&quot;Camera&quot;, &quot;Streaming started&quot;);</span>
+<span class="nc" id="L299">    }</span>
+
+    private void stopStreaming() {
+<span class="nc" id="L302">        isStreaming = false;</span>
+<span class="nc" id="L303">        recordButton.setText(&quot;Start Streaming&quot;);</span>
+<span class="nc" id="L304">        Log.d(&quot;Camera&quot;, &quot;Streaming stopped&quot;);</span>
+<span class="nc" id="L305">    }</span>
+
+    // ─── Lifecycle ───────────────────────────────────────────────────────────────
+
+    @Override
+    protected void onPause() {
+<span class="nc" id="L311">        super.onPause();</span>
+<span class="nc bnc" id="L312" title="All 2 branches missed.">        if (isStreaming) stopStreaming();</span>
+<span class="nc" id="L313">    }</span>
+
+    @Override
+    protected void onDestroy() {
+<span class="nc" id="L317">        super.onDestroy();</span>
+<span class="nc bnc" id="L318" title="All 2 branches missed.">        if (streamingEncoder != null) streamingEncoder.release();</span>
+<span class="nc bnc" id="L319" title="All 2 branches missed.">        if (webSocket != null) webSocket.close(1000, &quot;Activity destroyed&quot;);</span>
+<span class="nc bnc" id="L320" title="All 2 branches missed.">        if (client != null) client.dispatcher().executorService().shutdown();</span>
+<span class="nc bnc" id="L321" title="All 2 branches missed.">        if (cameraProvider != null) cameraProvider.unbindAll();</span>
+<span class="nc" id="L322">    }</span>
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

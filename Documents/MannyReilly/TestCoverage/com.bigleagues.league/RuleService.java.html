@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RuleService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.league</a> &gt; <span class="el_source">RuleService.java</span></div><h1>RuleService.java</h1><pre class="source lang-java linenums">package com.bigleagues.league;
+
+import android.content.Context;
+import android.util.Log;
+
+import com.android.volley.AuthFailureError;
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.android.volley.toolbox.StringRequest;
+import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.data.VolleySingleton;
+import com.bigleagues.league.model.LeagueRule;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Service class for managing league rules via the backend API.
+ */
+public class RuleService {
+    /**
+     * Generic callback interface for rule API operations.
+     * @param &lt;T&gt; The type returned on success.
+     */
+    public interface Callback&lt;T&gt; {
+        void onSuccess(T data);
+        void onError(int statusCode, String message);
+    }
+
+    private final Context ctx;
+    private final SessionManager session;
+<span class="nc" id="L42">    private final Gson gson = new Gson();</span>
+
+<span class="nc" id="L44">    public RuleService(Context ctx) {</span>
+<span class="nc" id="L45">        this.ctx = ctx.getApplicationContext();</span>
+<span class="nc" id="L46">        this.session = new SessionManager(this.ctx);</span>
+<span class="nc" id="L47">    }</span>
+
+    private Map&lt;String, String&gt; authHeaders() throws AuthFailureError {
+<span class="nc" id="L50">        String token = session.getAccessToken();</span>
+<span class="nc bnc" id="L51" title="All 4 branches missed.">        if (token == null || token.isEmpty()) {</span>
+<span class="nc" id="L52">            throw new AuthFailureError(&quot;Missing token&quot;);</span>
+        }
+<span class="nc" id="L54">        Map&lt;String, String&gt; headers = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L55">        headers.put(&quot;Authorization&quot;, &quot;Bearer &quot; + token);</span>
+<span class="nc" id="L56">        headers.put(&quot;Content-Type&quot;, &quot;application/json&quot;);</span>
+<span class="nc" id="L57">        return headers;</span>
+    }
+
+    private JSONObject ruleBody(String ruleText) throws JSONException {
+<span class="nc" id="L61">        JSONObject body = new JSONObject();</span>
+<span class="nc" id="L62">        body.put(&quot;rule&quot;, ruleText);</span>
+<span class="nc" id="L63">        return body;</span>
+    }
+
+    public void getLeagueRules(long leagueId, Callback&lt;List&lt;LeagueRule&gt;&gt; cb) {
+<span class="nc" id="L67">        String url = ApiEndpoints.leagueRules(leagueId);</span>
+
+<span class="nc" id="L69">        StringRequest request = new StringRequest(</span>
+                Request.Method.GET,
+                url,
+                response -&gt; {
+                    try {
+<span class="nc" id="L74">                        Type listType = new TypeToken&lt;List&lt;LeagueRule&gt;&gt;() {}.getType();</span>
+<span class="nc" id="L75">                        List&lt;LeagueRule&gt; rules = gson.fromJson(response, listType);</span>
+<span class="nc bnc" id="L76" title="All 2 branches missed.">                        if (rules == null) {</span>
+<span class="nc" id="L77">                            rules = Collections.emptyList();</span>
+                        }
+<span class="nc" id="L79">                        Log.d(&quot;RULE_GET&quot;, &quot;Fetched &quot; + rules.size() + &quot; rules&quot;);</span>
+<span class="nc" id="L80">                        cb.onSuccess(rules);</span>
+<span class="nc" id="L81">                    } catch (Throwable t) {</span>
+<span class="nc" id="L82">                        Log.e(&quot;RULE_GET&quot;, &quot;Failed to parse rules payload&quot;, t);</span>
+<span class="nc" id="L83">                        cb.onError(-1, &quot;Invalid rules response&quot;);</span>
+<span class="nc" id="L84">                    }</span>
+<span class="nc" id="L85">                },</span>
+<span class="nc" id="L86">                error -&gt; cb.onError(</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">                        error.networkResponse != null ? error.networkResponse.statusCode : -1,</span>
+<span class="nc" id="L88">                        parseError(error)</span>
+                )
+<span class="nc" id="L90">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L93">                return authHeaders();</span>
+            }
+        };
+
+<span class="nc" id="L97">        VolleySingleton.getInstance(ctx).addToRequestQueue(request);</span>
+<span class="nc" id="L98">    }</span>
+
+    public void createLeagueRule(long leagueId, String ruleText, Callback&lt;LeagueRule&gt; cb) {
+<span class="nc" id="L101">        String url = ApiEndpoints.leagueRule(leagueId);</span>
+
+        JSONObject body;
+        try {
+<span class="nc" id="L105">            body = ruleBody(ruleText);</span>
+<span class="nc" id="L106">        } catch (JSONException e) {</span>
+<span class="nc" id="L107">            cb.onError(-1, &quot;JSON error: &quot; + e.getMessage());</span>
+<span class="nc" id="L108">            return;</span>
+<span class="nc" id="L109">        }</span>
+
+<span class="nc" id="L111">        JsonObjectRequest request = new JsonObjectRequest(</span>
+                Request.Method.POST,
+                url,
+                body,
+                response -&gt; {
+<span class="nc" id="L116">                    LeagueRule rule = gson.fromJson(response.toString(), LeagueRule.class);</span>
+<span class="nc" id="L117">                    Log.d(&quot;RULE_CREATE&quot;, &quot;Created rule: &quot; + rule.id);</span>
+<span class="nc" id="L118">                    cb.onSuccess(rule);</span>
+<span class="nc" id="L119">                },</span>
+<span class="nc" id="L120">                error -&gt; cb.onError(</span>
+<span class="nc bnc" id="L121" title="All 2 branches missed.">                        error.networkResponse != null ? error.networkResponse.statusCode : -1,</span>
+<span class="nc" id="L122">                        parseError(error)</span>
+                )
+<span class="nc" id="L124">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L127">                return authHeaders();</span>
+            }
+        };
+
+<span class="nc" id="L131">        VolleySingleton.getInstance(ctx).addToRequestQueue(request);</span>
+<span class="nc" id="L132">    }</span>
+
+    public void updateLeagueRule(long leagueId, long ruleId, String ruleText, Callback&lt;LeagueRule&gt; cb) {
+<span class="nc" id="L135">        String url = ApiEndpoints.leagueRuleById(leagueId, ruleId);</span>
+
+        String payload;
+        try {
+<span class="nc" id="L139">            payload = ruleBody(ruleText).toString();</span>
+<span class="nc" id="L140">        } catch (JSONException e) {</span>
+<span class="nc" id="L141">            cb.onError(-1, &quot;JSON error: &quot; + e.getMessage());</span>
+<span class="nc" id="L142">            return;</span>
+<span class="nc" id="L143">        }</span>
+
+<span class="nc" id="L145">        StringRequest request = new StringRequest(</span>
+                Request.Method.PUT,
+                url,
+                response -&gt; {
+<span class="nc" id="L149">                    LeagueRule rule = new LeagueRule();</span>
+<span class="nc" id="L150">                    rule.id = ruleId;</span>
+<span class="nc" id="L151">                    rule.rule = ruleText;</span>
+
+<span class="nc bnc" id="L153" title="All 4 branches missed.">                    if (response != null &amp;&amp; !response.trim().isEmpty()) {</span>
+                        try {
+<span class="nc" id="L155">                            LeagueRule parsed = gson.fromJson(response, LeagueRule.class);</span>
+<span class="nc bnc" id="L156" title="All 2 branches missed.">                            if (parsed != null) {</span>
+<span class="nc bnc" id="L157" title="All 2 branches missed.">                                if (parsed.id != null) {</span>
+<span class="nc" id="L158">                                    rule.id = parsed.id;</span>
+                                }
+<span class="nc bnc" id="L160" title="All 4 branches missed.">                                if (parsed.rule != null &amp;&amp; !parsed.rule.isEmpty()) {</span>
+<span class="nc" id="L161">                                    rule.rule = parsed.rule;</span>
+                                }
+                            }
+<span class="nc" id="L164">                        } catch (Throwable t) {</span>
+<span class="nc" id="L165">                            Log.w(&quot;RULE_UPDATE&quot;, &quot;Update succeeded with non-JSON response body&quot;);</span>
+<span class="nc" id="L166">                        }</span>
+                    }
+
+<span class="nc" id="L169">                    Log.d(&quot;RULE_UPDATE&quot;, &quot;Updated rule: &quot; + rule.id);</span>
+<span class="nc" id="L170">                    cb.onSuccess(rule);</span>
+<span class="nc" id="L171">                },</span>
+<span class="nc" id="L172">                error -&gt; cb.onError(</span>
+<span class="nc bnc" id="L173" title="All 2 branches missed.">                        error.networkResponse != null ? error.networkResponse.statusCode : -1,</span>
+<span class="nc" id="L174">                        parseError(error)</span>
+                )
+<span class="nc" id="L176">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L179">                return authHeaders();</span>
+            }
+
+            @Override
+            public String getBodyContentType() {
+<span class="nc" id="L184">                return &quot;application/json; charset=utf-8&quot;;</span>
+            }
+
+            @Override
+            public byte[] getBody() {
+<span class="nc" id="L189">                return payload.getBytes(StandardCharsets.UTF_8);</span>
+            }
+        };
+
+<span class="nc" id="L193">        VolleySingleton.getInstance(ctx).addToRequestQueue(request);</span>
+<span class="nc" id="L194">    }</span>
+
+    public void deleteLeagueRule(long leagueId, long ruleId, Callback&lt;Void&gt; cb) {
+<span class="nc" id="L197">        String url = ApiEndpoints.leagueRuleById(leagueId, ruleId);</span>
+
+<span class="nc" id="L199">        StringRequest request = new StringRequest(</span>
+                Request.Method.DELETE,
+                url,
+                response -&gt; {
+<span class="nc" id="L203">                    Log.d(&quot;RULE_DELETE&quot;, &quot;Deleted rule: &quot; + ruleId);</span>
+<span class="nc" id="L204">                    cb.onSuccess(null);</span>
+<span class="nc" id="L205">                },</span>
+<span class="nc" id="L206">                error -&gt; cb.onError(</span>
+<span class="nc bnc" id="L207" title="All 2 branches missed.">                        error.networkResponse != null ? error.networkResponse.statusCode : -1,</span>
+<span class="nc" id="L208">                        parseError(error)</span>
+                )
+<span class="nc" id="L210">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L213">                return authHeaders();</span>
+            }
+        };
+
+<span class="nc" id="L217">        VolleySingleton.getInstance(ctx).addToRequestQueue(request);</span>
+<span class="nc" id="L218">    }</span>
+
+    private String parseError(com.android.volley.VolleyError error) {
+<span class="nc bnc" id="L221" title="All 4 branches missed.">        if (error.networkResponse != null &amp;&amp; error.networkResponse.data != null) {</span>
+<span class="nc" id="L222">            return new String(error.networkResponse.data, StandardCharsets.UTF_8);</span>
+        }
+<span class="nc bnc" id="L224" title="All 2 branches missed.">        if (error.getMessage() != null) {</span>
+<span class="nc" id="L225">            return error.getMessage();</span>
+        }
+<span class="nc" id="L227">        return &quot;Unknown error&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

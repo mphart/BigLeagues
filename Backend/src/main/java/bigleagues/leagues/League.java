@@ -31,11 +31,11 @@ public class League {
   @OneToMany(mappedBy = "league", cascade = CascadeType.ALL, orphanRemoval = true)
   private List<LeagueMember> members = new ArrayList<>();
 
-  public void addMember(User user, Permission permissions) {
+  public void addMember(User user, Long permissions) {
     LeagueMember membership = new LeagueMember();
     membership.setUser(user);
     membership.setLeague(this);
-    membership.setPermissionLevel(permissions);
+    membership.setPermissions(permissions);
     this.members.add(membership);
   }
 

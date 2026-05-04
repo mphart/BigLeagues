@@ -1,9 +1,8 @@
 package bigleagues.users;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-
-import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
+import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
@@ -26,6 +25,13 @@ public class User {
   @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
   private Password password;
 
+  public void setPassword(Password password) {
+    this.password = password;
+    if (password != null) {
+      password.setUser(this);
+    }
+  }
+
   @NotBlank(message = "Email cannot be empty")
   @Email(regexp = "^[a-zA-Z0-9_!#$%&'*+/=?`{|}~^.-]+@[a-zA-Z0-9.-]+$", flags = Pattern.Flag.CASE_INSENSITIVE)
   @Column(unique = true, nullable = false)
@@ -35,6 +41,8 @@ public class User {
   private int zipcode;
   private String state;
   private boolean ifActive = true;
+
+  private Long permissions = 0L;
 
   public User(String name, String username, String email, String state, int zipcode) {
     this.name = name;
