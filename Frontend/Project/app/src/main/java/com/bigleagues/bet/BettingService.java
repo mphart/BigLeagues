@@ -5,6 +5,7 @@ import android.util.Log;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
+import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.Service;
 import com.bigleagues.bet.model.Bet;
@@ -17,6 +18,7 @@ import com.bigleagues.game.model.Game;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -154,7 +156,51 @@ public class BettingService extends Service {
     }
 
     public void getUserBets(Callback<List<Bet>> cb){
+        JsonArrayRequest jsonArrReq = new JsonArrayRequest(
+                Request.Method.GET, // HTTP method (GET request)
+                ApiEndpoints.GET_BETS_URL, // API URL
+                null, // Request body
+                response -> {
+                    List<Bet> bets = new ArrayList<>();
+                    for(int i = 0; i < response.length(); i++){
+                        JSONObject json;
+                        try {
+                            json = response.getJSONObject(i);
+                            Bet b = new Bet(
+                                    json.getLong("betId"),
+                                    json.getString("statname"),
+                                    json.getLong("statId"),
+                                    json.getInt("amount"),
+                                    json.getString("status"),
+                                    json.getLong("gameId"),
+                                    json.getLong("teamId"),
+                                    json.getLong("playerId")
 
+                            );
+                            bets.add(b);
+                        } catch (JSONException e) {
+                            cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON[] error");
+                        }
+                    }
+                    // Log the response for debugging purposes
+                    Log.d("Volley Response", response.toString());
+                    cb.onSuccess(bets);
+                },
+                error -> {
+                    Log.e("Volley Error", error.toString());
+                    cb.onError(
+                            error.networkResponse == null ? StatusCode.UNKNOWN.getCode() : error.networkResponse.statusCode,
+                            parseError(error)
+                    );
+                }) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        // Adding request to the Volley request queue
+        VolleySingleton.getInstance(ctx).addToRequestQueue(jsonArrReq);
     }
 
 }
