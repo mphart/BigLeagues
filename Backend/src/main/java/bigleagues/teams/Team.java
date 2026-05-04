@@ -1,6 +1,5 @@
 package bigleagues.teams;
 
-
 import bigleagues.leagues.League;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
@@ -16,27 +15,35 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Team {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
 
-    @Column(nullable=false)
-    private String name;
+  @Column(nullable = false)
+  private String name;
 
-    @Column(nullable=false)
-    private String sport;
+  @Column(nullable = false)
+  private String sport;
 
-    @ManyToOne
-    @JoinColumn(name="league_id")
-    private League league;
+  @ManyToOne
+  @JoinColumn(name = "league_id")
+  private League league;
 
-    public TeamCreateDTO toDTO() {
-        return new TeamCreateDTO(this.name, this.sport, this.league.getId());
-    }
+  public TeamCreateDTO toDTO() {
+    return new TeamCreateDTO(this.name, this.sport, this.league.getId());
+  }
 
-    public Team(String name, String sport, League league) {
-        this.name = name;
-        this.sport = sport;
-        this.league = league;
-    }
+  public Team(String name, String sport, League league) {
+    this.name = name;
+    this.sport = sport;
+    this.league = league;
+  }
+
+  public TeamResponseDTO toResDTO() {
+    return new TeamResponseDTO(
+        this.getId(),
+        this.getName(),
+        this.getSport(),
+        this.getLeague().getId());
+  }
 }

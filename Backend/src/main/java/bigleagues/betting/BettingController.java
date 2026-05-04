@@ -1,253 +1,228 @@
 package bigleagues.betting;
 
+import bigleagues.admin.keys.KeyService;
 import bigleagues.auth.AccessToken;
 import bigleagues.betting.BettingDTOs.*;
+import bigleagues.games.Game;
+import bigleagues.games.GameRepository;
+import bigleagues.leagues.LeagueMemberRepository;
+import bigleagues.users.*;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 
 /**
  * REST controller for the BigBucks betting system.
  *
- * All endpoints require a valid Bearer token. The user id is extracted from the
- * token so the client never sends it explicitly.
- *
  * @author Dylan Kramer
  */
 @RestController
 @RequestMapping("/betting")
 @Tag(name = "Betting", description = "BigBucks betting — wallets, game lines, and wagers")
+@SecurityRequirement(name = "bearerAuth")
 public class BettingController {
 
-    private final BettingService bettingService;
+  private static final Logger log = LoggerFactory.getLogger(BettingController.class);
 
-    public BettingController(BettingService bettingService) {
-        this.bettingService = bettingService;
-    }
+  private final BettingService bettingService;
+  private final UserRepository userRepo;
+  private final KeyService keyService;
+  private final GameRepository gameRepository;
+  private final LeagueMemberRepository leagueMemberRepository;
 
-    //WALLET!
-    @Operation(summary = "Get your BigBucks wallet",
-            description = "Returns your current balance. Wallet is created with 1000 BigBucks on first access.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Wallet returned",
-                    content = @Content(mediaType = "application/json",
-                            examples = @ExampleObject(value = "{\"userId\":1,\"username\":\"alice\",\"balance\":1000.00}"))),
-            @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token",
-                    content = @Content(mediaType = "text/plain",
-                            examples = @ExampleObject(value = "Missing or invalid Bearer token")))
-    })
-    @GetMapping("/wallet")
-    public ResponseEntity<?> getWallet(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
-        Long userId = resolveUserId(authHeader);
-        if (userId == null) return unauthorized(authHeader);
-        try {
-            return ResponseEntity.ok(bettingService.getWallet(userId));
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Failed to get wallet: " + e.getMessage());
-        }
-    }
+  public BettingController(BettingService bettingService, UserRepository userRepo,
+      KeyService keyService, GameRepository gameRepository,
+      LeagueMemberRepository leagueMemberRepository) {
+    this.bettingService = bettingService;
+    this.userRepo = userRepo;
+    this.keyService = keyService;
+    this.gameRepository = gameRepository;
+    this.leagueMemberRepository = leagueMemberRepository;
+  }
 
-    @Operation(summary = "Buy BigBucks (fake checkout)",
-            description = "Adds the requested amount to your wallet. Any positive value is accepted — this is the mock purchase endpoint.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "BigBucks added, updated wallet returned"),
-            @ApiResponse(responseCode = "400", description = "Amount must be greater than zero"),
-            @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token")
-    })
-    @PostMapping("/wallet/topup")
-    public ResponseEntity<?> topUp(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @RequestBody TopUpRequest req) {
-        Long userId = resolveUserId(authHeader);
-        if (userId == null) return unauthorized(authHeader);
-        try {
-            return ResponseEntity.ok(bettingService.topUp(userId, req.amount()));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Failed to top up: " + e.getMessage());
-        }
-    }
+  @Operation(summary = "Get your BigBucks wallet", description = "Requires Global BET permission. Returns balance for the authenticated user.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Wallet returned"),
+      @ApiResponse(responseCode = "401", description = "Missing or invalid token"),
+      @ApiResponse(responseCode = "403", description = "User lacks BET permission")
+  })
+  @GetMapping("/wallet")
+  public ResponseEntity<?> getWallet(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader) {
+    try {
+      User user = AccessToken.getUser(userRepo, authHeader, keyService);
+      if (user == null)
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token");
 
-    //game betting lines
-    @Operation(summary = "Get betting line for a game",
-            description = "Returns the spread and money lines for a game. " +
-                    "Lines are generated once on first access and never change. " +
-                    "Optionally pass ?playerId=X&statName=points to also get/generate a player stat line.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Line returned"),
-            @ApiResponse(responseCode = "404", description = "Game not found"),
-            @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token")
-    })
-    @GetMapping("/lines/{gameId}")
-    public ResponseEntity<?> getLine(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Long gameId,
-            @Parameter(description = "Player user id to generate a stat line for (optional)")
-            @RequestParam(required = false) Long playerId,
-            @Parameter(description = "Stat name to generate a line for, e.g. 'points' (optional)")
-            @RequestParam(required = false) String statName) {
-        Long userId = resolveUserId(authHeader);
-        if (userId == null) return unauthorized(authHeader);
-        try {
-            return ResponseEntity.ok(bettingService.getOrGenerateLine(gameId, playerId, statName));
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Failed to get line: " + e.getMessage());
-        }
-    }
+      if (!Permissions.check_or(user.getPermissions(), Permissions.requires(Permissions.Role.BET))) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You do not have betting privileges");
+      }
 
-    //BETS!
-    @Operation(summary = "Place a bet",
-            description = "Places a TEAM_WIN or PLAYER_STAT bet. Stake is deducted immediately.\n\n" +
-                    "TEAM_WIN body:      { gameId, betType: 'TEAM_WIN', amount, targetTeamId }\n" +
-                    "PLAYER_STAT body:   { gameId, betType: 'PLAYER_STAT', amount, " +
-                    "targetPlayerId, statName, statDirection: 'OVER'|'UNDER' }")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Bet placed, bet details returned"),
-            @ApiResponse(responseCode = "400", description = "Validation error — see message"),
-            @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token"),
-            @ApiResponse(responseCode = "409", description = "Insufficient balance or duplicate bet")
-    })
-    @PostMapping("/bets")
-    public ResponseEntity<?> placeBet(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @RequestBody PlaceBetRequest req) {
-        Long userId = resolveUserId(authHeader);
-        if (userId == null) return unauthorized(authHeader);
-        try {
-            BetDTO bet = bettingService.placeBet(userId, req);
-            return ResponseEntity.ok(bet);
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        } catch (IllegalStateException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Failed to place bet: " + e.getMessage());
-        }
+      return ResponseEntity.ok(bettingService.getWallet(user.getId()));
+    } catch (Exception e) {
+      return ResponseEntity.badRequest().body("Failed to get wallet");
     }
+  }
 
-    @Operation(summary = "Get all your bets",
-            description = "Returns every bet you have placed across all games, newest first. " +
-                    "Includes full details: type, amount, status, payout, and bet-specific fields.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "List of bets returned (may be empty)"),
-            @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token")
-    })
-    @GetMapping("/bets/me")
-    public ResponseEntity<?> getMyBets(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
-        Long userId = resolveUserId(authHeader);
-        if (userId == null) return unauthorized(authHeader);
-        try {
-            List<BetDTO> bets = bettingService.getMyBets(userId);
-            return ResponseEntity.ok(bets);
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Failed to get bets: " + e.getMessage());
-        }
-    }
+  @Operation(summary = "Buy BigBucks", description = "Requires Global BET permission. Adds mock currency to the user's wallet.")
+  @PostMapping("/wallet/topup")
+  public ResponseEntity<?> topUp(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @RequestBody TopUpRequest req) {
+    try {
+      User user = AccessToken.getUser(userRepo, authHeader, keyService);
+      if (user == null)
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token");
 
-    @Operation(summary = "Get mandatory stats for a game (spec #4)",
-            description = "Returns the list of player stats that MUST be recorded in game_stats " +
-                    "before all PLAYER_STAT bets on this game can be settled. " +
-                    "Each entry shows the player, stat name, the line, how many bets are waiting, " +
-                    "and whether the stat has already been entered. " +
-                    "Use this to tell the ref/admin what to record.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Required stats list returned (empty = all stats already entered or no PLAYER_STAT bets)"),
-            @ApiResponse(responseCode = "404", description = "Game not found"),
-            @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token")
-    })
-    @GetMapping("/bets/game/{gameId}/required-stats")
-    public ResponseEntity<?> getRequiredStats(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Long gameId) {
-        Long userId = resolveUserId(authHeader);
-        if (userId == null) return unauthorized(authHeader);
-        try {
-            return ResponseEntity.ok(bettingService.getRequiredStats(gameId));
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Failed to get required stats: " + e.getMessage());
-        }
-    }
+      if (!Permissions.check_or(user.getPermissions(), Permissions.requires(Permissions.Role.BET))) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Betting account not active");
+      }
 
-    //SETTLEMENT ENDPOINTS!
-    @Operation(summary = "Settle all bets for a completed game",
-            description = "Resolves every PENDING bet on the game. The game must already be COMPLETED " +
-                    "with a winningTeamID set (via PUT /games/{id}). " +
-                    "All PLAYER_STAT bets whose stats are recorded in game_stats are settled; " +
-                    "bets for stats not yet entered remain PENDING and can be settled later. " +
-                    "Safe to call multiple times — already-settled bets are skipped.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Settlement summary returned",
-                    content = @Content(mediaType = "application/json",
-                            examples = @ExampleObject(value = "{\"message\":\"Settled 4 bet(s) for game 1\"}"))),
-            @ApiResponse(responseCode = "400", description = "Game is not COMPLETED or has no winningTeamID"),
-            @ApiResponse(responseCode = "404", description = "Game not found"),
-            @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token")
-    })
-    @PostMapping("/settle/{gameId}")
-    public ResponseEntity<?> settleBets(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
-            @PathVariable Long gameId) {
-        Long userId = resolveUserId(authHeader);
-        if (userId == null) return unauthorized(authHeader);
-        try {
-            String result = bettingService.settleBets(gameId);
-            return ResponseEntity.ok(Map.of("message", result));
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        } catch (IllegalStateException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Failed to settle bets: " + e.getMessage());
-        }
+      return ResponseEntity.ok(bettingService.topUp(user.getId(), req.amount()));
+    } catch (IllegalArgumentException e) {
+      return ResponseEntity.badRequest().body(e.getMessage());
+    } catch (Exception e) {
+      return ResponseEntity.badRequest().body("Top-up failed");
     }
+  }
 
+  @Operation(summary = "Get betting line for a game", description = "Requires Global BET permission. View spread and money lines.")
+  @GetMapping("/lines/{gameId}")
+  public ResponseEntity<?> getLine(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @PathVariable Long gameId,
+      @RequestParam(required = false) Long playerId,
+      @RequestParam(required = false) String statName) {
+    try {
+      User user = AccessToken.getUser(userRepo, authHeader, keyService);
+      if (user == null)
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token");
 
-    //AUTH HELPERS!
-    //Parses bearer token to pull userID
-    private Long resolveUserId(String authHeader) {
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) return null;
-        try {
-            AccessToken token = AccessToken.parse(authHeader.substring(7).trim());
-            return token.getRequiredContent().getSub();
-        } catch (Exception e) {
-            return null;
-        }
+      if (!Permissions.check_or(user.getPermissions(), Permissions.requires(Permissions.Role.BET))) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Permission denied");
+      }
+
+      return ResponseEntity.ok(bettingService.getOrGenerateLine(gameId, playerId, statName));
+    } catch (NoSuchElementException e) {
+      return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+    } catch (Exception e) {
+      return ResponseEntity.badRequest().body("Failed to fetch lines");
     }
-    //Bearer token auth
-    private ResponseEntity<String> unauthorized(String authHeader) {
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
-        }
-        try {
-            AccessToken.parse(authHeader.substring(7).trim()).getRequiredContent();
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or malformed Bearer token");
-        } catch (SecurityException e) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token: " + e.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token validation failed");
-        }
+  }
+
+  @Operation(summary = "Place a bet", description = "Requires Global BET permission. Stake is deducted from wallet immediately.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Bet successful"),
+      @ApiResponse(responseCode = "409", description = "Insufficient balance or duplicate wager")
+  })
+  @PostMapping("/bets")
+  public ResponseEntity<?> placeBet(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @RequestBody PlaceBetRequest req) {
+    try {
+      User user = AccessToken.getUser(userRepo, authHeader, keyService);
+      if (user == null)
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token");
+
+      if (!Permissions.check_or(user.getPermissions(), Permissions.requires(Permissions.Role.BET))) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Betting account restricted");
+      }
+
+      BetDTO bet = bettingService.placeBet(user.getId(), req);
+      return ResponseEntity.ok(bet);
+    } catch (IllegalStateException e) {
+      return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+    } catch (Exception e) {
+      return ResponseEntity.badRequest().body(e.getMessage());
     }
+  }
+
+  @Operation(summary = "Get my bets", description = "Returns a history of all wagers placed by the authenticated user.")
+  @GetMapping("/bets/me")
+  public ResponseEntity<?> getMyBets(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader) {
+    try {
+      User user = AccessToken.getUser(userRepo, authHeader, keyService);
+      if (user == null)
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token");
+
+      return ResponseEntity.ok(bettingService.getMyBets(user.getId()));
+    } catch (Exception e) {
+      return ResponseEntity.badRequest().body("Error fetching bet history");
+    }
+  }
+
+  @Operation(summary = "Get required stats for settlement", description = "Requires Global VIEW_REQUIRED_STATS or Global SETTLE_BET permission.")
+  @GetMapping("/bets/game/{gameId}/required-stats")
+  public ResponseEntity<?> getRequiredStats(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @PathVariable Long gameId) {
+    try {
+      User user = AccessToken.getUser(userRepo, authHeader, keyService);
+      if (user == null)
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token");
+
+      if (!Permissions.check_or(user.getPermissions(),
+          Permissions.requires(Permissions.Role.VIEW_REQUIRED_STATS, Permissions.Role.SETTLE_BET))) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Permission denied");
+      }
+
+      return ResponseEntity.ok(bettingService.getRequiredStats(gameId));
+    } catch (NoSuchElementException e) {
+      return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+    } catch (Exception e) {
+      return ResponseEntity.badRequest().body("Error fetching required stats");
+    }
+  }
+
+  @Operation(summary = "Settle bets for a game", description = "Requires Global SETTLE_BET or League-level MODIFY_LEAGUE permission for the host league.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Bets settled successfully"),
+      @ApiResponse(responseCode = "403", description = "Lacks permission to settle bets for this league")
+  })
+  @PostMapping("/settle/{gameId}")
+  public ResponseEntity<?> settleBets(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @PathVariable Long gameId) {
+    try {
+      User user = AccessToken.getUser(userRepo, authHeader, keyService);
+      if (user == null)
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token");
+
+      Game game = gameRepository.findByGameID(gameId);
+      if (game == null)
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Game not found");
+
+      boolean hasGlobalPerm = Permissions.check_or(user.getPermissions(),
+          Permissions.requires(Permissions.Role.SETTLE_BET));
+      boolean hasLeaguePerm = leagueMemberRepository.findByLeague_IdAndUser_Id(game.getLeagueID(), user.getId())
+          .map(m -> Permissions.check_or(m.getPermissions(), Permissions.requires(Permissions.Role.MODIFY_LEAGUE)))
+          .orElse(false);
+
+      if (!hasGlobalPerm && !hasLeaguePerm) {
+        log.warn("POST /settle/{} – forbidden: User '{}' lacks settlement permission", gameId, user.getUsername());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+            .body("You do not have permission to settle bets for this league");
+      }
+
+      String result = bettingService.settleBets(gameId);
+      return ResponseEntity.ok(Map.of("message", result));
+    } catch (SecurityException e) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
+    } catch (Exception e) {
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Settlement failed: " + e.getMessage());
+    }
+  }
 }
