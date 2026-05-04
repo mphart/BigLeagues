@@ -22,6 +22,7 @@ import com.google.android.material.button.MaterialButton;
  * Activity for displaying details about a specific team.
  */
 public class TeamActivity extends BaseAuthenticatedActivity {
+    public static final String EXTRA_TEAM_ID = "TEAM_ID";
     public static final String EXTRA_TEAM_NAME = "TEAM_NAME";
 
     private TextView tvTeamName, tvTeamSport, tvTeamLeague, tvTeamStatus;
@@ -41,14 +42,19 @@ public class TeamActivity extends BaseAuthenticatedActivity {
         BottomNavHelper.setup(this, BottomNavHelper.TAB_NONE);
         setupPlaceholderClickListeners();
 
+        long teamId = getIntent().getLongExtra(EXTRA_TEAM_ID, -1);
         String teamName = getIntent().getStringExtra(EXTRA_TEAM_NAME);
-        if (TextUtils.isEmpty(teamName)) {
-            Toast.makeText(this, "Missing team name", Toast.LENGTH_LONG).show();
+        if (teamId <= 0 && TextUtils.isEmpty(teamName)) {
+            Toast.makeText(this, "Missing team", Toast.LENGTH_LONG).show();
             finish();
             return;
         }
 
-        loadTeam(teamName);
+        if (teamId > 0) {
+            loadTeam(teamId, teamName);
+        } else {
+            loadTeamByName(teamName);
+        }
     }
 
     /**
@@ -80,7 +86,7 @@ public class TeamActivity extends BaseAuthenticatedActivity {
                 return;
             }
 
-            service.addTeamMember(currentTeam.id, userId, "PLAYER", new TeamService.Callback<Void>() {
+            service.addTeamMember(currentTeam.id, userId, 0L, new TeamService.Callback<Void>() {
                 @Override
                 public void onSuccess(Void data) {
                     Toast.makeText(TeamActivity.this, "Joined team", Toast.LENGTH_SHORT).show();
@@ -126,13 +132,14 @@ public class TeamActivity extends BaseAuthenticatedActivity {
     }
 
     /**
-     * Fetches team data by name and updates the UI.
-     * @param teamName The backend teamName path value.
+     * Fetches team data by ID and updates the UI.
+     * @param teamId The backend team ID path value.
+     * @param fallbackName The team name to show while loading, if available.
      */
-    private void loadTeam(String teamName) {
-        renderLoading(teamName);
+    private void loadTeam(long teamId, @Nullable String fallbackName) {
+        renderLoading(!TextUtils.isEmpty(fallbackName) ? fallbackName : "Team #" + teamId);
 
-        service.getTeamByName(teamName, new TeamService.Callback<Team>() {
+        service.getTeam(teamId, new TeamService.Callback<Team>() {
             @Override
             public void onSuccess(Team team) {
                 currentTeam = team;
@@ -145,6 +152,31 @@ public class TeamActivity extends BaseAuthenticatedActivity {
                 Log.e("TEAM", "Error " + statusCode + ": " + message);
                 tvTeamStatus.setText("Unable to load team");
                 Toast.makeText(TeamActivity.this, message, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    /**
+     * Temporary compatibility path for older intents. The backend now supports
+     * team lookup by ID, so new callers should pass {@link #EXTRA_TEAM_ID}.
+     * @param teamName The legacy team name path value.
+     */
+    private void loadTeamByName(String teamName) {
+        renderLoading(teamName);
+
+        service.getTeamByName(teamName, new TeamService.Callback<Team>() {
+            @Override
+            public void onSuccess(Team team) {
+                currentTeam = team;
+                Log.d("TEAM", "Loaded team by legacy name: " + team);
+                renderTeam(team);
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                Log.e("TEAM", "Legacy name load failed " + statusCode + ": " + message);
+                tvTeamStatus.setText("Team lookup now requires a team ID");
+                Toast.makeText(TeamActivity.this, "Open teams from Home or enter a team ID.", Toast.LENGTH_LONG).show();
             }
         });
     }

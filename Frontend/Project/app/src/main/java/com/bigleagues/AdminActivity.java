@@ -92,9 +92,9 @@ public class AdminActivity extends AppCompatActivity {
                 }));
 
         cardViewTeam.setOnClickListener(v ->
-                promptForTeamName("View Team", teamName -> {
+                promptForTeamId("View Team", teamId -> {
                     Intent intent = new Intent(this, TeamActivity.class);
-                    intent.putExtra(TeamActivity.EXTRA_TEAM_NAME, teamName);
+                    intent.putExtra(TeamActivity.EXTRA_TEAM_ID, teamId);
                     startActivity(intent);
                 }));
     }
@@ -111,8 +111,8 @@ public class AdminActivity extends AppCompatActivity {
         void onSubmit(long leagueId);
     }
 
-    private interface TeamNameCallback {
-        void onSubmit(String teamName);
+    private interface TeamIdCallback {
+        void onSubmit(long teamId);
     }
 
     private interface StreamIdsCallback {
@@ -148,21 +148,30 @@ public class AdminActivity extends AppCompatActivity {
                 .show();
     }
 
-    private void promptForTeamName(String title, TeamNameCallback callback) {
+    private void promptForTeamId(String title, TeamIdCallback callback) {
         EditText input = new EditText(this);
-        input.setHint("Team name");
-        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setHint("Team ID");
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
 
         new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setView(input)
                 .setPositiveButton("Open", (dialog, which) -> {
-                    String teamName = input.getText().toString().trim();
-                    if (TextUtils.isEmpty(teamName)) {
-                        Toast.makeText(this, "Team name is required", Toast.LENGTH_SHORT).show();
+                    String value = input.getText().toString().trim();
+                    if (TextUtils.isEmpty(value)) {
+                        Toast.makeText(this, "Team ID is required", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    callback.onSubmit(teamName);
+                    try {
+                        long teamId = Long.parseLong(value);
+                        if (teamId <= 0) {
+                            Toast.makeText(this, "Team ID must be greater than 0", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        callback.onSubmit(teamId);
+                    } catch (NumberFormatException e) {
+                        Toast.makeText(this, "Invalid team ID", Toast.LENGTH_SHORT).show();
+                    }
                 })
                 .setNegativeButton("Cancel", null)
                 .show();

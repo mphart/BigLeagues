@@ -225,12 +225,13 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private void openTeam(@Nullable Team team) {
-        if (team == null || team.name == null || team.name.trim().isEmpty()) {
+        if (team == null || team.id == null) {
             tvTeamStatus.setText("Team data is missing. Please refresh and try again.");
             return;
         }
 
         Intent intent = new Intent(this, TeamActivity.class);
+        intent.putExtra(TeamActivity.EXTRA_TEAM_ID, team.id);
         intent.putExtra(TeamActivity.EXTRA_TEAM_NAME, team.name);
         startActivity(intent);
     }
