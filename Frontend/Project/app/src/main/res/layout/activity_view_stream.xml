@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000">
+    android:background="@color/black">
 
     <!-- Video Player -->
     <androidx.media3.ui.PlayerView
@@ -23,7 +23,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:padding="12dp"
-        android:background="#1A1A1A"
+        android:background="@color/stream_overlay"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
@@ -34,14 +34,14 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="LIVE"
-            android:textColor="#FFF"
+            android:textColor="@color/white"
             android:textStyle="bold"
             android:textSize="12sp"
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
             android:paddingTop="4dp"
             android:paddingBottom="4dp"
-            android:background="#FFE00000"
+            android:background="@color/stream_live"
             android:layout_marginEnd="12dp" />
 
         <!-- Stream Title -->
@@ -51,7 +51,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Live Stream"
-            android:textColor="#FFF"
+            android:textColor="@color/white"
             android:textSize="14sp" />
 
     </LinearLayout>
@@ -63,7 +63,7 @@
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:gravity="center"
-        android:background="#CC000000"
+        android:background="@color/stream_scrim"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -74,7 +74,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Tap to join stream"
-            android:textColor="#FFF"
+            android:textColor="@color/white"
             android:textSize="16sp"
             android:layout_marginBottom="16dp" />
 
@@ -83,8 +83,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Connect"
-            android:backgroundTint="#FFE00000"
-            android:textColor="#FFF" />
+            android:backgroundTint="@color/stream_live"
+            android:textColor="@color/white" />
 
     </LinearLayout>
 

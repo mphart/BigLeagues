@@ -13,7 +13,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:backgroundTint="@color/lime"
+        android:backgroundTint="@color/app_success"
         android:text="Start Match" />
 
     <Button
@@ -21,7 +21,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:backgroundTint="@color/red"
+        android:backgroundTint="@color/app_danger"
         android:text="Cancel Match" />
 
     <TextView
@@ -142,7 +142,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:backgroundTint="@color/lime"
+        android:backgroundTint="@color/app_success"
         android:text="Save" />
 
     <Button
@@ -150,7 +150,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:backgroundTint="@color/red"
+        android:backgroundTint="@color/app_danger"
         android:text="Delete" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

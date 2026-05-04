@@ -220,7 +220,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:layout_marginTop="10dp"
-            android:backgroundTint="@color/lime"
+            android:backgroundTint="@color/app_success"
             android:text="Edit" />
         <Button
             android:id="@+id/btn_league_delete"
@@ -228,7 +228,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:layout_marginTop="10dp"
-            android:backgroundTint="@color/red"
+            android:backgroundTint="@color/app_danger"
             android:text="Delete" />
 
     </LinearLayout>

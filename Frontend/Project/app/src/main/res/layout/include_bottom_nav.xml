@@ -5,5 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="?attr/colorSurface"
+    android:elevation="8dp"
+    app:itemActiveIndicatorStyle="@style/Widget.BigLeagues.BottomNavigation.ActiveIndicator"
     app:labelVisibilityMode="labeled"
     app:menu="@menu/menu_bottom_nav" />

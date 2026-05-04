@@ -142,14 +142,14 @@
         android:id="@+id/btn_submit"
         android:layout_width="370dp"
         android:layout_height="wrap_content"
-        android:backgroundTint="@color/lime"
+        android:backgroundTint="@color/app_success"
         android:text="Submit" />
 
     <Button
         android:id="@+id/btn_cancel"
         android:layout_width="370dp"
         android:layout_height="wrap_content"
-        android:backgroundTint="@color/red"
+        android:backgroundTint="@color/app_danger"
         android:text="Cancel" />
 
 
