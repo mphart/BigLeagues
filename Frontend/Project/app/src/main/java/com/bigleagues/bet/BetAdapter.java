@@ -9,25 +9,26 @@ import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.R;
+import com.bigleagues.bet.model.Bet;
 import com.bigleagues.game.model.Game;
 
 import java.util.List;
 
 public class BetAdapter extends RecyclerView.Adapter<com.bigleagues.bet.BetAdapter.BetViewHolder> {
 
-    private List<Game> gameList;
+    private List<Bet> betList;
     private Context ctx;
 
-    public BetAdapter(Context ctx, List<Game> gameList) {
+    public BetAdapter(Context ctx, List<Bet> betList) {
         this.ctx = ctx;
-        this.gameList = gameList;
+        this.betList = betList;
     }
 
     // Inflates item_game.xml for each item
     @Override
     public com.bigleagues.bet.BetAdapter.BetViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_game_list, parent, false);
+                .inflate(R.layout.item_bet, parent, false);
         return new com.bigleagues.bet.BetAdapter.BetViewHolder(view);
     }
 
@@ -38,7 +39,7 @@ public class BetAdapter extends RecyclerView.Adapter<com.bigleagues.bet.BetAdapt
     }
 
     @Override
-    public int getItemCount() { return gameList.size(); }
+    public int getItemCount() { return betList.size(); }
 
     // Holds references to views inside item_game.xml
     static class BetViewHolder extends RecyclerView.ViewHolder {
