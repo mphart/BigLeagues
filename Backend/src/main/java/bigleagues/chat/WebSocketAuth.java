@@ -9,6 +9,7 @@ package bigleagues.chat;
 import bigleagues.auth.AccessToken;
 import bigleagues.leagues.LeagueMember;
 import bigleagues.leagues.LeagueMemberRepository;
+import bigleagues.teams.TeamMemberRepository;
 import bigleagues.users.User;
 import bigleagues.users.UserRepository;
 import jakarta.websocket.Session;
@@ -22,10 +23,12 @@ public class WebSocketAuth {
 
     private final UserRepository userRepository;
     private final LeagueMemberRepository leagueMemberRepository;
+    private final TeamMemberRepository teamMemberRepository;
 
-    public WebSocketAuth(UserRepository userRepository, LeagueMemberRepository leagueMemberRepository) {
+    public WebSocketAuth(UserRepository userRepository, LeagueMemberRepository leagueMemberRepository, TeamMemberRepository teamMemberRepository) {
         this.userRepository = userRepository;
         this.leagueMemberRepository = leagueMemberRepository;
+        this.teamMemberRepository = teamMemberRepository;
     }
 
     public User requireUser(Session session){
@@ -38,7 +41,7 @@ public class WebSocketAuth {
     public String requireUsername(Session session) {
         return requireUser(session).getUsername();
     }
-
+    //Used in LeagueChatSocket to only allow people of a specific league in that chat
     public void requireLeagueMembership(Session session, Long leagueId) {
         User user = requireUser(session);
 
@@ -47,6 +50,16 @@ public class WebSocketAuth {
             throw new SecurityException("User is not a member of this league");
         }
     }
+    //Used in TeamChatSocket to only allow people of a specific team in that chat
+    public void requireTeamMembership(Session session, Long teamId) {
+        User user = requireUser(session);
+
+        boolean allowed = teamMemberRepository.existsByTeam_IdAndUser_Id(teamId, user.getId());
+        if(!allowed) {
+            throw new SecurityException("User is not a member of this team");
+        }
+    }
+
     //Extracts bearer token from header
     private String extractToken(Session session) {
         //Grabs users session bearer token for auth
