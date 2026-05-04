@@ -1,8 +1,8 @@
 package bigleagues.ai;
 
-import bigleagues.Games.Game;
-import bigleagues.Games.GameRepository;
-import bigleagues.Games.GameStatus;
+import bigleagues.games.Game;
+import bigleagues.games.GameRepository;
+import bigleagues.games.GameStatus;
 import bigleagues.leagues.League;
 import bigleagues.leagues.LeagueMember;
 import bigleagues.leagues.LeagueMemberRepository;

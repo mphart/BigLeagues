@@ -1,7 +1,7 @@
 package bigleagues.auth;
 
-import bigleagues.KeyManager;
-import bigleagues.users.Permissions;
+import bigleagues.admin.keys.KeyEntity;
+import bigleagues.admin.keys.KeyService;
 import bigleagues.users.User;
 import bigleagues.users.UserRepository;
 import lombok.Getter;
@@ -11,7 +11,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.security.MessageDigest;
 import java.time.Instant;
-import java.util.*;
+import java.util.Base64;
 
 public class AccessToken {
 
@@ -20,22 +20,21 @@ public class AccessToken {
 
   private static final String HMAC_ALG = "HmacSHA256";
 
-  private static HashSet<AccessToken> issued = new HashSet<>();
-
-  private class Header {
-    public KeyManager.Key key;
+  @Getter
+  public class Header {
+    public short kid;
     public String alg = "HS256";
+    public String typ = "JWT";
 
-    Header(KeyManager.Key key) {
-      this.key = key;
+    Header(short kid) {
+      this.kid = kid;
     }
 
     public String toBase64String() {
       JSONObject obj = new JSONObject();
-      obj.put("kid", Integer.toHexString(this.key.getId()));
-      obj.put("alg", alg);
-      obj.put("typ", "JWT");
-
+      obj.put("kid", this.kid);
+      obj.put("alg", this.alg);
+      obj.put("typ", this.typ);
       return B64_ENC.encodeToString(obj.toString().getBytes());
     }
   }
@@ -45,19 +44,21 @@ public class AccessToken {
     long exp;
     long iat;
     Long sub;
-    Long scope;
+    long scope;
 
-    MContent(Long sub, Long scope, int lifetime) {
+    MContent(Long sub, long scope, int lifetime) {
       Instant now = Instant.now();
       this.iat = now.getEpochSecond();
       this.exp = now.plusSeconds(lifetime).getEpochSecond();
       this.sub = sub;
+      this.scope = scope;
     }
 
     void inject(JSONObject obj) {
       obj.put("iat", this.iat);
       obj.put("exp", this.exp);
       obj.put("sub", this.sub);
+      obj.put("scope", this.scope);
     }
   }
 
@@ -68,10 +69,11 @@ public class AccessToken {
   private MContent requiredContent;
 
   public JSONObject content = new JSONObject();
+  private byte[] signingKey;
 
-  public AccessToken(Long sub, Long scope) {
-    KeyManager.Key k = KeyManager.getKey("accessToken");
-    this.hdr = new Header(k);
+  public AccessToken(Long sub, long scope, KeyEntity keyEntity) {
+    this.hdr = new Header(keyEntity.getKeyId());
+    this.signingKey = keyEntity.getKey();
     this.requiredContent = new MContent(sub, scope, 60 * 60);
   }
 
@@ -88,10 +90,9 @@ public class AccessToken {
       String signingInput = headerB64 + "." + payloadB64;
 
       Mac mac = Mac.getInstance(HMAC_ALG);
-      mac.init(new SecretKeySpec(this.hdr.key.getKey(), HMAC_ALG));
+      mac.init(new SecretKeySpec(this.signingKey, HMAC_ALG));
 
       byte[] sig = mac.doFinal(signingInput.getBytes());
-
       String sigB64 = B64_ENC.encodeToString(sig);
 
       return signingInput + "." + sigB64;
@@ -101,7 +102,7 @@ public class AccessToken {
     }
   }
 
-  public static AccessToken parse(String tokenStr) {
+  public static AccessToken parse(String tokenStr, KeyService keyService) {
     String[] parts = tokenStr.split("\\.");
     if (parts.length != 3) {
       throw new IllegalArgumentException("Invalid JWT format. Expected 3 parts.");
@@ -114,7 +115,12 @@ public class AccessToken {
     JSONObject headerObj = new JSONObject(new String(B64_DEC.decode(headerB64)));
     JSONObject payloadObj = new JSONObject(new String(B64_DEC.decode(payloadB64)));
 
-    KeyManager.Key k = KeyManager.getKey("accessToken");
+    short kid = (short) headerObj.getInt("kid");
+
+    KeyEntity k = keyService.getKey("accessToken", kid);
+    if (k == null) {
+      throw new SecurityException("Signing key not found or expired");
+    }
 
     try {
       Mac mac = Mac.getInstance(HMAC_ALG);
@@ -136,10 +142,10 @@ public class AccessToken {
     }
 
     AccessToken token = new AccessToken();
-    token.hdr = token.new Header(k);
+    token.hdr = token.new Header(kid);
     token.hdr.alg = headerObj.optString("alg", "HS256");
 
-    token.requiredContent = token.new MContent(payloadObj.getLong("sub"), payloadObj.getLong("scope"), 0);
+    token.requiredContent = token.new MContent(payloadObj.getLong("sub"), payloadObj.optLong("scope", 0L), 0);
     token.requiredContent.iat = payloadObj.getLong("iat");
     token.requiredContent.exp = exp;
 
@@ -148,14 +154,9 @@ public class AccessToken {
     return token;
   }
 
-  public static User getUser(UserRepository userRepository, String authHeader) {
+  public static User getUser(UserRepository userRepository, String authHeader, KeyService keyService) {
     String tokenString = authHeader.substring(7);
-    AccessToken token = AccessToken.parse(tokenString);
-
-    Long userId = token.getRequiredContent().getSub();
-
-    User user = userRepository.findById(userId).get();
-
-    return user;
+    AccessToken token = AccessToken.parse(tokenString, keyService);
+    return userRepository.findById(token.getRequiredContent().getSub()).orElse(null);
   }
 }

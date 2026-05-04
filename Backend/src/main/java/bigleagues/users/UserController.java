@@ -1,5 +1,6 @@
 package bigleagues.users;
 
+import bigleagues.admin.keys.KeyService;
 import bigleagues.auth.AccessToken;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -12,6 +13,7 @@ import jakarta.validation.Valid;
 
 import bigleagues.leagues.*;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,9 +31,10 @@ import java.util.Map;
 @Tag(name = "Users", description = "CRUD operations for users")
 public class UserController {
 
+  @Autowired
+  private static KeyService keyService;
+
   private final UserRepository userRepository;
-  private final LeagueRepository leagueRepository;
-  private final LeagueMemberRepository leagueMemberRepository;
 
   /**
    * Constructs a new {@code UserController} with the specified repositories.
@@ -39,11 +42,8 @@ public class UserController {
    * @param userRepository   the repository used for user data access operations
    * @param leagueRepository the repository used for league data access operations
    */
-  public UserController(UserRepository userRepository, LeagueRepository leagueRepository,
-      LeagueMemberRepository leagueMemberRepository) {
+  public UserController(UserRepository userRepository) {
     this.userRepository = userRepository;
-    this.leagueRepository = leagueRepository;
-    this.leagueMemberRepository = leagueMemberRepository;
   }
 
   @Operation(summary = "Get current user", description = "Returns the profile of the currently authenticated user based on their Bearer token.")
@@ -62,7 +62,7 @@ public class UserController {
     }
 
     try {
-      User user = AccessToken.getUser(userRepository, authHeader);
+      User user = AccessToken.getUser(userRepository, authHeader, keyService);
 
       if (user == null) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
@@ -98,7 +98,7 @@ public class UserController {
 
     try {
       String tokenString = authHeader.substring(7);
-      AccessToken token = AccessToken.parse(tokenString);
+      AccessToken token = AccessToken.parse(tokenString, keyService);
       Long userId = token.getRequiredContent().getSub();
 
       User user = userRepository.findById(userId).get();
@@ -216,7 +216,7 @@ public class UserController {
   ResponseEntity<?> deleteCurrentUser(
       @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader) {
 
-    User user = AccessToken.getUser(userRepository, authHeader);
+    User user = AccessToken.getUser(userRepository, authHeader, keyService);
 
     if (user == null) {
       return ResponseEntity.badRequest().build();

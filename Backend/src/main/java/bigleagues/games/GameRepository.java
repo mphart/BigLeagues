@@ -1,4 +1,4 @@
-package bigleagues.Games;
+package bigleagues.games;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -8,10 +8,13 @@ import java.util.List;
 
 @Repository
 public interface GameRepository extends JpaRepository<Game, Long> {
-    List<Game> findAllByLeagueID(Long leagueID);
-    Game findByGameID(Long gameID);
+  List<Game> findAllByLeagueID(Long leagueID);
 
-    List<Game> findAllByTimeAfter(Instant now);
+  Game findByGameID(Long gameID);
 
-    List<Game> findAllByStatus(GameStatus status);
+  List<Game> findAllByTimeAfter(Instant now);
+
+  List<Game> findAllByTimeAfterUserId(Instant now, Long userId);
+
+  List<Game> findAllByStatus(GameStatus status);
 }
