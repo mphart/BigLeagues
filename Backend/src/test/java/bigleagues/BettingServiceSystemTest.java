@@ -56,6 +56,18 @@ public class BettingServiceSystemTest {
     @Autowired
     private RefreshTokenRepository refreshTokenRepository;
 
+    @Autowired
+    private bigleagues.leagues.LeagueMemberRepository bettingLeagueMemberRepository;
+
+    @Autowired
+    private bigleagues.leagues.LeagueRepository bettingLeagueRepository;
+
+    @Autowired
+    private bigleagues.teams.TeamMemberRepository bettingTeamMemberRepository;
+
+    @Autowired
+    private bigleagues.teams.TeamRepository bettingTeamRepository;
+
     private User dixieRect;
     private User mikeRotch;
     private Game scheduledGame;
@@ -68,6 +80,10 @@ public class BettingServiceSystemTest {
         walletRepository.deleteAll();
         gameStatRepository.deleteAll();
         gameRepository.deleteAll();
+        bettingTeamMemberRepository.deleteAll();
+        bettingTeamRepository.deleteAll();
+        bettingLeagueMemberRepository.deleteAll();
+        bettingLeagueRepository.deleteAll();
         userRepository.deleteAll();
 
         dixieRect = seedUser("Dixie_Rect", "dixie@rect.com");

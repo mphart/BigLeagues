@@ -131,7 +131,7 @@ public class DTORecordsCoverage2SystemTest {
         Instant start = Instant.parse("2026-05-05T18:00:00Z");
         Instant end = Instant.parse("2026-05-05T20:00:00Z");
         StreamDTO dto = new StreamDTO(
-                "01HXYZ", "100", "200", Stream.GameStatus.IN_PROGRESS,
+                "01HXYZ", "100", "200", 7L, Stream.GameStatus.IN_PROGRESS,
                 1234L, start, end);
         assertEquals("01HXYZ", dto.id());
         assertEquals("100", dto.leagueId());
@@ -146,7 +146,7 @@ public class DTORecordsCoverage2SystemTest {
     @Order(11)
     void testStreamDTO_nullGameId() {
         StreamDTO dto = new StreamDTO(
-                "id", "1", null, Stream.GameStatus.SCHEDULED,
+                "id", "1", null, null, Stream.GameStatus.SCHEDULED,
                 null, null, null);
         assertNull(dto.gameId());
         assertNull(dto.clockTime());

@@ -83,9 +83,8 @@ public class EntityCoverageSystemTest {
     @Test
     @Order(5)
     void testUser_allArgsConstructor() {
-        Password pw = new Password();
-        User u = new User(99L, "Anita_Bath", pw, "anita@bath.com",
-                "Anita Bath", 50012, "IA", true, 3L);
+        User u = new User("Anita Bath", "Anita_Bath", "anita@bath.com", "IA", 50012, 3L, null);
+        u.setId(99L);
         assertEquals(99L, u.getId());
         assertEquals("Anita_Bath", u.getUsername());
         assertEquals(50012, u.getZipcode());

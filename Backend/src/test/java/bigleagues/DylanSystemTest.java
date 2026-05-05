@@ -793,7 +793,8 @@ public class DylanSystemTest {
     assertEquals(99999, u2.getZipcode());
     assertTrue(u2.isIfActive());
 
-    User u3 = new User(7L, "carol", null, "carol@x.com", "Carol", 11111, "MN", true, 0L);
+    User u3 = new User("Carol", "carol", "carol@x.com", "MN", 11111, 0L, null);
+    u3.setId(7L);
     assertEquals(7L, u3.getId());
     assertEquals("carol", u3.getUsername());
     assertEquals("carol@x.com", u3.getEmail());
