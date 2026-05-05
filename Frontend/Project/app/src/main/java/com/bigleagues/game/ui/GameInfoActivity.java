@@ -4,7 +4,9 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -12,18 +14,28 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.recyclerview.widget.RecyclerView;
+
 import com.bigleagues.base.BaseAuthenticatedActivity;
 
 import com.bigleagues.R;
+import com.bigleagues.bet.ui.PlaceBetActivity;
 import com.bigleagues.game.api.GameService;
 import com.bigleagues.game.model.Game;
+import com.bigleagues.game.model.GameStream;
+import com.bigleagues.stream.ui.HostStreamActivity;
+import com.bigleagues.stream.ui.ViewStreamActivity;
 
 public class GameInfoActivity extends BaseAuthenticatedActivity {
 
     TextView headingText, teamsText;
     EditText locationText, dateText, timeText;
     Spinner statusDrop;
-    Button backButton, saveButton, deleteButton, startButton, cancelButton;
+    Button backButton, saveButton, deleteButton, startButton, cancelButton, createStreamButton, bettingButton;
+
+    View streamsSection;
+    View bettingSection;
+    RecyclerView streamsRecycler;
 
     GameService api;
     Game currGame;
@@ -87,6 +99,11 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
                 );
         stateAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         statusDrop.setAdapter(stateAdapter);
+    }
+
+    private void updateBettingSectionVisibility() {
+        boolean show = currGame != null && "SCHEDULED".equals(currGame.status);
+        bettingSection.setVisibility(show ? View.VISIBLE : View.GONE);
     }
 
     private int getStatusSelection(String status) {

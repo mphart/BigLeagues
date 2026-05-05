@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.R;
+import com.bigleagues.bet.BettingService;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.game.adapter.GameStatsAdapter;
 import com.bigleagues.game.api.GameService;
@@ -40,7 +41,9 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class SubmitStatsActivity extends BaseAuthenticatedActivity {
     private static final String DEBUG_LOG_FILE = "debug-092281.log";
@@ -60,6 +63,7 @@ public class SubmitStatsActivity extends BaseAuthenticatedActivity {
 
     GameStatsService statService;
     GameService gameService;
+    BettingService bettingService;
     SessionManager sessionManager;
     Game currGame;
 
@@ -68,6 +72,8 @@ public class SubmitStatsActivity extends BaseAuthenticatedActivity {
     long gameID;
     long leagueID;
     long currentUserId;
+    private final List<String> requiredStats = new ArrayList<>();
+    private boolean requiredStatsLoaded = false;
     private final ArrayList<GameStream> gameStreams = new ArrayList<>();
     private GameStreamsAdapter streamsAdapter;
 
@@ -78,6 +84,7 @@ public class SubmitStatsActivity extends BaseAuthenticatedActivity {
 
         statService = new GameStatsService(this);
         gameService = new GameService(this);
+        bettingService = new BettingService(this);
         sessionManager = new SessionManager(this);
         statsList = new ArrayList<GameStat>();
         gameID = getIntent().getLongExtra("GAME_ID", -1);
@@ -123,6 +130,36 @@ public class SubmitStatsActivity extends BaseAuthenticatedActivity {
                         startActivity(intent);
                     }
                 });
+
+        bettingService.getRequiredStatsForGame(gameID, new BettingService.Callback<List<String>>() {
+            @Override
+            public void onSuccess(List<String> data) {
+                requiredStats.clear();
+                if (data != null) {
+                    for (String stat : data) {
+                        if (stat != null && !stat.trim().isEmpty()) {
+                            requiredStats.add(stat.trim());
+                        }
+                    }
+                }
+                requiredStatsLoaded = true;
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                requiredStatsLoaded = false;
+                Toast.makeText(
+                        SubmitStatsActivity.this,
+                        "Failed to load required close-match stats: " + message,
+                        Toast.LENGTH_SHORT
+                ).show();
+            }
+        });
+
+        // Initializing UI components
+        bindViews();
+
+        setOnClickListeners();
     }
 
     private void bindViews(){
@@ -207,9 +244,43 @@ public class SubmitStatsActivity extends BaseAuthenticatedActivity {
         submitButton.setOnClickListener(new View.OnClickListener(){
             @Override
             public void onClick(View view) {
+                if (!requiredStatsLoaded) {
+                    Toast.makeText(
+                            SubmitStatsActivity.this,
+                            "Required stats have not loaded yet.",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                    return;
+                }
+
+                List<String> missing = findMissingRequiredStats();
+                if (!missing.isEmpty()) {
+                    Toast.makeText(
+                            SubmitStatsActivity.this,
+                            "Missing required stats: " + joinStats(missing),
+                            Toast.LENGTH_LONG
+                    ).show();
+                    return;
+                }
+
                 statService.createStat(statsList, new GameStatsService.Callback<Long>(){
                     @Override
                     public void onSuccess(Long data) {
+                        bettingService.settleBetsForGame(gameID, new BettingService.Callback<Void>() {
+                            @Override
+                            public void onSuccess(Void ignored) {
+                                // Settling is best-effort for this screen flow.
+                            }
+
+                            @Override
+                            public void onError(int statusCode, String message) {
+                                Toast.makeText(
+                                        SubmitStatsActivity.this,
+                                        "Stats submitted, but failed to settle bets: " + message,
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                            }
+                        });
                         Intent intent = new Intent(SubmitStatsActivity.this, GamesActivity.class);
                         intent.putExtra("LEAGUE_ID", leagueID);
                         startActivity(intent);
@@ -217,9 +288,6 @@ public class SubmitStatsActivity extends BaseAuthenticatedActivity {
                     @Override
                     public void onError(int statusCode, String message) {
                         Toast.makeText(SubmitStatsActivity.this, "Failed to POST: "+message, Toast.LENGTH_SHORT).show();
-                        Intent intent = new Intent(SubmitStatsActivity.this, GamesActivity.class);
-                        intent.putExtra("LEAGUE_ID", leagueID);
-                        startActivity(intent);
                     }
                 });
 
@@ -234,10 +302,6 @@ public class SubmitStatsActivity extends BaseAuthenticatedActivity {
                         }
                     });
                 }
-
-                Intent intent = new Intent(SubmitStatsActivity.this, GamesActivity.class);
-                intent.putExtra("LEAGUE_ID", leagueID);
-                startActivity(intent);
             }
         });
 
@@ -277,6 +341,34 @@ public class SubmitStatsActivity extends BaseAuthenticatedActivity {
                 startActivity(intent);
             }
         });
+    }
+
+    private List<String> findMissingRequiredStats() {
+        Set<String> submitted = new HashSet<>();
+        for (GameStat stat : statsList) {
+            if (stat != null && stat.statName != null) {
+                submitted.add(stat.statName.trim());
+            }
+        }
+
+        List<String> missing = new ArrayList<>();
+        for (String required : requiredStats) {
+            if (!submitted.contains(required)) {
+                missing.add(required);
+            }
+        }
+        return missing;
+    }
+
+    private String joinStats(List<String> stats) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < stats.size(); i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            sb.append(stats.get(i));
+        }
+        return sb.toString();
     }
 
     private static class GameStreamsAdapter extends RecyclerView.Adapter<GameStreamsAdapter.Holder> {
@@ -340,62 +432,5 @@ public class SubmitStatsActivity extends BaseAuthenticatedActivity {
             long leagueIdValue,
             String status,
             Object extra,
-            int streamCount
-    ) {
-        try {
-            JSONObject data = new JSONObject();
-            data.put("gameId", gameIdValue);
-            data.put("leagueId", leagueIdValue);
-            data.put("status", status == null ? JSONObject.NULL : status);
-            data.put("extra", extra == null ? JSONObject.NULL : String.valueOf(extra));
-            data.put("streamCount", streamCount);
-
-            JSONObject payload = new JSONObject();
-            payload.put("sessionId", DEBUG_SESSION_ID);
-            payload.put("runId", DEBUG_RUN_ID);
-            payload.put("hypothesisId", hypothesisId);
-            payload.put("location", location);
-            payload.put("message", message);
-            payload.put("data", data);
-            payload.put("timestamp", System.currentTimeMillis());
-
-            boolean wrote = false;
-            try (FileWriter fw = new FileWriter(new File(DEBUG_WORKSPACE_LOG_PATH), true)) {
-                fw.write(payload.toString());
-                fw.write("\n");
-                wrote = true;
-            } catch (IOException ignored) {
-            }
-            if (!wrote) {
-                try (FileWriter fw = new FileWriter(new File(getFilesDir().getParentFile(), DEBUG_LOG_FILE), true)) {
-                    fw.write(payload.toString());
-                    fw.write("\n");
-                }
-            }
-
-            final String payloadStr = payload.toString();
-            new Thread(() -> {
-                HttpURLConnection conn = null;
-                try {
-                    URL url = new URL(DEBUG_INGEST_URL);
-                    conn = (HttpURLConnection) url.openConnection();
-                    conn.setRequestMethod("POST");
-                    conn.setRequestProperty("Content-Type", "application/json");
-                    conn.setRequestProperty("X-Debug-Session-Id", DEBUG_SESSION_ID);
-                    conn.setDoOutput(true);
-                    try (OutputStream os = conn.getOutputStream()) {
-                        os.write(payloadStr.getBytes());
-                    }
-                    conn.getResponseCode();
-                } catch (IOException ignored) {
-                } finally {
-                    if (conn != null) {
-                        conn.disconnect();
-                    }
-                }
-            }).start();
-        } catch (JSONException | IOException ignored) {
-        }
-    }
+            int streamCount) {}
 }
-

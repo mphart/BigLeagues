@@ -36,10 +36,31 @@ public class ApiEndpoints {
 
     // BETTING
 
+    /** check users' balance */
     public static final String GET_BALANCE_URL = BASE_URL + PORT + "/betting/wallet";
-    public static final String POST_WALLET_URL = BASE_URL + PORT + "/wallet/topup";
-    public static final String GET_BETTING_LINES_URL = BASE_URL + PORT + "/betting/lines/";
-    public static final String POST_BET_URL = BASE_URL + PORT + "";
+    /** Increase users' balance */
+    public static final String POST_WALLET_URL = BASE_URL + PORT + "/betting/wallet/topup";
+    
+    /** get the betting lines for a game 
+     * Typical response: 
+     * {
+     *  "gameId": 17,
+     *  "team1Spread": -3.4,
+     * "team1MoneyLine": -150,
+     * "team2MoneyLine": 130,
+     * "playerStatLines": {
+     *    "42_points": 22.5
+     * }
+     * }
+    */
+    public static final String GET_BETTING_LINES_URL = BASE_URL + PORT + "/betting/lines/" /* + gameId */;
+    
+    /** place a bet */
+    public static final String POST_BET_URL = BASE_URL + PORT + "betting/bets";
+    /** see all bets a user has place */
+    public static final String GET_BETS_URL = BASE_URL + PORT + "betting/bets/me";
+    /** tell the backend to give the payouts to all betters for this game */
+    public static final String POST_SETTLE_BETS = BASE_URL + PORT + "betting/settle/" /* + gameId */;
 
     // WEBSOCKET
 
@@ -60,6 +81,9 @@ public class ApiEndpoints {
     public static String teamByName(String teamName) {
         return BASE_URL + PORT + TEAM + "/" + Uri.encode(teamName);
     }
+    public static String teamMembersById(long id){
+        return BASE_URL + PORT + TEAM + "/" + id + "/members";
+    }
     public static String userById(long id) {
         return BASE_URL + PORT + USER + "/" + id;
     }
@@ -79,4 +103,9 @@ public class ApiEndpoints {
     public static String getViewingTokenUrl(long lid, String sid){return BASE_URL + PORT + "/league/" + lid + "/stream/" + sid;}
     public static String getStreamingUrl(long lid, String sid, String token){return BASE_URL + PORT + "/league/" + lid + "/stream/" + sid + "/data/" + token;}
     public static String getGameStreamsUrl(long gid){return BASE_URL + PORT + "/game/" + gid + "/streams";}
+
+    /** stats that must be recorded in game_stats before the game can be closed */
+    public static String getGetRequiredStats(long gid){
+        return BASE_URL + PORT + "/betting/bets/game/" + gid + "/required-stats";
+    }
 }
