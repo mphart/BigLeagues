@@ -3,6 +3,7 @@ package com.bigleagues.game.ui;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -303,11 +304,18 @@ public class SubmitStatsActivity extends BaseAuthenticatedActivity {
             return;
         }
 
+        Long winningTeamId = resolveWinningTeamId();
+        if (winningTeamId == null) {
+            return;
+        }
+
+        currGame.result = (int) (long) winningTeamId;
         currGame.status = "COMPLETED";
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             gameService.updateGame(gameID, currGame, new GameService.Callback<Game>() {
                 @Override
                 public void onSuccess(Game data) {
+                    Log.d("Submit Stats", "sucessfully updated the game status");
                     settleBetsAndReturn();
                 }
 
@@ -319,6 +327,35 @@ public class SubmitStatsActivity extends BaseAuthenticatedActivity {
         } else {
             settleBetsAndReturn();
         }
+    }
+
+    private Long resolveWinningTeamId() {
+        Integer team1Score = null;
+        Integer team2Score = null;
+
+        for (GameStat stat : statsList) {
+            if (stat == null || stat.statName == null) {
+                continue;
+            }
+            String name = stat.statName.trim();
+            if ("team1Score".equals(name)) {
+                team1Score = stat.statValue;
+            } else if ("team2Score".equals(name)) {
+                team2Score = stat.statValue;
+            }
+        }
+
+        if (team1Score == null || team2Score == null) {
+            Toast.makeText(this, "Both team1Score and team2Score are required to close the match", Toast.LENGTH_SHORT).show();
+            return null;
+        }
+
+        if (team1Score.equals(team2Score)) {
+            Toast.makeText(this, "Tie games are not supported for close-match winner selection", Toast.LENGTH_SHORT).show();
+            return null;
+        }
+
+        return team1Score > team2Score ? currGame.team1ID : currGame.team2ID;
     }
 
     private void settleBetsAndReturn() {

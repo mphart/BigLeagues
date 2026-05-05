@@ -455,7 +455,7 @@ public class BettingService extends Service {
 
         JSONObject body = new JSONObject();
         try {
-            body.put("gameId", gameId);
+            body.put("id", gameId);
         } catch (JSONException e) {
             cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON Error in BettingService.settleBetsForGame() - body");
             return;

@@ -263,9 +263,22 @@ public class GameService {
     public void updateGame(long gameID, Game newGame, Callback<Game> cb){
         JSONObject body = new JSONObject();
         try{
-            body.put("status", newGame.status);
-            body.put("location", newGame.location);
-            body.put("time", buildIsoUtc(newGame.date, newGame.time));
+            boolean isCloseOutUpdate = "COMPLETED".equalsIgnoreCase(newGame.status);
+            if (newGame.status != null && !newGame.status.trim().isEmpty()) {
+                body.put("status", newGame.status);
+            }
+            // Close-out updates should only send status/winner.
+            if (!isCloseOutUpdate && newGame.location != null && !newGame.location.trim().isEmpty()) {
+                body.put("location", newGame.location);
+            }
+            if (!isCloseOutUpdate
+                    && newGame.date != null && !newGame.date.trim().isEmpty()
+                    && newGame.time != null && !newGame.time.trim().isEmpty()) {
+                body.put("time", buildIsoUtc(newGame.date, newGame.time));
+            }
+            if (newGame.result > 0) {
+                body.put("winningTeamID", newGame.result);
+            }
         } catch (DateTimeException e) {
             cb.onError(StatusCode.BAD_REQUEST.getCode(), "Invalid date/time. Use YYYY-MM-DD and HH:mm.");
             return;
@@ -279,6 +292,7 @@ public class GameService {
                 ApiEndpoints.UPDATE_GAME_URL.concat(""+gameID),
                 body,
                 response -> {
+                    Log.d("Game Service", "updated game successfully");
                     Log.d("Volley Response", response.toString());
                     cb.onSuccess(null);
                 },

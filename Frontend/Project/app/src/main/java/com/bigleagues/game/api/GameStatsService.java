@@ -79,7 +79,7 @@ public class GameStatsService {
                         try {
                             json = response.getJSONObject(i);
                             GameStat stat = new GameStat(
-                                    json.getLong("id"),
+                                    json.optLong("statID", json.optLong("id", -1)),
                                     json.getLong("gameID"),
                                     json.getLong("userID"),
                                     json.getString("statName"),
@@ -222,7 +222,12 @@ public class GameStatsService {
                     try {
                         Log.d("Volley Response", response.toString());
                         JSONObject obj = response.getJSONObject(0);
-                        cb.onSuccess(obj.getLong("id"));
+                        long statId = obj.optLong("statID", obj.optLong("id", -1));
+                        if (statId < 0) {
+                            cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "Stats response missing stat id");
+                            return;
+                        }
+                        cb.onSuccess(statId);
                     } catch(JSONException e){
                         cb.onError(
                                 StatusCode.JSON_EXCEPTION.getCode(),
