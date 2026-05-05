@@ -1,0 +1,201 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+<title>Test results - Class com.bigleagues.MasonSystemTest</title>
+<link href="css/base-style.css" rel="stylesheet" type="text/css"/>
+<link href="css/style.css" rel="stylesheet" type="text/css"/>
+<script src="js/report.js" type="text/javascript"></script>
+</head>
+<body>
+<div id="content">
+<h1>Class com.bigleagues.MasonSystemTest</h1>
+<div class="breadcrumbs">
+<a href="index.html">all</a> &gt; 
+<a href="com.bigleagues.html">com.bigleagues</a> &gt; MasonSystemTest</div>
+<div id="summary">
+<table>
+<tr>
+<td>
+<div class="summaryGroup">
+<table>
+<tr>
+<td>
+<div class="infoBox" id="tests">
+<div class="counter">15</div>
+<p>tests</p>
+</div>
+</td>
+<td>
+<div class="infoBox" id="failures">
+<div class="counter">3</div>
+<p>failures</p>
+</div>
+</td>
+<td>
+<div class="infoBox" id="skipped">
+<div class="counter">0</div>
+<p>skipped</p>
+</div>
+</td>
+<td>
+<div class="infoBox" id="duration">
+<div class="counter">24.581s</div>
+<p>duration</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</td>
+<td>
+<div class="infoBox failures" id="successRate">
+<div class="percent">80%</div>
+<p>successful</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div id="tabs">
+<ul class="tabLinks">
+<li>
+<a href="#tab0">Failed tests</a>
+</li>
+<li>
+<a href="#tab1">Tests</a>
+</li>
+</ul>
+<div id="tab0" class="tab">
+<h2>Failed tests</h2>
+<div class="test">
+<a name="game_createGame_rejectsSameTeamIds"></a>
+<h3 class="failures">game_createGame_rejectsSameTeamIds</h3>
+<span class="code">
+<pre>androidx.test.espresso.NoActivityResumedException: No activities found. Did you forget to launch the activity by calling getActivity() or startActivitySync or similar?
+at dalvik.system.VMStack.getThreadStackTrace(Native Method)
+at java.lang.Thread.getStackTrace(Thread.java:2842)
+at androidx.test.espresso.base.EspressoExceptionHandler.handleSafely(EspressoExceptionHandler.java:34)
+at androidx.test.espresso.base.EspressoExceptionHandler.handleSafely(EspressoExceptionHandler.java:26)
+at androidx.test.espresso.base.DefaultFailureHandler$TypedFailureHandler.handle(DefaultFailureHandler.java:158)
+at androidx.test.espresso.base.DefaultFailureHandler.handle(DefaultFailureHandler.java:120)
+at androidx.test.espresso.ViewInteraction.waitForAndHandleInteractionResults(ViewInteraction.java:385)
+at androidx.test.espresso.ViewInteraction.desugaredPerform(ViewInteraction.java:212)
+at androidx.test.espresso.ViewInteraction.perform(ViewInteraction.java:140)
+at com.bigleagues.MasonSystemTest.game_createGame_rejectsSameTeamIds(MasonSystemTest.java:111)
+</pre>
+</span>
+</div>
+<div class="test">
+<a name="stream_host_sdpAndIceSerialization_containsExpectedFields"></a>
+<h3 class="failures">stream_host_sdpAndIceSerialization_containsExpectedFields</h3>
+<span class="code">
+<pre>java.lang.RuntimeException: Can't create handler inside thread Thread[Instr: androidx.test.runner.AndroidJUnitRunner,5,main] that has not called Looper.prepare()
+at android.os.Handler.&lt;init&gt;(Handler.java:253)
+at android.os.Handler.&lt;init&gt;(Handler.java:155)
+at android.app.Activity.&lt;init&gt;(Activity.java:971)
+at androidx.core.app.ComponentActivity.&lt;init&gt;(ComponentActivity.kt:39)
+at androidx.activity.ComponentActivity.&lt;init&gt;(ComponentActivity.java:263)
+at androidx.fragment.app.FragmentActivity.&lt;init&gt;(FragmentActivity.java:108)
+at androidx.appcompat.app.AppCompatActivity.&lt;init&gt;(AppCompatActivity.java:92)
+at com.bigleagues.stream.ui.HostStreamActivity.&lt;init&gt;(HostStreamActivity.java:63)
+at com.bigleagues.MasonSystemTest.stream_host_sdpAndIceSerialization_containsExpectedFields(MasonSystemTest.java:278)
+</pre>
+</span>
+</div>
+<div class="test">
+<a name="stream_view_sdpAndIceSerialization_containsExpectedFields"></a>
+<h3 class="failures">stream_view_sdpAndIceSerialization_containsExpectedFields</h3>
+<span class="code">
+<pre>java.lang.RuntimeException: Can't create handler inside thread Thread[Instr: androidx.test.runner.AndroidJUnitRunner,5,main] that has not called Looper.prepare()
+at android.os.Handler.&lt;init&gt;(Handler.java:253)
+at android.os.Handler.&lt;init&gt;(Handler.java:155)
+at android.app.Activity.&lt;init&gt;(Activity.java:971)
+at androidx.core.app.ComponentActivity.&lt;init&gt;(ComponentActivity.kt:39)
+at androidx.activity.ComponentActivity.&lt;init&gt;(ComponentActivity.java:263)
+at androidx.fragment.app.FragmentActivity.&lt;init&gt;(FragmentActivity.java:108)
+at androidx.appcompat.app.AppCompatActivity.&lt;init&gt;(AppCompatActivity.java:92)
+at com.bigleagues.stream.ui.ViewStreamActivity.&lt;init&gt;(ViewStreamActivity.java:52)
+at com.bigleagues.MasonSystemTest.stream_view_sdpAndIceSerialization_containsExpectedFields(MasonSystemTest.java:299)
+</pre>
+</span>
+</div>
+</div>
+<div id="tab1" class="tab">
+<h2>Tests</h2>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Medium_Phone(AVD) - 16</th>
+</tr>
+</thead>
+<tr>
+<td>auth_login_requiresFields_and_preservesTypedInput</td>
+<td class="success">passed (5.512s)</td>
+</tr>
+<tr>
+<td>auth_login_shouldClearSession_reflects401And403</td>
+<td class="success">passed (2.829s)</td>
+</tr>
+<tr>
+<td>auth_signup_rejectsInvalidFormThenRetainsValues</td>
+<td class="success">passed (9.949s)</td>
+</tr>
+<tr>
+<td>bet_bettingLine_isDefensiveCopyAndUnmodifiable</td>
+<td class="success">passed (0.013s)</td>
+</tr>
+<tr>
+<td>bet_modelConstructorAndGetters_areMapped</td>
+<td class="success">passed (0.014s)</td>
+</tr>
+<tr>
+<td>bettingService_parseBettingLine_mapsCoreValues</td>
+<td class="success">passed (0.016s)</td>
+</tr>
+<tr>
+<td>bettingService_parseRequiredStatsArray_trimsAndDeduplicates</td>
+<td class="success">passed (0.032s)</td>
+</tr>
+<tr>
+<td>bettingService_parseRequiredStatsObject_supportsMultipleFieldNames</td>
+<td class="success">passed (0.017s)</td>
+</tr>
+<tr>
+<td>bettingService_parseWalletBalance_supportsKnownKeys</td>
+<td class="success">passed (0.107s)</td>
+</tr>
+<tr>
+<td>game_createGame_rejectsSameTeamIds</td>
+<td class="failures">failed (5.792s)</td>
+</tr>
+<tr>
+<td>game_modelsAndEnums_storeExpectedValues</td>
+<td class="success">passed (0.011s)</td>
+</tr>
+<tr>
+<td>profile_formatBalance_formatsCurrency</td>
+<td class="success">passed (0.053s)</td>
+</tr>
+<tr>
+<td>service_parseError_prefersBodyMessageThenFallbacks</td>
+<td class="success">passed (0.027s)</td>
+</tr>
+<tr>
+<td>stream_host_sdpAndIceSerialization_containsExpectedFields</td>
+<td class="failures">failed (0.073s)</td>
+</tr>
+<tr>
+<td>stream_view_sdpAndIceSerialization_containsExpectedFields</td>
+<td class="failures">failed (0.136s)</td>
+</tr>
+</table>
+</div>
+</div>
+<div id="footer">
+<p>Generated by 
+<a href="http://www.gradle.org">Gradle 8.14.4</a> at May 5, 2026, 10:33:07 AM</p>
+</div>
+</div>
+</body>
