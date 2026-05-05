@@ -196,7 +196,7 @@ public class ViewStreamActivity extends AppCompatActivity {
                 .build();
 
         Request request = new Request.Builder()
-                .url(ApiEndpoints.getStreamingUrl(leagueId, streamId))
+                .url(ApiEndpoints.getStreamingUrl(leagueId, String.valueOf(streamId)))
                 .build();
 
         signalingSocket = client.newWebSocket(request, new WebSocketListener() {

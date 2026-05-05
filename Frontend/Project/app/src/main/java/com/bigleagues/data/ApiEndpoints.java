@@ -6,8 +6,8 @@ import android.net.Uri;
  * These specify the endpoints for the app
  */
 public class ApiEndpoints {
-    public static final String MOCK_BASE_URL = "http://10.0.2.2:"; // emulator -> localhost
-    public static final String BASE_URL = "http://coms-3090-020.class.las.iastate.edu:";
+    public static final String BASE_URL = "http://bangab.vpn.iastate.edu:"; // emulator -> localhost
+    public static final String MOCK_BASE_URL = "http://coms-3090-020.class.las.iastate.edu:";
     public static final String PORT = "8080";
     public static final String LEAGUE = "/league";
     public static final String TEAM = "/team";
@@ -60,5 +60,6 @@ public class ApiEndpoints {
     public static String leagueRuleById(long leagueId, long ruleId) {
         return BASE_URL + PORT + LEAGUE + "/" + leagueId + "/rule/" + ruleId;
     }
-    public static String getStreamingUrl(long lid, long sid){return WS_URL + "/league/" + lid + "/stream/" + sid + "/video";}
+    public static String getStreamingIdUrl(long lid){return BASE_URL + PORT + "/league/" + lid + "/stream";}
+    public static String getStreamingUrl(long lid, String sid, String token){return BASE_URL + PORT + "/league/" + lid + "/stream/" + sid + "/data/" + token;}
 }

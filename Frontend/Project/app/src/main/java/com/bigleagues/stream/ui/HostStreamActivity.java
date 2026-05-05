@@ -15,9 +15,14 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
+import com.android.volley.AuthFailureError;
+import com.android.volley.VolleyError;
+import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.HomeActivity;
 import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.R;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.data.VolleySingleton;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -50,10 +55,13 @@ import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 public class HostStreamActivity extends AppCompatActivity {
+    private SessionManager session;
 
     public static final String EXTRA_LEAGUE_ID = "LEAGUE_ID";
     public static final String EXTRA_STREAM_ID = "STREAM_ID";
@@ -77,8 +85,9 @@ public class HostStreamActivity extends AppCompatActivity {
 
     // ─── State ───────────────────────────────────────────────────────────────────
     private boolean isStreaming = false;
-    private long leagueId = -1;
-    private long streamId = -1;
+    private long leagueId = 1;
+    private String streamId = null;
+    private String signalingToken = null;
 
     private ActivityResultLauncher<String[]> requestPermissionsLauncher;
 
@@ -89,13 +98,15 @@ public class HostStreamActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_host_stream);
 
-        leagueId = getIntent().getLongExtra(EXTRA_LEAGUE_ID, -1);
-        streamId = getIntent().getLongExtra(EXTRA_STREAM_ID, -1);
-        if (leagueId <= 0 || streamId <= 0) {
-            Toast.makeText(this, "Missing league/stream context", Toast.LENGTH_LONG).show();
+
+        leagueId = getIntent().getLongExtra(EXTRA_LEAGUE_ID, 1);
+        if (leagueId <= 0) {
+            Toast.makeText(this, "Missing league context", Toast.LENGTH_LONG).show();
             finish();
             return;
         }
+
+        this.session = new SessionManager(this);
 
         localRenderer = findViewById(R.id.localRenderer);
         recordButton = findViewById(R.id.recordButton);
@@ -265,38 +276,69 @@ public class HostStreamActivity extends AppCompatActivity {
                 .readTimeout(0, TimeUnit.MILLISECONDS)
                 .build();
 
+        JsonObjectRequest req = new JsonObjectRequest(
+                com.android.volley.Request.Method.POST,
+                ApiEndpoints.getStreamingIdUrl(leagueId),
+                null,
+                new com.android.volley.Response.Listener<JSONObject>() {
+                    @Override
+                    public void onResponse(JSONObject response) {
+                        try {
+                            // 1. Extract nested data
+                            JSONObject streamObject = response.getJSONObject("stream");
+
+                            // 2. Assign to CLASS-LEVEL variables (remove the 'String' prefix)
+                            streamId = streamObject.getString("id");
+                            signalingToken = response.getString("signalingToken");
+
+                            Log.d("Signaling", "Ready to connect. StreamID: " + streamId);
+
+                            // 3. NOW initiate the WebSocket connection using the fresh credentials
+                            initWebSocket();
+
+                        } catch (JSONException e) {
+                            Log.e("Signaling", "JSON Parsing error: " + e.getMessage());
+                        }
+                    }
+                },
+                error -> Log.e("Volley Error", error.toString())
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Authorization", "Bearer " + session.getAccessToken());
+                headers.put("Content-Type", "application/json");
+                return headers;
+            }
+        };
+
+        VolleySingleton.getInstance(this).addToRequestQueue(req);
+    }
+
+    // Move the WebSocket setup into its own method called from inside onResponse
+    private void initWebSocket() {
+        if (streamId == null || signalingToken == null) return;
+
         Request request = new Request.Builder()
-                .url(ApiEndpoints.getStreamingUrl(leagueId, streamId))
+                .url(ApiEndpoints.getStreamingUrl(leagueId, streamId, signalingToken))
                 .build();
 
         signalingSocket = client.newWebSocket(request, new WebSocketListener() {
             @Override
             public void onOpen(WebSocket ws, Response response) {
-                Log.d("Signaling", "Connected");
+                Log.d("Signaling", "WebSocket Connected");
                 runOnUiThread(() -> recordButton.setEnabled(true));
             }
 
             @Override
             public void onMessage(WebSocket ws, String text) {
-                // Handle incoming signaling messages from the server
                 handleSignalingMessage(text);
             }
 
             @Override
             public void onFailure(WebSocket ws, Throwable t, Response response) {
-                Log.e("Signaling", "Error: " + (t != null ? t.getMessage() : "null"));
-                signalingSocket = null;
-                runOnUiThread(() -> {
-                    recordButton.setEnabled(false);
-                    Toast.makeText(HostStreamActivity.this, "Signaling connection failed", Toast.LENGTH_SHORT).show();
-                });
-                new Handler(Looper.getMainLooper()).postDelayed(() -> connectSignaling(), 2000);
-            }
-
-            @Override
-            public void onClosing(WebSocket ws, int code, String reason) {
-                ws.close(1000, null);
-                signalingSocket = null;
+                Log.e("Signaling", "WebSocket Failure: " + (t != null ? t.getMessage() : "null"));
+                // Optional: Retry connectSignaling() here after a delay
             }
         });
     }
