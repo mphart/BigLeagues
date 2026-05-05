@@ -4,6 +4,7 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -16,12 +17,14 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bigleagues.HomeActivity;
 import com.bigleagues.R;
 import com.bigleagues.chat.ui.ChatActivity;
+import com.bigleagues.data.PermissionBits;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.league.LeagueService;
 import com.bigleagues.league.RuleService;
 import com.bigleagues.league.adapter.RulesPreviewAdapter;
 import com.bigleagues.league.model.League;
 import com.bigleagues.league.model.LeagueRule;
+import com.bigleagues.navigation.BottomNavHelper;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
@@ -30,11 +33,11 @@ import java.util.List;
 /**
  * Activity for displaying the details of a specific league.
  * It shows information like league name, sport, location, commissioner, and a preview of rules.
- * Users can access league chat, edit or delete the league (if permitted), and view members/games.
+ * Users can access league chat, edit or delete the league (if permitted), and view teams/games.
  */
 public class LeagueActivity extends BaseAuthenticatedActivity {
     private TextView tvLeagueName, tvSportTitle, tvLeagueMeta, tvLeagueStatus, tvRulesSummary;
-    private MaterialButton btnLeagueChat, btnViewMembers, btnViewRules, btnSeeAllRules, btnViewGame, btnJoinLeague;
+    private MaterialButton btnLeagueChat, btnViewTeams, btnViewRules, btnSeeAllRules, btnViewGame, btnJoinLeague;
     private RecyclerView rvRulesPreview;
     private RulesPreviewAdapter rulesAdapter;
     private Button btnDelete, btnEdit;
@@ -56,6 +59,7 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
 
         bindViews();
         setupRulesPreview();
+        BottomNavHelper.setup(this, BottomNavHelper.TAB_NONE);
 
         Long leagueId = getIntent().getLongExtra("LEAGUE_ID", -1);
         currentLeagueId = leagueId;
@@ -98,7 +102,7 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
         tvLeagueStatus = findViewById(R.id.tvLeagueStatus);
 
         btnLeagueChat = findViewById(R.id.btnLeagueChat);
-        btnViewMembers = findViewById(R.id.btnViewMembers);
+        btnViewTeams = findViewById(R.id.btnViewMembers);
         btnViewRules = findViewById(R.id.btnViewRules);
         btnViewGame = findViewById(R.id.btnGameDetails);
         btnJoinLeague = findViewById(R.id.btnJoinLeague);
@@ -221,11 +225,7 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
     private void setupClickListeners(@Nullable League league) {
         btnLeagueChat.setOnClickListener(v -> handleOpenLeagueChat(league));
 
-        btnViewMembers.setOnClickListener(v -> {
-            Toast.makeText(getApplicationContext(),
-                    "Members has not been implemented yet",
-                    Toast.LENGTH_SHORT).show();
-        });
+        btnViewTeams.setOnClickListener(v -> openTeams(league));
 
         btnViewGame.setOnClickListener(v -> {
             Toast.makeText(getApplicationContext(),
@@ -234,6 +234,9 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
         });
 
         btnJoinLeague.setOnClickListener(v -> joinLeague(league));
+
+        btnEdit.setVisibility(sessionManager.hasPermission(PermissionBits.Role.MODIFY_LEAGUE) ? View.VISIBLE : View.GONE);
+        btnDelete.setVisibility(sessionManager.hasPermission(PermissionBits.Role.DELETE_UNOWNED_LEAGUE) ? View.VISIBLE : View.GONE);
 
         btnEdit.setOnClickListener(v -> {
             Intent intent = new Intent(LeagueActivity.this, EditLeagueActivity.class);
@@ -285,6 +288,18 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
         startActivity(intent);
     }
 
+    private void openTeams(@Nullable League league) {
+        if (league == null || league.id == null) {
+            Toast.makeText(this, "League data unavailable", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        Intent intent = new Intent(this, LeagueTeamsActivity.class);
+        intent.putExtra(LeagueTeamsActivity.EXTRA_LEAGUE_ID, league.id);
+        intent.putExtra(LeagueTeamsActivity.EXTRA_LEAGUE_NAME, league.name);
+        startActivity(intent);
+    }
+
     private void joinLeague(@Nullable League league) {
         if (league == null || league.id == null) {
             Toast.makeText(getApplicationContext(), "League ID is missing", Toast.LENGTH_SHORT).show();
@@ -307,7 +322,8 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
         btnJoinLeague.setEnabled(false);
         btnJoinLeague.setText("Joining...");
 
-        service.addLeagueMember(league.id, userId, "MEMBER", new LeagueService.Callback<Void>() {
+        Long memberPermission = PermissionBits.requires(PermissionBits.Role.JOIN_LEAGUE);
+        service.addLeagueMember(league.id, userId, memberPermission, new LeagueService.Callback<Void>() {
             @Override
             public void onSuccess(Void data) {
                 joinedLeagueInSession = true;
@@ -359,7 +375,8 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
             return;
         }
 
-        service.addLeagueMember(league.id, userId, "MEMBER", new LeagueService.Callback<Void>() {
+        Long memberPermission = PermissionBits.requires(PermissionBits.Role.JOIN_LEAGUE);
+        service.addLeagueMember(league.id, userId, memberPermission, new LeagueService.Callback<Void>() {
             @Override
             public void onSuccess(Void data) {
                 joinedLeagueInSession = true;

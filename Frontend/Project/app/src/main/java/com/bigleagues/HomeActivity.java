@@ -1,217 +1,310 @@
 package com.bigleagues;
 
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.InputType;
-import android.text.TextUtils;
-import android.widget.EditText;
+import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.Button;
-import android.widget.Toast;
+import android.widget.TextView;
 
-import com.bigleagues.base.BaseAuthenticatedActivity;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
 
-import com.bigleagues.auth.LoginActivity;
-import com.bigleagues.ai.AiService;
-import com.bigleagues.data.SessionManager;
 import com.bigleagues.game.ui.GamesActivity;
+import com.bigleagues.data.PermissionBits;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.league.LeagueService;
+import com.bigleagues.league.model.League;
 import com.bigleagues.league.ui.CreateLeagueActivity;
+import com.bigleagues.league.ui.DiscoverLeaguesActivity;
 import com.bigleagues.league.ui.LeagueActivity;
-import com.bigleagues.profile.EditUserActivity;
-import com.bigleagues.team.ui.CreateTeamActivity;
+import com.bigleagues.navigation.BottomNavHelper;
+import com.bigleagues.team.TeamService;
+import com.bigleagues.team.model.Team;
 import com.bigleagues.team.ui.TeamActivity;
-import com.bigleagues.stream.ui.HostStreamActivity;
-import com.bigleagues.stream.ui.ViewStreamActivity;
 import com.google.android.material.card.MaterialCardView;
 
-public class HomeActivity extends BaseAuthenticatedActivity {
+import java.util.ArrayList;
+import java.util.List;
 
-    MaterialCardView cardProfile, cardLeague, cardGames, cardCreateLeague, cardCreateTeam, cardViewTeam, cardStream, cardWatch;
-    private Button logoutBtn;
+public class HomeActivity extends AppCompatActivity {
+    private TextView tvWelcome, tvLeagueStatus, tvTeamStatus, tvGamesStatus;
+    private LinearLayout discoverList, leagueList, teamList, quickActionsList;
+    private LeagueService leagueService;
+    private TeamService teamService;
     private SessionManager sessionManager;
+    private final List<League> myLeagues = new ArrayList<>();
+    private final List<Team> myTeams = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_home);
+
+        leagueService = new LeagueService(this);
+        teamService = new TeamService(this);
         sessionManager = new SessionManager(this);
 
-        cardProfile = findViewById(R.id.cardProfile);
-        cardLeague = findViewById(R.id.cardLeague);
-        cardGames = findViewById(R.id.cardGames);
-        cardCreateLeague = findViewById(R.id.cardCreateLeague);
-        cardStream = findViewById(R.id.cardStream);
-        cardWatch = findViewById(R.id.cardWatch);
-        cardCreateTeam = findViewById(R.id.cardCreateTeam);
-        cardViewTeam = findViewById(R.id.cardViewTeam);
-        logoutBtn = findViewById(R.id.btnLogout);
-
-        logoutBtn.setOnClickListener(v -> logoutAndNavigateToLogin());
-
-        cardProfile.setOnClickListener(v ->
-                startActivity(new Intent(this, EditUserActivity.class)));
-
-        cardLeague.setOnClickListener(v ->
-                promptForLeagueId("Open League", leagueId -> {
-                    Intent intent = new Intent(this, LeagueActivity.class);
-                    intent.putExtra("LEAGUE_ID", leagueId);
-                    startActivity(intent);
-                }));
-
-        cardGames.setOnClickListener(v ->
-                promptForLeagueId("Open Games Dashboard", leagueId -> {
-                    Intent intent = new Intent(this, GamesActivity.class);
-                    intent.putExtra("LEAGUE_ID", leagueId);
-                    startActivity(intent);
-                }));
-
-        cardCreateLeague.setOnClickListener(v ->
-                startActivity(new Intent(this, CreateLeagueActivity.class)));
-
-        cardStream.setOnClickListener(v ->
-                promptForStreamIds("Host Stream", (leagueId, streamId) -> {
-                    Intent intent = new Intent(this, HostStreamActivity.class);
-                    intent.putExtra(HostStreamActivity.EXTRA_LEAGUE_ID, leagueId);
-                    intent.putExtra(HostStreamActivity.EXTRA_STREAM_ID, streamId);
-                    startActivity(intent);
-                }));
-
-        cardWatch.setOnClickListener(v ->
-                promptForStreamIds("Watch Stream", (leagueId, streamId) -> {
-                    Intent intent = new Intent(this, ViewStreamActivity.class);
-                    intent.putExtra(ViewStreamActivity.EXTRA_LEAGUE_ID, leagueId);
-                    intent.putExtra(ViewStreamActivity.EXTRA_STREAM_ID, streamId);
-                    startActivity(intent);
-                }));
-
-        cardCreateTeam.setOnClickListener(v ->
-                promptForLeagueId("Create Team", leagueId -> {
-                    Intent intent = new Intent(this, CreateTeamActivity.class);
-                    intent.putExtra(CreateTeamActivity.EXTRA_LEAGUE_ID, leagueId);
-                    startActivity(intent);
-                }));
-
-        cardViewTeam.setOnClickListener(v ->
-                promptForTeamName("View Team", teamName -> {
-                    Intent intent = new Intent(this, TeamActivity.class);
-                    intent.putExtra(TeamActivity.EXTRA_TEAM_NAME, teamName);
-                    startActivity(intent);
-                }));
+        bindViews();
+        setupContent();
+        setupQuickActions();
+        loadHomeData();
+        BottomNavHelper.setup(this, BottomNavHelper.TAB_HOME);
     }
 
-    private void logoutAndNavigateToLogin() {
-        new AiService(this).resetConversation();
-        sessionManager.clearSession();
-        Intent intent = new Intent(this, LoginActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+    private void bindViews() {
+        tvWelcome = findViewById(R.id.tvWelcome);
+        tvLeagueStatus = findViewById(R.id.tvLeagueStatus);
+        tvTeamStatus = findViewById(R.id.tvTeamStatus);
+        tvGamesStatus = findViewById(R.id.tvGamesStatus);
+        discoverList = findViewById(R.id.discoverList);
+        leagueList = findViewById(R.id.leagueList);
+        teamList = findViewById(R.id.teamList);
+        quickActionsList = findViewById(R.id.quickActionsList);
+    }
+
+    private void setupContent() {
+        tvWelcome.setText("Welcome to Big Leagues");
+        tvLeagueStatus.setText("Loading your leagues...");
+        tvTeamStatus.setText("Loading your teams...");
+        tvGamesStatus.setText("Games open from your first league once your leagues load.");
+        setupDiscover();
+    }
+
+    private void setupDiscover() {
+        discoverList.removeAllViews();
+        discoverList.addView(createCard(
+                "Search for Leagues",
+                "Find leagues by sport, state, or zipcode",
+                v -> startActivity(new Intent(this, DiscoverLeaguesActivity.class))
+        ));
+    }
+
+    private void setupQuickActions() {
+        quickActionsList.removeAllViews();
+        if (sessionManager.hasPermission(PermissionBits.Role.CREATE_LEAGUE)) {
+            quickActionsList.addView(createCard(
+                    "Create League",
+                    "Start a new league and invite teams",
+                    v -> startActivity(new Intent(this, CreateLeagueActivity.class))
+            ));
+        }
+        quickActionsList.addView(createCard(
+                "Games",
+                "Open the schedule for your first league",
+                v -> openGamesForFirstLeague()
+        ));
+    }
+
+    private void loadHomeData() {
+        loadLeagues();
+        loadTeams();
+    }
+
+    private void loadLeagues() {
+        leagueService.getMyLeagues(new LeagueService.Callback<List<League>>() {
+            @Override
+            public void onSuccess(List<League> leagues) {
+                myLeagues.clear();
+                if (leagues != null) {
+                    myLeagues.addAll(leagues);
+                }
+                renderLeagues();
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                myLeagues.clear();
+                leagueList.removeAllViews();
+                tvLeagueStatus.setText(friendlyConnectionMessage(statusCode));
+                tvGamesStatus.setText("Can't load games because leagues are unavailable.");
+            }
+        });
+    }
+
+    private void loadTeams() {
+        teamService.getMyTeams(new TeamService.Callback<List<Team>>() {
+            @Override
+            public void onSuccess(List<Team> teams) {
+                myTeams.clear();
+                if (teams != null) {
+                    myTeams.addAll(teams);
+                }
+                renderTeams();
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                myTeams.clear();
+                teamList.removeAllViews();
+                tvTeamStatus.setText(friendlyConnectionMessage(statusCode));
+            }
+        });
+    }
+
+    private void renderLeagues() {
+        leagueList.removeAllViews();
+        if (myLeagues.isEmpty()) {
+            tvLeagueStatus.setText("You are not in any leagues yet.");
+            tvGamesStatus.setText("Create or join a league to see games here.");
+            return;
+        }
+
+        tvLeagueStatus.setText(myLeagues.size() == 1 ? "1 league found" : myLeagues.size() + " leagues found");
+        tvGamesStatus.setText("Open games for " + displayLeagueName(myLeagues.get(0)));
+        for (League league : myLeagues) {
+            leagueList.addView(createCard(
+                    displayLeagueName(league),
+                    leagueSubtitle(league),
+                    v -> openLeague(league)
+            ));
+        }
+    }
+
+    private void renderTeams() {
+        teamList.removeAllViews();
+        if (myTeams.isEmpty()) {
+            tvTeamStatus.setText("You are not on any teams yet.");
+            return;
+        }
+
+        tvTeamStatus.setText(myTeams.size() == 1 ? "1 team found" : myTeams.size() + " teams found");
+        for (Team team : myTeams) {
+            teamList.addView(createCard(
+                    displayTeamName(team),
+                    teamSubtitle(team),
+                    v -> openTeam(team)
+            ));
+        }
+    }
+
+    private MaterialCardView createCard(String title, String subtitle, View.OnClickListener listener) {
+        MaterialCardView card = new MaterialCardView(this);
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        cardParams.topMargin = dp(10);
+        card.setLayoutParams(cardParams);
+        card.setRadius(dp(8));
+        card.setCardElevation(dp(2));
+        card.setStrokeWidth(dp(1));
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setOnClickListener(listener);
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(16), dp(16), dp(16));
+
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(title);
+        tvTitle.setTextSize(18);
+        tvTitle.setTextColor(getColorFromAttr(com.google.android.material.R.attr.colorOnSurface));
+        tvTitle.setTypeface(tvTitle.getTypeface(), android.graphics.Typeface.BOLD);
+        content.addView(tvTitle);
+
+        TextView tvSubtitle = new TextView(this);
+        tvSubtitle.setText(subtitle);
+        tvSubtitle.setTextSize(14);
+        tvSubtitle.setTextColor(getColorFromAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));
+        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        subtitleParams.topMargin = dp(6);
+        tvSubtitle.setLayoutParams(subtitleParams);
+        content.addView(tvSubtitle);
+
+        card.addView(content);
+        return card;
+    }
+
+    private void openLeague(@Nullable League league) {
+        if (league == null || league.id == null) {
+            tvLeagueStatus.setText("League data is missing. Please refresh and try again.");
+            return;
+        }
+
+        Intent intent = new Intent(this, LeagueActivity.class);
+        intent.putExtra("LEAGUE_ID", league.id);
         startActivity(intent);
-        finish();
     }
 
-    private interface LeagueIdCallback {
-        void onSubmit(long leagueId);
+    private void openTeam(@Nullable Team team) {
+        if (team == null || team.id == null) {
+            tvTeamStatus.setText("Team data is missing. Please refresh and try again.");
+            return;
+        }
+
+        Intent intent = new Intent(this, TeamActivity.class);
+        intent.putExtra(TeamActivity.EXTRA_TEAM_ID, team.id);
+        intent.putExtra(TeamActivity.EXTRA_TEAM_NAME, team.name);
+        startActivity(intent);
     }
 
-    private interface TeamNameCallback {
-        void onSubmit(String teamName);
+    private void openGamesForFirstLeague() {
+        if (myLeagues.isEmpty() || myLeagues.get(0).id == null) {
+            tvGamesStatus.setText("No league is available for games yet.");
+            return;
+        }
+
+        Intent intent = new Intent(this, GamesActivity.class);
+        intent.putExtra("LEAGUE_ID", myLeagues.get(0).id);
+        startActivity(intent);
     }
 
-    private interface StreamIdsCallback {
-        void onSubmit(long leagueId, long streamId);
+    private String displayLeagueName(League league) {
+        return league != null && league.name != null && !league.name.trim().isEmpty()
+                ? league.name
+                : "League";
     }
 
-    private void promptForLeagueId(String title, LeagueIdCallback callback) {
-        EditText input = new EditText(this);
-        input.setHint("League ID");
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+    private String leagueSubtitle(League league) {
+        if (league == null) {
+            return "League details unavailable";
+        }
 
-        new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setView(input)
-                .setPositiveButton("Open", (dialog, which) -> {
-                    String value = input.getText().toString().trim();
-                    if (TextUtils.isEmpty(value)) {
-                        Toast.makeText(this, "League ID is required", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    try {
-                        long leagueId = Long.parseLong(value);
-                        if (leagueId <= 0) {
-                            Toast.makeText(this, "League ID must be greater than 0", Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        callback.onSubmit(leagueId);
-                    } catch (NumberFormatException e) {
-                        Toast.makeText(this, "Invalid league ID", Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        String sport = league.sport != null && !league.sport.trim().isEmpty() ? league.sport : "Sport unavailable";
+        String state = league.state != null && !league.state.trim().isEmpty() ? league.state : "Location unavailable";
+        return sport + " - " + state + " " + league.zipcode;
     }
 
-    private void promptForTeamName(String title, TeamNameCallback callback) {
-        EditText input = new EditText(this);
-        input.setHint("Team name");
-        input.setInputType(InputType.TYPE_CLASS_TEXT);
-
-        new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setView(input)
-                .setPositiveButton("Open", (dialog, which) -> {
-                    String teamName = input.getText().toString().trim();
-                    if (TextUtils.isEmpty(teamName)) {
-                        Toast.makeText(this, "Team name is required", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    callback.onSubmit(teamName);
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+    private String displayTeamName(Team team) {
+        return team != null && team.name != null && !team.name.trim().isEmpty()
+                ? team.name
+                : "Team";
     }
 
-    private void promptForStreamIds(String title, StreamIdsCallback callback) {
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int padding = (int) (16 * getResources().getDisplayMetrics().density);
-        layout.setPadding(padding, 0, padding, 0);
+    private String teamSubtitle(Team team) {
+        if (team == null) {
+            return "Team details unavailable";
+        }
 
-        EditText leagueIdInput = new EditText(this);
-        leagueIdInput.setHint("League ID");
-        leagueIdInput.setInputType(InputType.TYPE_CLASS_NUMBER);
-        layout.addView(leagueIdInput);
+        String sport = team.sport != null && !team.sport.trim().isEmpty() ? team.sport : "Sport unavailable";
+        String league = team.leagueId != null ? "League #" + team.leagueId : "League unavailable";
+        return sport + " - " + league;
+    }
 
-        EditText streamIdInput = new EditText(this);
-        streamIdInput.setHint("Stream ID");
-        streamIdInput.setInputType(InputType.TYPE_CLASS_NUMBER);
-        layout.addView(streamIdInput);
+    private String friendlyConnectionMessage(int statusCode) {
+        if (statusCode == -1) {
+            return "Can't connect to Big Leagues. Check your connection and try again.";
+        }
+        if (statusCode == 401) {
+            return "Your session expired. Please sign in again.";
+        }
+        if (statusCode == 403) {
+            return "You do not have permission to view this yet.";
+        }
+        return "Can't load this right now. Please try again.";
+    }
 
-        new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setView(layout)
-                .setPositiveButton("Open", (dialog, which) -> {
-                    String leagueValue = leagueIdInput.getText().toString().trim();
-                    String streamValue = streamIdInput.getText().toString().trim();
+    private int getColorFromAttr(int attr) {
+        android.util.TypedValue value = new android.util.TypedValue();
+        getTheme().resolveAttribute(attr, value, true);
+        return value.data;
+    }
 
-                    if (TextUtils.isEmpty(leagueValue) || TextUtils.isEmpty(streamValue)) {
-                        Toast.makeText(this, "League ID and Stream ID are required", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-
-                    try {
-                        long leagueId = Long.parseLong(leagueValue);
-                        long streamId = Long.parseLong(streamValue);
-                        if (leagueId <= 0 || streamId <= 0) {
-                            Toast.makeText(this, "IDs must be greater than 0", Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        callback.onSubmit(leagueId, streamId);
-                    } catch (NumberFormatException e) {
-                        Toast.makeText(this, "Invalid IDs", Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
     }
 }
-

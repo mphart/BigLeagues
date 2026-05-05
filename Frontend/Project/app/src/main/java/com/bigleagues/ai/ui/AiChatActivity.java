@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
+import android.util.Log;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.TextView;
@@ -29,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 public class AiChatActivity extends AppCompatActivity {
+    private static final String TAG = "AiChatActivity";
 
     private RecyclerView recyclerView;
     private MessageAdapter adapter;
@@ -170,6 +172,7 @@ public class AiChatActivity extends AppCompatActivity {
     }
 
     private void sendPrompt(String prompt, boolean fromVoice) {
+        Log.d(TAG, "Sending AI prompt. fromVoice=" + fromVoice + " chars=" + prompt.length());
         addMessage("You", prompt);
 
         currentStreaming = new AiMessage("assistant", "", true);
@@ -177,9 +180,9 @@ public class AiChatActivity extends AppCompatActivity {
 
         aiService.streamResponse(prompt, new AiStreamListener() {
             @Override
-            public void onToken(String token) {
+            public void onToken(String currentResponse) {
                 runOnUiThread(() -> {
-                    currentStreaming.setContent(currentStreaming.getContent() + token);
+                    currentStreaming.setContent(currentResponse);
                     updateMessage(assistantIndex, currentStreaming.getContent());
                 });
             }
@@ -187,6 +190,8 @@ public class AiChatActivity extends AppCompatActivity {
             @Override
             public void onDone(String fullResponse) {
                 runOnUiThread(() -> {
+                    Log.d(TAG, "AI response complete. chars="
+                            + (fullResponse == null ? 0 : fullResponse.length()));
                     String spoken = (fullResponse == null || fullResponse.trim().isEmpty())
                             ? "Sorry, I do not have a response right now."
                             : fullResponse;
@@ -201,6 +206,7 @@ public class AiChatActivity extends AppCompatActivity {
             @Override
             public void onError(String message) {
                 runOnUiThread(() -> {
+                    Log.e(TAG, "AI response error: " + message);
                     String errorText = (message == null || message.trim().isEmpty())
                             ? "Sorry, there is a problem right now."
                             : message;

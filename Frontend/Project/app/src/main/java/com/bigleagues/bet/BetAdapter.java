@@ -34,9 +34,9 @@ public class BetAdapter extends RecyclerView.Adapter<BetAdapter.BetViewHolder> {
     public void onBindViewHolder(@NonNull BetViewHolder holder, int position) {
         Bet b = betList.get(position);
         holder.tvBetId.setText(String.format(Locale.US, "Bet #%d", b.getBetId()));
-        holder.tvStatus.setText(b.getStatus() != null ? b.getStatus() : "—");
+        holder.tvStatus.setText(b.getStatus() != null ? b.getStatus() : "-");
         holder.tvGameId.setText(String.valueOf(b.getGameId()));
-        holder.tvBetType.setText(b.getStatName() != null && !b.getStatName().isEmpty() ? b.getStatName() : "—");
+        holder.tvBetType.setText(b.getStatName() != null && !b.getStatName().isEmpty() ? b.getStatName() : "-");
 
         if (b.getStatId() >= 0) {
             holder.layoutStatId.setVisibility(View.VISIBLE);

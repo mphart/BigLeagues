@@ -49,6 +49,7 @@ public class ChatActivity extends BaseAuthenticatedActivity {
     private ImageButton backButton;
     private TextView tvChatName;
     private TextView tvChatSubtitle;
+    private boolean isConnected = false;
 
     /**
      * Listener that receives new messages from ChatManager and updates the UI.
@@ -73,6 +74,17 @@ public class ChatActivity extends BaseAuthenticatedActivity {
                 adapter.addMessage(message);
                 recyclerView.scrollToPosition(adapter.getItemCount() - 1);
             });
+        }
+    };
+
+    private final ChatManager.ConnectionListener connectionListener = new ChatManager.ConnectionListener() {
+        @Override
+        public void onConnectionStatus(String key, boolean connected, String message) {
+            if (socketKey == null || key == null || !socketKey.equals(key)) {
+                return;
+            }
+
+            runOnUiThread(() -> updateConnectionState(connected, message));
         }
     };
 
@@ -110,7 +122,7 @@ public class ChatActivity extends BaseAuthenticatedActivity {
         tvChatSubtitle = findViewById(R.id.tvChatSubtitle);
 
         tvChatName.setText(chatName);
-        tvChatSubtitle.setText(formatSubtitle(chatType, roomId));
+        tvChatSubtitle.setText("Connecting...");
 
         // Setup RecyclerView
         adapter = new MessageAdapter();
@@ -122,28 +134,23 @@ public class ChatActivity extends BaseAuthenticatedActivity {
 
         backButton.setOnClickListener(v -> finish());
         sendButton.setOnClickListener(v -> sendCurrentMessage());
+        updateConnectionState(false, "Connecting...");
 
-        // Connect to WebSocket
-        Intent serviceIntent = new Intent(this, WebSocketService.class);
-        serviceIntent.setAction(WebSocketService.ACTION_CONNECT);
-        serviceIntent.putExtra(WebSocketService.EXTRA_KEY, socketKey);
-        serviceIntent.putExtra(WebSocketService.EXTRA_URL, buildSocketUrl(chatType, roomId));
-        serviceIntent.putExtra(WebSocketService.EXTRA_CHAT_TYPE, chatType);
-        serviceIntent.putExtra(WebSocketService.EXTRA_ROOM_ID, roomId);
-        serviceIntent.putExtra(WebSocketService.EXTRA_AUTH_TOKEN, accessToken);
-        startService(serviceIntent);
     }
 
     @Override
     protected void onStart() {
         super.onStart();
         ChatManager.getInstance().addListener(messageListener);
+        ChatManager.getInstance().addConnectionListener(connectionListener);
+        connectToChat();
     }
 
     @Override
     protected void onStop() {
         super.onStop();
         ChatManager.getInstance().removeListener(messageListener);
+        ChatManager.getInstance().removeConnectionListener(connectionListener);
     }
 
     @Override
@@ -166,6 +173,11 @@ public class ChatActivity extends BaseAuthenticatedActivity {
             return;
         }
 
+        if (!isConnected) {
+            tvChatSubtitle.setText("Can't connect to chat");
+            return;
+        }
+
         Intent sendIntent = new Intent(this, WebSocketService.class);
         sendIntent.setAction(WebSocketService.ACTION_SEND_MESSAGE);
         sendIntent.putExtra(WebSocketService.EXTRA_KEY, socketKey);
@@ -183,6 +195,17 @@ public class ChatActivity extends BaseAuthenticatedActivity {
      */
     private String buildSocketUrl(String normalizedChatType, long roomId) {
         return ApiEndpoints.WS_URL + "/chat/" + normalizedChatType + "/" + roomId;
+    }
+
+    private void connectToChat() {
+        Intent serviceIntent = new Intent(this, WebSocketService.class);
+        serviceIntent.setAction(WebSocketService.ACTION_CONNECT);
+        serviceIntent.putExtra(WebSocketService.EXTRA_KEY, socketKey);
+        serviceIntent.putExtra(WebSocketService.EXTRA_URL, buildSocketUrl(chatType, roomId));
+        serviceIntent.putExtra(WebSocketService.EXTRA_CHAT_TYPE, chatType);
+        serviceIntent.putExtra(WebSocketService.EXTRA_ROOM_ID, roomId);
+        serviceIntent.putExtra(WebSocketService.EXTRA_AUTH_TOKEN, accessToken);
+        startService(serviceIntent);
     }
 
     private String normalizeChatType(String rawType) {
@@ -247,6 +270,23 @@ public class ChatActivity extends BaseAuthenticatedActivity {
         }
 
         return typeLabel;
+    }
+
+    private void updateConnectionState(boolean connected, String message) {
+        isConnected = connected;
+        sendButton.setEnabled(connected);
+        messageInput.setEnabled(connected);
+
+        if (connected) {
+            tvChatSubtitle.setText(formatSubtitle(chatType, roomId) + " - Connected");
+            return;
+        }
+
+        if (message == null || message.trim().isEmpty()) {
+            tvChatSubtitle.setText("Can't connect to chat");
+        } else {
+            tvChatSubtitle.setText(message);
+        }
     }
 }
 

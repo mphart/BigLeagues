@@ -99,12 +99,14 @@ public class WebSocketService extends Service {
     private void connectWebSocket(String key, String url, String chatType, long roomId, String token) {
         if (key == null || url == null || chatType == null || roomId < 0) {
             Log.e("WebSocketService", "Missing required connect fields");
+            ChatManager.getInstance().dispatchConnectionStatus(key, false, "Can't connect to chat");
             return;
         }
 
         ConnectionContext existing = sockets.get(key);
         if (existing != null && existing.client != null && existing.client.isOpen()) {
             Log.d("WebSocketService", "Socket already connected for " + key);
+            ChatManager.getInstance().dispatchConnectionStatus(key, true, "Connected");
             return;
         }
 
@@ -121,6 +123,7 @@ public class WebSocketService extends Service {
                 @Override
                 public void onOpen(ServerHandshake handshakedata) {
                     Log.d("WebSocketService", "Connected: " + key);
+                    ChatManager.getInstance().dispatchConnectionStatus(key, true, "Connected");
                 }
 
                 @Override
@@ -136,11 +139,13 @@ public class WebSocketService extends Service {
                 public void onClose(int code, String reason, boolean remote) {
                     Log.d("WebSocketService", "Closed: " + key + " reason=" + reason);
                     sockets.remove(key);
+                    ChatManager.getInstance().dispatchConnectionStatus(key, false, closeMessage(reason));
                 }
 
                 @Override
                 public void onError(Exception ex) {
                     Log.e("WebSocketService", "Error for " + key, ex);
+                    ChatManager.getInstance().dispatchConnectionStatus(key, false, "Can't connect to chat");
                 }
             };
 
@@ -149,6 +154,7 @@ public class WebSocketService extends Service {
 
         } catch (Exception e) {
             Log.e("WebSocketService", "connectWebSocket failed", e);
+            ChatManager.getInstance().dispatchConnectionStatus(key, false, "Can't connect to chat");
         }
     }
 
@@ -214,7 +220,15 @@ public class WebSocketService extends Service {
             context.client.send(message);
         } else {
             Log.w("WebSocketService", "Socket not open for key=" + key);
+            ChatManager.getInstance().dispatchConnectionStatus(key, false, "Can't connect to chat");
         }
+    }
+
+    private String closeMessage(String reason) {
+        if (reason != null && reason.toLowerCase(Locale.US).contains("unauthorized")) {
+            return "Unauthorized or not a member";
+        }
+        return "Chat disconnected";
     }
 
     private static class ConnectionContext {

@@ -25,10 +25,12 @@ public class LeagueRulesAdapter extends ListAdapter<LeagueRule, LeagueRulesAdapt
     }
 
     private final Listener listener;
+    private final boolean canModify;
 
-    public LeagueRulesAdapter(Listener listener) {
+    public LeagueRulesAdapter(Listener listener, boolean canModify) {
         super(DIFF);
         this.listener = listener;
+        this.canModify = canModify;
     }
 
     private static final DiffUtil.ItemCallback<LeagueRule> DIFF = new DiffUtil.ItemCallback<LeagueRule>() {
@@ -57,7 +59,7 @@ public class LeagueRulesAdapter extends ListAdapter<LeagueRule, LeagueRulesAdapt
     @Override
     public void onBindViewHolder(@NonNull VH holder, int position) {
         LeagueRule rule = getItem(position);
-        holder.bind(rule, listener);
+        holder.bind(rule, listener, canModify);
     }
 
     static class VH extends RecyclerView.ViewHolder {
@@ -72,8 +74,10 @@ public class LeagueRulesAdapter extends ListAdapter<LeagueRule, LeagueRulesAdapt
             btnDelete = itemView.findViewById(R.id.btnDeleteRule);
         }
 
-        void bind(@NonNull LeagueRule rule, Listener listener) {
+        void bind(@NonNull LeagueRule rule, Listener listener, boolean canModify) {
             tvRuleText.setText(rule.rule != null ? rule.rule : "");
+            btnEdit.setVisibility(canModify ? View.VISIBLE : View.GONE);
+            btnDelete.setVisibility(canModify ? View.VISIBLE : View.GONE);
             btnEdit.setOnClickListener(v -> listener.onEdit(rule));
             btnDelete.setOnClickListener(v -> listener.onDelete(rule));
         }
