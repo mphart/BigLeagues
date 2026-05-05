@@ -156,6 +156,8 @@ public class AccessToken {
   }
 
   public static User getUser(UserRepository userRepository, String authHeader, KeyService keyService) {
+    if (authHeader == null)
+      return null;
     String tokenString = authHeader.substring(7);
     AccessToken token = AccessToken.parse(tokenString, keyService);
     return userRepository.findById(token.getRequiredContent().getSub()).orElse(null);
