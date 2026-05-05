@@ -217,12 +217,16 @@ public class TeamController {
       if (user == null)
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token");
 
-      List<Team> teams = teamMemberRepository.findAllTeamsByUserId(user.getId());
+      List<Team> teams = teamMemberRepository.findAllByUser_Id(user.getId())
+              .stream()
+              .map(TeamMember::getTeam)
+              .toList();
       return ResponseEntity.ok(teams.stream().map(Team::toResDTO));
 
     } catch (SecurityException e) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
     } catch (Exception e) {
+      log.error(e.toString());
       return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to fetch teams");
     }
   }

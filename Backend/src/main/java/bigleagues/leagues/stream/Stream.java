@@ -64,20 +64,20 @@ public class Stream {
     String safeId = this.id != null ? this.id.toString() : null;
 
     String safeLeagueId = (this.league != null && this.league.getId() != null)
-        ? this.league.getId().toString()
-        : null;
+    ? this.league.getId().toString()
+    : null;
 
     String safeGameId = (this.game != null && this.game.getGameID() != null)
-        ? this.game.getGameID().toString()
-        : null;
+    ? this.game.getGameID().toString()
+    : null;
 
     return new StreamDTO(
-        safeId,
-        safeLeagueId,
-        safeGameId,
-        this.status,
-        this.clockTime,
-        this.actualStartTime,
-        this.endTime);
+      safeId,
+      safeLeagueId,
+      safeGameId,
+      this.status,
+      this.clockTime,
+      this.actualStartTime,
+      this.endTime);
   }
 }

@@ -10,4 +10,5 @@ import java.util.List;
 public interface TeamRepository extends JpaRepository<Team, Long> {
     Team findByNameIgnoreCase(String name);
     void deleteByName(String name);
+    List<Team> findAllByLeagueId(Long id);
 }

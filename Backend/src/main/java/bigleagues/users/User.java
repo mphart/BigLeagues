@@ -44,12 +44,15 @@ public class User {
 
   private Long permissions = 0L;
 
-  public User(String name, String username, String email, String state, int zipcode) {
+  public User(String name, String username, String email, String state, int zipcode, Long permissions,
+      Password password) {
     this.name = name;
     this.username = username;
     this.email = email;
     this.zipcode = zipcode;
     this.state = state;
     this.ifActive = true;
+    this.permissions = permissions;
+    this.password = password;
   }
 }

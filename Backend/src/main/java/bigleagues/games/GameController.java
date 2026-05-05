@@ -3,6 +3,8 @@ package bigleagues.games;
 import bigleagues.admin.keys.KeyService;
 import bigleagues.auth.AccessToken;
 import bigleagues.leagues.LeagueMemberRepository;
+import bigleagues.leagues.stream.Stream;
+import bigleagues.leagues.stream.StreamRepository;
 import bigleagues.users.Permissions;
 import bigleagues.users.User;
 import bigleagues.users.UserRepository;
@@ -41,13 +43,15 @@ public class GameController {
   private final UserRepository userRepository;
   private final LeagueMemberRepository leagueMemberRepository;
   private final KeyService keyService;
+  private final StreamRepository streamRepository;
 
   public GameController(GameRepository gameRepository, UserRepository userRepository,
-      LeagueMemberRepository leagueMemberRepository, KeyService keyService) {
+      LeagueMemberRepository leagueMemberRepository, KeyService keyService, StreamRepository streamRepository) {
     this.gameRepository = gameRepository;
     this.userRepository = userRepository;
     this.leagueMemberRepository = leagueMemberRepository;
     this.keyService = keyService;
+    this.streamRepository = streamRepository;
   }
 
   @Operation(summary = "List all games", description = "Requires Global VIEW_GAME or LIST_LEAGUES permission.")
@@ -127,6 +131,24 @@ public class GameController {
       }
 
       return ResponseEntity.ok(game.toDTO());
+    } catch (Exception e) {
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error retrieving game");
+    }
+  }
+
+  @GetMapping("/game/{gameID}/streams")
+  public ResponseEntity<?> listStreamsByGameID(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @PathVariable Long gameID) {
+    try {
+      User user = AccessToken.getUser(userRepository, authHeader, keyService);
+      if (user == null)
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token");
+
+      List<Stream> streams = streamRepository.findByGameGameID(gameID);
+      log.error(streams.get(0).getId().toString());
+
+      return ResponseEntity.ok(streams.stream().map(Stream::toDto));
     } catch (Exception e) {
       return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error retrieving game");
     }

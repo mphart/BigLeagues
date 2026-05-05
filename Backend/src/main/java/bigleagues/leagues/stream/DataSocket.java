@@ -12,6 +12,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
 import org.springframework.data.crossstore.ChangeSetPersister.NotFoundException;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonDeserializer;
@@ -37,6 +40,9 @@ public class DataSocket {
   private static final Logger logger = LoggerFactory.getLogger(DataSocket.class);
   private static final ObjectMapper mapper = new ObjectMapper();
 
+  // Note: Generating a random key on startup invalidates all previous tokens on
+  // server restart.
+  // Consider loading a static secret from your application.properties instead.
   private static final Key jwtSecretKey = Keys.secretKeyFor(io.jsonwebtoken.SignatureAlgorithm.HS256);
 
   private static final ConcurrentHashMap<Ulid, Set<Session>> sessions = new ConcurrentHashMap<>();
@@ -53,6 +59,7 @@ public class DataSocket {
       @PathParam("sid") String streamId,
       @PathParam("token") String token) {
     try {
+      logger.error(token);
       Claims claims = validateToken(token);
 
       String authorizedStreamId = claims.get("streamId", String.class);
@@ -111,6 +118,7 @@ public class DataSocket {
         case CHAT:
         case GAME_DATA:
         case STREAM_START:
+        case STREAM_STOP: // Broadcast stream stops just like stream starts
         case REF_ASSIGNMENTS:
         case TEAM_ASSIGNMENTS: {
           if (message.getType() == Data.Type.GAME_DATA) {
@@ -246,8 +254,24 @@ public class DataSocket {
   public static class Data {
 
     public enum Type {
-      CHAT, GAME_DATA, STREAM_START, REF_ASSIGNMENTS, TEAM_ASSIGNMENTS, SYSTEM_WELCOME,
-      WEBRTC_OFFER, WEBRTC_ANSWER, WEBRTC_ICE_CANDIDATE
+      CHAT,
+      GAME_DATA,
+      STREAM_START,
+      REF_ASSIGNMENTS,
+      TEAM_ASSIGNMENTS,
+      SYSTEM_WELCOME,
+
+      @JsonProperty("offer")
+      WEBRTC_OFFER,
+
+      @JsonProperty("answer")
+      WEBRTC_ANSWER,
+
+      @JsonProperty("ice_candidate")
+      WEBRTC_ICE_CANDIDATE,
+
+      @JsonProperty("stop")
+      STREAM_STOP
     }
 
     @Schema(description = "Globally unique, sortable ULID for this specific message.")
@@ -256,6 +280,7 @@ public class DataSocket {
     private Ulid id;
 
     private Type type;
+    @JsonAlias("data")
     private JsonNode payload;
 
     public Data() {

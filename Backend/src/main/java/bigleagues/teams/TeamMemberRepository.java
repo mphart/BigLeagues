@@ -14,6 +14,4 @@ public interface TeamMemberRepository extends JpaRepository<TeamMember, Long> {
   List<TeamMember> findAllByTeam_Id(Long teamId);
 
   List<TeamMember> findAllByUser_Id(Long userId);
-
-  List<Team> findAllTeamsByUserId(Long userId);
 }

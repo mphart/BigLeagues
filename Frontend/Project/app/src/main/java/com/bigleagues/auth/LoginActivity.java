@@ -23,7 +23,6 @@ import com.bigleagues.R;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.data.VolleySingleton;
-
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
@@ -106,7 +105,6 @@ public class LoginActivity extends AppCompatActivity {
                         sessionManager.saveSession(accessToken, refreshToken, null, null);
 
                         getUserFromToken(accessToken);
-
                     }
                 },
                 new Response.ErrorListener() {

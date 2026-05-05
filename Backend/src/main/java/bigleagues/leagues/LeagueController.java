@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import bigleagues.teams.Team;
+import bigleagues.teams.TeamRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.crossstore.ChangeSetPersister.NotFoundException;
@@ -55,15 +57,17 @@ public class LeagueController {
   private final LeagueRepository leagueRepository;
   private final LeagueMemberRepository leagueMemberRepository;
   private final KeyService keyService;
+  private final TeamRepository teamRepository;
 
   public LeagueController(UserRepository userRepository,
       LeagueRepository leagueRepository,
       LeagueMemberRepository leagueMemberRepository,
-      KeyService keyService) {
+      KeyService keyService, TeamRepository teamRepository) {
     this.userRepository = userRepository;
     this.leagueRepository = leagueRepository;
     this.leagueMemberRepository = leagueMemberRepository;
     this.keyService = keyService;
+    this.teamRepository = teamRepository;
   }
 
   // ---------------------------------------------------------------------------
@@ -171,6 +175,44 @@ public class LeagueController {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
     } catch (NotFoundException e) {
       return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+    } catch (Exception e) {
+      log.error("GET /league/{} – unexpected error", id, e);
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Unexpected error");
+    }
+  }
+
+  @GetMapping("/league/{id}/teams")
+  public ResponseEntity<?> getTeams(
+      @Parameter(description = "Bearer token – format: 'Bearer <token>'") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+      @Parameter(description = "Unique ID of the league to retrieve") @PathVariable Long id) {
+
+    try {
+      User user = AccessToken.getUser(userRepository, authHeader, keyService);
+
+      if (user == null) {
+        log.warn("GET /league/{} – rejected: invalid or expired token", id);
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
+      }
+
+      boolean hasGlobalPerm = Permissions.check_or(user.getPermissions(),
+          Permissions.requires(Permissions.Role.LIST_LEAGUES, Permissions.Role.VIEW_LEAGUE));
+
+      boolean isMember = leagueMemberRepository.findByLeague_IdAndUser_Id(id, user.getId()).isPresent();
+
+      if (!hasGlobalPerm && !isMember) {
+        log.warn("GET /league/{} – forbidden: user '{}' (id={}) lacks permission", id, user.getUsername(),
+            user.getId());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You do not have permission to view this league");
+      }
+
+      List<Team> teams = teamRepository.findAllByLeagueId(id);
+
+      log.info("GET /league/{} – returned by user '{}' (id={})", id, user.getUsername(), user.getId());
+
+      return ResponseEntity.ok(teams.stream().map(Team::toResDTO));
+
+    } catch (SecurityException e) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
     } catch (Exception e) {
       log.error("GET /league/{} – unexpected error", id, e);
       return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Unexpected error");

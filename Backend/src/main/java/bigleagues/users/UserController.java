@@ -29,73 +29,78 @@ import java.util.Map;
 public class UserController {
 
   private final KeyService keyService;
-
   private final UserRepository userRepository;
 
   /**
    * Constructs a new {@code UserController} with the specified repositories.
    *
-   * @param userRepository   the repository used for user data access operations
-   * @param leagueRepository the repository used for league data access operations
+   * @param userRepository the repository used for user data access operations
+   * @param keyService     the service used to fetch active JWT keys
    */
   public UserController(UserRepository userRepository, KeyService keyService) {
     this.userRepository = userRepository;
     this.keyService = keyService;
   }
 
+  private ResponseEntity<?> handleAuthException(IllegalArgumentException e) {
+    String msg = e.getMessage() != null ? e.getMessage().toLowerCase() : "";
+    if (msg.contains("permission") || msg.contains("forbidden") || msg.contains("lack permission")) {
+      return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", e.getMessage()));
+    }
+    if (msg.contains("token") || msg.contains("auth") || msg.contains("bearer") || msg.contains("user not found")) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", e.getMessage()));
+    }
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", e.getMessage()));
+  }
+
   @Operation(summary = "Get current user", description = "Returns the profile of the currently authenticated user based on their Bearer token.")
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Successfully retrieved current user", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"id\": 1, \"username\": \"dkramer1\", \"email\": \"dkramer1@iastate.edu\"}"))),
-      @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or expired token: <reason>"))),
-      @ApiResponse(responseCode = "404", description = "User not found", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "User not found"))),
-      @ApiResponse(responseCode = "400", description = "Malformed token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Malformed token")))
+      @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"Missing or invalid Bearer token\"}"))),
+      @ApiResponse(responseCode = "404", description = "User not found", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"User not found\"}")))
   })
   @GetMapping("/user")
   public ResponseEntity<?> getCurrentUser(
-      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader) {
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
     try {
       User user = AccessToken.getUser(userRepository, authHeader, keyService);
 
       if (user == null) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not found");
+        throw new IllegalArgumentException("User not found");
       }
 
       UserDTO response = new UserDTO(user.getId(), user.getUsername(), user.getEmail());
-
       return ResponseEntity.ok(response);
 
     } catch (SecurityException e) {
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token: " + e.getMessage());
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+          .body(Map.of("message", "Invalid or expired token: " + e.getMessage()));
+    } catch (IllegalArgumentException e) {
+      return handleAuthException(e);
     } catch (Exception e) {
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Malformed token");
+      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("message", "Unexpected error"));
     }
   }
 
   @Operation(summary = "Update current user", description = "Updates the username, email, and/or password of the currently authenticated user. To change the password, currentPassword must also be provided.")
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "User updated successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"id\": 1, \"username\": \"newUsername\", \"email\": \"newemail@iastate.edu\"}"))),
-      @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Invalid or expired token"))),
-      @ApiResponse(responseCode = "403", description = "Incorrect current password provided", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Incorrect current password"))),
-      @ApiResponse(responseCode = "404", description = "User not found", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "User not found"))),
-      @ApiResponse(responseCode = "400", description = "Current password missing when updating password, or other bad request", content = @Content(mediaType = "text/plain", examples = @ExampleObject(value = "Current password is required to set a new password"))) })
+      @ApiResponse(responseCode = "400", description = "Current password missing when updating password, or other bad request", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"Current password is required to set a new password\"}"))),
+      @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"Missing or invalid Bearer token\"}"))),
+      @ApiResponse(responseCode = "403", description = "Incorrect current password provided", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"Incorrect current password\"}"))),
+      @ApiResponse(responseCode = "404", description = "User not found", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"User not found\"}")))
+  })
   @Transactional
   @PutMapping("/user")
   public ResponseEntity<?> updateCurrentUser(
       @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
       @Valid @RequestBody UserUpdateDTO updateRequest) {
 
-    if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
-    }
-
     try {
-      String tokenString = authHeader.substring(7);
-      AccessToken token = AccessToken.parse(tokenString, keyService);
-      Long userId = token.getRequiredContent().getSub();
+      User user = AccessToken.getUser(userRepository, authHeader, keyService);
 
-      User user = userRepository.findById(userId).get();
       if (user == null) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
+        throw new IllegalArgumentException("User not found");
       }
 
       boolean isUpdated = false;
@@ -111,14 +116,12 @@ public class UserController {
       }
 
       if (updateRequest.password() != null && !updateRequest.password().isBlank()) {
-
         if (updateRequest.currentPassword() == null || updateRequest.currentPassword().isBlank()) {
-          return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-              .body("Current password is required to set a new password");
+          throw new IllegalArgumentException("Current password is required to set a new password");
         }
 
         if (!updateRequest.currentPassword().equals(user.getPassword().getPassword())) {
-          return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Incorrect current password");
+          return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "Incorrect current password"));
         }
 
         user.getPassword().setPassword(updateRequest.password());
@@ -133,9 +136,12 @@ public class UserController {
       return ResponseEntity.ok(response);
 
     } catch (SecurityException e) {
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired token");
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Invalid or expired token"));
+    } catch (IllegalArgumentException e) {
+      return handleAuthException(e);
     } catch (Exception e) {
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Failed to update profile: " + e.getMessage());
+      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+          .body(Map.of("message", "Failed to update profile: " + e.getMessage()));
     }
   }
 
@@ -146,77 +152,107 @@ public class UserController {
   })
   @Transactional
   @PostMapping(path = "/user")
-  public ResponseEntity<Map<String, String>> createUser(@RequestBody UserUpdateDTO req) {
-    if (req == null)
-      // Returns JSON objects
-      return ResponseEntity.badRequest()
-          .body(Map.of("error", "Bad request", "message", "Format issues; fill in all fieldsß."));
-    if (req.username() == null || req.password() == null || req.email() == null)
-      // Returns JSON objects
+  public ResponseEntity<?> createUser(@RequestBody UserUpdateDTO req) {
+    if (req == null) {
       return ResponseEntity.badRequest()
           .body(Map.of("error", "Bad request", "message", "Format issues; fill in all fields."));
-    // Duplicate username checking
-    if (userRepository.existsByUsername(req.username()))
-      // Returns JSON objects
-      return ResponseEntity.badRequest().body(Map.of("error", "Bad request", "message", "Username already exists."));
+    }
+    if (req.username() == null || req.password() == null || req.email() == null) {
+      return ResponseEntity.badRequest()
+          .body(Map.of("error", "Bad request", "message", "Format issues; fill in all fields."));
+    }
 
-    // Duplicate email checking. account won't be created
-    if (userRepository.existsByEmail(req.email()))
-      // Returns JSON objects
+    if (userRepository.existsByUsername(req.username())) {
+      return ResponseEntity.badRequest().body(Map.of("error", "Bad request", "message", "Username already exists."));
+    }
+
+    if (userRepository.existsByEmail(req.email())) {
       return ResponseEntity.badRequest().body(Map.of("error", "Bad request", "message", "Email already in use."));
-    // Creates a user in userRepo and saves it
-    User user = new User(req.name(), req.username(), req.email(), req.state(), req.zipcode());
-    // Creates an entry in UserCredentialsrepo, sets username and pass, and saves it
+    }
+
     Password credentials = new Password();
     credentials.setPassword(req.password());
-    credentials.setUser(user);
-    user.setPassword(credentials);
-    user.setUsername(req.username());
 
-    userRepository.save(user); // Gets the user ID
+    assert req.permissions() != null;
+    User user = new User(req.name(), req.username(), req.email(), req.state(), req.zipcode(), req.permissions(),
+        credentials);
+    credentials.setUser(user);
+
+    userRepository.save(user);
     return ResponseEntity.ok(Map.of("message", "account created successfully"));
   }
 
-  @Operation(summary = "Delete a user", description = "Deletes the user account with the given username.")
+  @Operation(summary = "Delete a user by ID", description = "Deletes the user account with the given ID. Requires ADMIN permission.")
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Account deleted successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"Account deleted successfully\"}"))),
-      @ApiResponse(responseCode = "404", description = "Username not found", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"username doesn't exist\"}")))
+      @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "application/json")),
+      @ApiResponse(responseCode = "403", description = "User lacks permission to delete other users", content = @Content(mediaType = "application/json")),
+      @ApiResponse(responseCode = "404", description = "User ID not found", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"User ID doesn't exist\"}")))
   })
-  // Delete a user using their username
-  // Format: DELETE /users/{username}
   @Transactional
-  @DeleteMapping(path = "/user/{username}")
-  ResponseEntity<Map<String, String>> deleteUser(@PathVariable String username) {
-    if (!userRepository.existsByUsername(username)) {
-      // Returns a NOT FOUND, meaning username doesn't exist
-      return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "username doesn't exist"));
+  @DeleteMapping(path = "/user/{id}")
+  ResponseEntity<?> deleteUser(
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+      @PathVariable Long id) {
+
+    try {
+      User caller = AccessToken.getUser(userRepository, authHeader, keyService);
+
+      if (caller == null) {
+        throw new IllegalArgumentException("Missing or invalid Bearer token");
+      }
+
+      if (!Permissions.check_or(caller.getPermissions(), Permissions.requires(Permissions.Role.ADMIN))) {
+        throw new IllegalArgumentException("You lack permission to delete other users.");
+      }
+
+      if (!userRepository.existsById(id)) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "User ID doesn't exist"));
+      }
+
+      userRepository.deleteById(id);
+      return ResponseEntity.ok(Map.of("message", "Account deleted successfully"));
+
+    } catch (SecurityException e) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Invalid or expired token"));
+    } catch (IllegalArgumentException e) {
+      return handleAuthException(e);
+    } catch (Exception e) {
+      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+          .body(Map.of("message", "Unexpected error: " + e.getMessage()));
     }
-    userRepository.deleteByUsername(username);
-    // Returns JSON object
-    return ResponseEntity.ok(Map.of("message", "Account deleted successfully"));
   }
 
-  @Operation(summary = "Delete a user", description = "Deletes the user account currently logged in.")
+  @Operation(summary = "Delete current user", description = "Deletes the user account currently logged in.")
   @ApiResponses({
-      @ApiResponse(responseCode = "200", description = "Account deleted successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"Account deleted successfully\"}"))),
-      @ApiResponse(responseCode = "404", description = "Username not found", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"username doesn't exist\"}")))
+      @ApiResponse(responseCode = "200", description = "Account deleted successfully", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"id\": 1, \"username\": \"dkramer1\", \"email\": \"dkramer1@iastate.edu\"}"))),
+      @ApiResponse(responseCode = "401", description = "Missing, malformed, or expired Bearer token", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"Missing or invalid Bearer token\"}"))),
+      @ApiResponse(responseCode = "404", description = "User not found", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"message\": \"User not found\"}")))
   })
-  // Delete a user using their username
-  // Format: DELETE /users/{username}
   @Transactional
   @DeleteMapping(path = "/user")
   ResponseEntity<?> deleteCurrentUser(
-      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader) {
+      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
 
-    User user = AccessToken.getUser(userRepository, authHeader, keyService);
+    try {
+      User user = AccessToken.getUser(userRepository, authHeader, keyService);
 
-    if (user == null) {
-      return ResponseEntity.badRequest().build();
+      if (user == null) {
+        throw new IllegalArgumentException("User not found");
+      }
+
+      userRepository.delete(user);
+
+      UserDTO response = new UserDTO(user.getId(), user.getUsername(), user.getEmail());
+      return ResponseEntity.ok(response);
+
+    } catch (SecurityException e) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Invalid or expired token"));
+    } catch (IllegalArgumentException e) {
+      return handleAuthException(e);
+    } catch (Exception e) {
+      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+          .body(Map.of("message", "Unexpected error: " + e.getMessage()));
     }
-
-    userRepository.delete(user);
-
-    UserDTO response = new UserDTO(user.getId(), user.getUsername(), user.getEmail());
-    return ResponseEntity.ok(response);
   }
 }

@@ -148,7 +148,7 @@ public class AppContextService {
     // Leagues
     sb.append("LEAGUES:\n");
     for (League l : leagues) {
-      sb.append("  id=").append(l.getId())
+      sb.append("  id=").append(nz(l.getId()))
           .append(" \"").append(safe(l.getName())).append("\"")
           .append(" sport=").append(safe(l.getSport()))
           .append(" active=").append(l.isIfActive());
@@ -167,7 +167,7 @@ public class AppContextService {
             User u = m.getUser();
             if (u != null)
               sb.append("    member: ").append(safe(u.getUsername()))
-                  .append(" role=").append(m.getPermissions()).append('\n');
+                  .append(" role=").append(nz(m.getPermissions())).append('\n');
           });
     }
     sb.append('\n');
@@ -175,7 +175,7 @@ public class AppContextService {
     // Teams
     sb.append("TEAMS:\n");
     for (Team t : teams) {
-      sb.append("  id=").append(t.getId())
+      sb.append("  id=").append(nz(t.getId()))
           .append(" \"").append(safe(t.getName())).append("\"")
           .append(" sport=").append(safe(t.getSport()));
       League l = t.getLeague();
@@ -189,7 +189,7 @@ public class AppContextService {
             User u = m.getUser();
             if (u != null)
               sb.append("    player: ").append(safe(u.getUsername()))
-                  .append(" role=").append(m.getPermissions()).append('\n');
+                  .append(" role=").append(nz(m.getPermissions())).append('\n');
           });
     }
     sb.append('\n');
@@ -208,12 +208,12 @@ public class AppContextService {
     if (upcoming.isEmpty())
       sb.append("  none\n");
     for (Game g : upcoming) {
-      sb.append("  id=").append(g.getGameID())
+      sb.append("  id=").append(nz(g.getGameID()))
           .append(" ").append(formatTeam(g.getTeam1ID(), teamName))
           .append(" vs ").append(formatTeam(g.getTeam2ID(), teamName))
           .append(" time=").append(HUMAN_TIME.format(g.getTime()))
           .append(" at \"").append(safe(g.getLocation())).append("\"")
-          .append(" status=").append(g.getStatus())
+          .append(" status=").append(nz(g.getStatus()))
           .append('\n');
     }
     sb.append('\n');
@@ -242,7 +242,9 @@ public class AppContextService {
 
     sb.append("=== END DATA ===\n");
     sb.append("Use ONLY the data above for league/team/game questions. ");
-    sb.append("Keep answers short and conversational. Do not use bullet points or markdown.\n");
+    sb.append("Keep answers short and conversational. Do not use bullet points or markdown. ");
+    sb.append("Never write the word \"null\" in your reply, and never insert \"null\" between words ");
+    sb.append("as a placeholder. If a value is missing, omit that part of the sentence.\n");
 
     String result = sb.toString();
 
@@ -264,7 +266,7 @@ public class AppContextService {
         return "";
       StringBuilder sb = new StringBuilder(256);
       sb.append("\nCURRENT USER: ").append(safe(u.getUsername()))
-          .append(" id=").append(u.getId()).append('\n');
+          .append(" id=").append(nz(u.getId())).append('\n');
 
       List<TeamMember> memberships = teamMemberRepo.findAllByUser_Id(userId);
       if (memberships.isEmpty()) {
@@ -275,9 +277,9 @@ public class AppContextService {
           Team t = m.getTeam();
           if (t == null)
             continue;
-          sb.append("  teamId=").append(t.getId())
+          sb.append("  teamId=").append(nz(t.getId()))
               .append(" \"").append(safe(t.getName())).append("\"")
-              .append(" role=").append(m.getPermissions()).append('\n');
+              .append(" role=").append(nz(m.getPermissions())).append('\n');
         }
       }
       sb.append("Interpret \"my team\", \"my next game\", \"we\" relative to the teams above.\n");
@@ -299,5 +301,9 @@ public class AppContextService {
     if (s == null)
       return "";
     return s.replace("\"", "'").replace("\n", " ").replace("\r", " ");
+  }
+
+  private static String nz(Object o) {
+    return o == null ? "" : o.toString();
   }
 }
