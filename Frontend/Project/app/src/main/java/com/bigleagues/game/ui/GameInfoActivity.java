@@ -4,7 +4,9 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -12,11 +14,19 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.R;
 import com.bigleagues.game.api.GameService;
 import com.bigleagues.game.model.Game;
+import com.bigleagues.game.model.GameStream;
+import com.bigleagues.stream.ui.ViewStreamActivity;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class GameInfoActivity extends AppCompatActivity {
 
@@ -25,8 +35,14 @@ public class GameInfoActivity extends AppCompatActivity {
     Spinner statusDrop;
     Button backButton, saveButton, deleteButton, startButton, cancelButton;
 
+    View streamsSection;
+    RecyclerView streamsRecycler;
+
     GameService api;
     Game currGame;
+
+    private final ArrayList<GameStream> gameStreams = new ArrayList<>();
+    private GameStreamsAdapter streamsAdapter;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,12 +69,22 @@ public class GameInfoActivity extends AppCompatActivity {
                 timeText.setText(game.time);
                 statusDrop.setSelection(getStatusSelection(game.status));
                 currGame = game;
+                updateStreamsSectionVisibility();
+                if ("IN_PROGRESS".equals(game.status)) {
+                    fetchGameStreams(game.id);
+                } else {
+                    gameStreams.clear();
+                    streamsAdapter.notifyDataSetChanged();
+                }
             }
             @Override
             public void onError(int statusCode, String message) {
                 Toast.makeText(GameInfoActivity.this, message, Toast.LENGTH_LONG).show();
                 Log.d("Volley", "Error: " + message);
                 currGame = null;
+                gameStreams.clear();
+                streamsAdapter.notifyDataSetChanged();
+                updateStreamsSectionVisibility();
             }
         });
 
@@ -87,6 +113,35 @@ public class GameInfoActivity extends AppCompatActivity {
                 );
         stateAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         statusDrop.setAdapter(stateAdapter);
+
+        streamsSection = findViewById(R.id.layout_game_streams_section);
+        streamsRecycler = findViewById(R.id.recycler_game_streams);
+        streamsRecycler.setLayoutManager(new LinearLayoutManager(this));
+        streamsAdapter = new GameStreamsAdapter(this, gameStreams);
+        streamsRecycler.setAdapter(streamsAdapter);
+    }
+
+    private void fetchGameStreams(long gameId) {
+        api.getGameStreams(gameId, new GameService.Callback<List<GameStream>>() {
+            @Override
+            public void onSuccess(List<GameStream> data) {
+                gameStreams.clear();
+                gameStreams.addAll(data);
+                streamsAdapter.notifyDataSetChanged();
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                Toast.makeText(GameInfoActivity.this, message, Toast.LENGTH_SHORT).show();
+                gameStreams.clear();
+                streamsAdapter.notifyDataSetChanged();
+            }
+        });
+    }
+
+    private void updateStreamsSectionVisibility() {
+        boolean show = currGame != null && "IN_PROGRESS".equals(currGame.status);
+        streamsSection.setVisibility(show ? View.VISIBLE : View.GONE);
     }
 
     private int getStatusSelection(String status) {
@@ -226,6 +281,59 @@ public class GameInfoActivity extends AppCompatActivity {
                 startActivity(intent);
             }
         });
+    }
+
+    private static class GameStreamsAdapter extends RecyclerView.Adapter<GameStreamsAdapter.Holder> {
+
+        private final GameInfoActivity activity;
+        private final List<GameStream> streams;
+
+        GameStreamsAdapter(GameInfoActivity activity, List<GameStream> streams) {
+            this.activity = activity;
+            this.streams = streams;
+        }
+
+        @NonNull
+        @Override
+        public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View row = LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.item_game_stream, parent, false);
+            return new Holder(row);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull Holder holder, int position) {
+            final GameStream stream = streams.get(position);
+            holder.idText.setText("ID: " + stream.streamId);
+            holder.joinButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    long leagueId = activity.currGame != null
+                            ? activity.currGame.leagueID
+                            : activity.getIntent().getLongExtra("LEAGUE_ID", -1);
+                    Intent intent = new Intent(activity, ViewStreamActivity.class);
+                    intent.putExtra(ViewStreamActivity.EXTRA_LEAGUE_ID, leagueId);
+                    intent.putExtra(ViewStreamActivity.EXTRA_STREAM_ID, stream.streamId);
+                    activity.startActivity(intent);
+                }
+            });
+        }
+
+        @Override
+        public int getItemCount() {
+            return streams.size();
+        }
+
+        static class Holder extends RecyclerView.ViewHolder {
+            final TextView idText;
+            final Button joinButton;
+
+            Holder(@NonNull View itemView) {
+                super(itemView);
+                idText = itemView.findViewById(R.id.txt_stream_id);
+                joinButton = itemView.findViewById(R.id.btn_stream_join);
+            }
+        }
     }
 
 }

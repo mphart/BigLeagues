@@ -61,5 +61,7 @@ public class ApiEndpoints {
         return BASE_URL + PORT + LEAGUE + "/" + leagueId + "/rule/" + ruleId;
     }
     public static String getStreamingIdUrl(long lid){return BASE_URL + PORT + "/league/" + lid + "/stream";}
+    public static String getViewingTokenUrl(long lid, String sid){return BASE_URL + PORT + "/league/" + lid + "/stream/" + sid;}
     public static String getStreamingUrl(long lid, String sid, String token){return BASE_URL + PORT + "/league/" + lid + "/stream/" + sid + "/data/" + token;}
+    public static String getGameStreamsUrl(long gid){return BASE_URL + PORT + "/game/" + gid + "/streams";}
 }

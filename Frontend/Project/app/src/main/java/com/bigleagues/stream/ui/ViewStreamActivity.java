@@ -62,8 +62,9 @@ public class ViewStreamActivity extends AppCompatActivity {
     private OkHttpClient client;
 
     // ─── State ───────────────────────────────────────────────────────────────────
-    private long leagueId = -1;
-    private long streamId = -1;
+    private long leagueId = 1;
+    private String signalingToken = null;
+    private String streamId = null;
 
     // ─── Lifecycle ───────────────────────────────────────────────────────────────
 
@@ -72,15 +73,14 @@ public class ViewStreamActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_view_stream);
 
-        leagueId = getIntent().getLongExtra(EXTRA_LEAGUE_ID, -1);
-        streamId = getIntent().getLongExtra(EXTRA_STREAM_ID, -1);
+        leagueId = getIntent().getLongExtra(EXTRA_LEAGUE_ID, 1);
 
         remoteRenderer = findViewById(R.id.remoteRenderer);
         statusText      = findViewById(R.id.statusText);
         overlayLayout   = findViewById(R.id.overlayLayout);
 
-        if (leagueId <= 0 || streamId <= 0) {
-            statusText.setText("Missing league/stream context");
+        if (leagueId <= 0) {
+            statusText.setText("Missing league context");
             overlayLayout.setVisibility(View.VISIBLE);
             return;
         }
@@ -196,7 +196,7 @@ public class ViewStreamActivity extends AppCompatActivity {
                 .build();
 
         Request request = new Request.Builder()
-                .url(ApiEndpoints.getStreamingUrl(leagueId, String.valueOf(streamId)))
+                .url(ApiEndpoints.getViewingTokenUrl(leagueId, String.valueOf(streamId)))
                 .build();
 
         signalingSocket = client.newWebSocket(request, new WebSocketListener() {
