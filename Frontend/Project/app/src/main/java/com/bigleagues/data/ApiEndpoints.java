@@ -53,7 +53,7 @@ public class ApiEndpoints {
      * }
      * }
     */
-    public static final String GET_BETTING_LINES_URL = BASE_URL + PORT + "/betting/lines/";
+    public static final String GET_BETTING_LINES_URL = BASE_URL + PORT + "/betting/lines/" /* + gameId */;
     
     /** place a bet */
     public static final String POST_BET_URL = BASE_URL + PORT + "betting/bets";

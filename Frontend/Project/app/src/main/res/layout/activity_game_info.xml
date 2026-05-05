@@ -169,6 +169,24 @@
                 android:text="Create Stream" />
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/layout_game_betting_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/btn_gameinfo_betting"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="8dp"
+                android:backgroundTint="@color/lime"
+                android:text="Betting" />
+        </LinearLayout>
+
         <Button
             android:id="@+id/btn_gameinfo_back"
             android:layout_width="wrap_content"

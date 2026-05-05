@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.R;
+import com.bigleagues.bet.ui.PlaceBetActivity;
 import com.bigleagues.game.api.GameService;
 import com.bigleagues.game.model.Game;
 import com.bigleagues.game.model.GameStream;
@@ -34,9 +35,10 @@ public class GameInfoActivity extends AppCompatActivity {
     TextView headingText, teamsText;
     EditText locationText, dateText, timeText;
     Spinner statusDrop;
-    Button backButton, saveButton, deleteButton, startButton, cancelButton, createStreamButton;
+    Button backButton, saveButton, deleteButton, startButton, cancelButton, createStreamButton, bettingButton;
 
     View streamsSection;
+    View bettingSection;
     RecyclerView streamsRecycler;
 
     GameService api;
@@ -71,6 +73,7 @@ public class GameInfoActivity extends AppCompatActivity {
                 statusDrop.setSelection(getStatusSelection(game.status));
                 currGame = game;
                 updateStreamsSectionVisibility();
+                updateBettingSectionVisibility();
                 if ("IN_PROGRESS".equals(game.status)) {
                     fetchGameStreams(game.id);
                 } else {
@@ -86,6 +89,7 @@ public class GameInfoActivity extends AppCompatActivity {
                 gameStreams.clear();
                 streamsAdapter.notifyDataSetChanged();
                 updateStreamsSectionVisibility();
+                updateBettingSectionVisibility();
             }
         });
 
@@ -105,6 +109,8 @@ public class GameInfoActivity extends AppCompatActivity {
         startButton = findViewById(R.id.btn_gameinfo_start);
         cancelButton = findViewById(R.id.btn_gameinfo_cancel);
         createStreamButton = findViewById(R.id.btn_gameinfo_create_stream);
+        bettingSection = findViewById(R.id.layout_game_betting_section);
+        bettingButton = findViewById(R.id.btn_gameinfo_betting);
 
         String[] states = {"SCHEDULED","IN_PROGRESS","COMPLETED","CANCELLED"};
         ArrayAdapter<String> stateAdapter =
@@ -146,6 +152,11 @@ public class GameInfoActivity extends AppCompatActivity {
         streamsSection.setVisibility(show ? View.VISIBLE : View.GONE);
     }
 
+    private void updateBettingSectionVisibility() {
+        boolean show = currGame != null && "SCHEDULED".equals(currGame.status);
+        bettingSection.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
     private int getStatusSelection(String status) {
         if ("IN_PROGRESS".equals(status)) return 1;
         if ("COMPLETED".equals(status)) return 2;
@@ -173,6 +184,20 @@ public class GameInfoActivity extends AppCompatActivity {
                 Intent intent = new Intent(GameInfoActivity.this, HostStreamActivity.class);
                 intent.putExtra(HostStreamActivity.EXTRA_LEAGUE_ID, leagueId);
                 intent.putExtra(HostStreamActivity.EXTRA_GAME_ID, gameId);
+                startActivity(intent);
+            }
+        });
+
+        bettingButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (currGame == null) {
+                    return;
+                }
+                Intent intent = new Intent(GameInfoActivity.this, PlaceBetActivity.class);
+                intent.putExtra(PlaceBetActivity.EXTRA_GAME_ID, currGame.id);
+                intent.putExtra(PlaceBetActivity.EXTRA_TEAM1_ID, currGame.team1ID);
+                intent.putExtra(PlaceBetActivity.EXTRA_TEAM2_ID, currGame.team2ID);
                 startActivity(intent);
             }
         });
