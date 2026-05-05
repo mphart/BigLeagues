@@ -9,6 +9,7 @@ import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.Service;
 import com.bigleagues.bet.model.Bet;
+import com.bigleagues.bet.model.BettingLine;
 import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.data.StatusCode;
 import com.bigleagues.data.VolleySingleton;
@@ -18,6 +19,7 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -115,6 +117,77 @@ public class BettingService extends Service {
         };
 
         // Adding request to the Volley request queue
+        VolleySingleton.getInstance(ctx).addToRequestQueue(req);
+    }
+
+    private static Map<String, Double> parsePlayerStatLines(JSONObject json) {
+        Map<String, Double> out = new HashMap<>();
+        JSONObject nested = json.optJSONObject("playerStatLines");
+        if (nested == null) {
+            return out;
+        }
+        for (Iterator<String> it = nested.keys(); it.hasNext(); ) {
+            String key = it.next();
+            if (nested.isNull(key)) {
+                continue;
+            }
+            double v = nested.optDouble(key, Double.NaN);
+            if (!Double.isNaN(v)) {
+                out.put(key, v);
+            }
+        }
+        return out;
+    }
+
+    private static BettingLine parseBettingLine(JSONObject json) throws JSONException {
+        long gameId = json.getLong("gameId");
+        Double team1Spread = null;
+        if (json.has("team1Spread") && !json.isNull("team1Spread")) {
+            team1Spread = json.getDouble("team1Spread");
+        }
+        Integer team1MoneyLine = null;
+        if (json.has("team1MoneyLine") && !json.isNull("team1MoneyLine")) {
+            team1MoneyLine = json.getInt("team1MoneyLine");
+        }
+        Integer team2MoneyLine = null;
+        if (json.has("team2MoneyLine") && !json.isNull("team2MoneyLine")) {
+            team2MoneyLine = json.getInt("team2MoneyLine");
+        }
+        return new BettingLine(gameId, team1Spread, team1MoneyLine, team2MoneyLine, parsePlayerStatLines(json));
+    }
+
+    /**
+     * Fetches betting lines for a game. The API returns a single JSON object
+     * ({@code gameId}, spreads, money lines, {@code playerStatLines}), so this uses
+     * {@link JsonObjectRequest} rather than {@link JsonArrayRequest}.
+     */
+    public void getBettingLines(long gameId, Callback<BettingLine> cb) {
+        JsonObjectRequest req = new JsonObjectRequest(
+                Request.Method.GET,
+                ApiEndpoints.GET_BETTING_LINES_URL + gameId,
+                null,
+                response -> {
+                    Log.d("Volley Response", response.toString());
+                    try {
+                        cb.onSuccess(parseBettingLine(response));
+                    } catch (JSONException e) {
+                        cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON Error in BettingService.getBettingLines()");
+                    }
+                },
+                error -> {
+                    Log.e("Volley Error", error.toString());
+                    cb.onError(
+                            error.networkResponse == null ? StatusCode.UNKNOWN.getCode() : error.networkResponse.statusCode,
+                            parseError(error)
+                    );
+                }
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
         VolleySingleton.getInstance(ctx).addToRequestQueue(req);
     }
 

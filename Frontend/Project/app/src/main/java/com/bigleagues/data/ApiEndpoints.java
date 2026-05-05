@@ -40,8 +40,21 @@ public class ApiEndpoints {
     public static final String GET_BALANCE_URL = BASE_URL + PORT + "/betting/wallet";
     /** Increase users' balance */
     public static final String POST_WALLET_URL = BASE_URL + PORT + "/wallet/topup";
-    /** get the betting lines for a game */
+    
+    /** get the betting lines for a game 
+     * Typical response: 
+     * {
+     *  "gameId": 17,
+     *  "team1Spread": -3.4,
+     * "team1MoneyLine": -150,
+     * "team2MoneyLine": 130,
+     * "playerStatLines": {
+     *    "42_points": 22.5
+     * }
+     * }
+    */
     public static final String GET_BETTING_LINES_URL = BASE_URL + PORT + "/betting/lines/";
+    
     /** place a bet */
     public static final String POST_BET_URL = BASE_URL + PORT + "betting/bets";
     /** see all bets a user has place */
