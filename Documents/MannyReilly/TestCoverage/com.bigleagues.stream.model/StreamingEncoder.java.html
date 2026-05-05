@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StreamingEncoder.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.stream.model</a> &gt; <span class="el_source">StreamingEncoder.java</span></div><h1>StreamingEncoder.java</h1><pre class="source lang-java linenums">package com.bigleagues.stream.model;
+
+import android.content.Context;
+import android.media.MediaCodec;
+import android.media.MediaCodecInfo;
+import android.media.MediaFormat;
+import android.media.MediaMuxer;
+import android.net.Uri;
+import android.os.Build;
+import android.util.Log;
+import android.view.Surface;
+
+import androidx.media3.common.C;
+import androidx.media3.datasource.BaseDataSource;
+import androidx.media3.datasource.DataSpec;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileDescriptor;
+import java.io.IOException;
+import java.io.PipedInputStream;
+import java.io.PipedOutputStream;
+import java.nio.ByteBuffer;
+import java.nio.file.Files;
+
+public class StreamingEncoder {
+
+    private MediaCodec encoder;
+    private MediaMuxer muxer;
+<span class="nc" id="L30">    private int trackIndex = -1;</span>
+<span class="nc" id="L31">    private boolean muxerStarted = false;</span>
+    private File tempChunkFile;
+    private Context context;
+    private Surface inputSurface;
+    private OnChunkReadyListener chunkListener;
+
+    private static final int WIDTH = 640;
+    private static final int HEIGHT = 480;
+    private static final int BIT_RATE = 500_000;
+    private static final int FRAME_RATE = 15;
+    private static final int I_FRAME_INTERVAL = 1;
+
+    public interface OnChunkReadyListener {
+        void onChunkReady(byte[] fmp4Chunk);
+    }
+
+<span class="nc" id="L47">    public StreamingEncoder(Context context, OnChunkReadyListener listener) {</span>
+<span class="nc" id="L48">        this.context = context;</span>
+<span class="nc" id="L49">        this.chunkListener = listener;</span>
+<span class="nc" id="L50">    }</span>
+
+    public void prepare() throws IOException {
+<span class="nc" id="L53">        MediaFormat format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, WIDTH, HEIGHT);</span>
+<span class="nc" id="L54">        format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);</span>
+<span class="nc" id="L55">        format.setInteger(MediaFormat.KEY_BIT_RATE, BIT_RATE);</span>
+<span class="nc" id="L56">        format.setInteger(MediaFormat.KEY_FRAME_RATE, FRAME_RATE);</span>
+<span class="nc" id="L57">        format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, I_FRAME_INTERVAL);</span>
+
+<span class="nc" id="L59">        encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);</span>
+<span class="nc" id="L60">        encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);</span>
+
+        // Create input surface — CameraX will write frames directly to this
+<span class="nc" id="L63">        inputSurface = encoder.createInputSurface();</span>
+
+<span class="nc" id="L65">        encoder.start();</span>
+
+<span class="nc" id="L67">        resetMuxer();</span>
+<span class="nc" id="L68">    }</span>
+
+    public Surface getInputSurface() {
+<span class="nc" id="L71">        return inputSurface;</span>
+    }
+
+    private void resetMuxer() throws IOException {
+<span class="nc" id="L75">        tempChunkFile = File.createTempFile(&quot;chunk&quot;, &quot;.mp4&quot;, context.getCacheDir());</span>
+<span class="nc" id="L76">        muxer = new MediaMuxer(tempChunkFile.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);</span>
+<span class="nc" id="L77">        trackIndex = -1;</span>
+<span class="nc" id="L78">        muxerStarted = false;</span>
+<span class="nc" id="L79">    }</span>
+
+    public void drainEncoder() {
+<span class="nc" id="L82">        MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();</span>
+
+        while (true) {
+<span class="nc" id="L85">            int outputBufferId = encoder.dequeueOutputBuffer(bufferInfo, 0);</span>
+
+<span class="nc" id="L87">            Log.d(&quot;Encoder&quot;, &quot;dequeueOutputBuffer result: &quot; + outputBufferId);</span>
+
+<span class="nc bnc" id="L89" title="All 2 branches missed.">            if (outputBufferId == MediaCodec.INFO_TRY_AGAIN_LATER) {</span>
+
+<span class="nc" id="L91">                Log.d(&quot;Encoder&quot;, &quot;No output available yet&quot;);</span>
+<span class="nc" id="L92">                break;</span>
+
+<span class="nc bnc" id="L94" title="All 2 branches missed.">            } else if (outputBufferId == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {</span>
+<span class="nc" id="L95">                MediaFormat newFormat = encoder.getOutputFormat();</span>
+<span class="nc" id="L96">                trackIndex = muxer.addTrack(newFormat);</span>
+<span class="nc" id="L97">                muxer.start();</span>
+<span class="nc" id="L98">                muxerStarted = true;</span>
+<span class="nc" id="L99">                Log.d(&quot;Encoder&quot;, &quot;Muxer started&quot;);</span>
+
+<span class="nc bnc" id="L101" title="All 2 branches missed.">            } else if (outputBufferId &gt;= 0) {</span>
+<span class="nc" id="L102">                ByteBuffer encodedData = encoder.getOutputBuffer(outputBufferId);</span>
+
+<span class="nc bnc" id="L104" title="All 2 branches missed.">                if ((bufferInfo.flags &amp; MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {</span>
+<span class="nc" id="L105">                    bufferInfo.size = 0;</span>
+                }
+
+<span class="nc bnc" id="L108" title="All 4 branches missed.">                if (bufferInfo.size &gt; 0 &amp;&amp; muxerStarted) {</span>
+<span class="nc" id="L109">                    encodedData.position(bufferInfo.offset);</span>
+<span class="nc" id="L110">                    encodedData.limit(bufferInfo.offset + bufferInfo.size);</span>
+<span class="nc" id="L111">                    muxer.writeSampleData(trackIndex, encodedData, bufferInfo);</span>
+
+                    // Flush a new chunk on every keyframe
+<span class="nc bnc" id="L114" title="All 2 branches missed.">                    if ((bufferInfo.flags &amp; MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0) {</span>
+<span class="nc" id="L115">                        flushChunk();</span>
+                    }
+                }
+
+<span class="nc" id="L119">                encoder.releaseOutputBuffer(outputBufferId, false);</span>
+
+<span class="nc bnc" id="L121" title="All 2 branches missed.">                if ((bufferInfo.flags &amp; MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {</span>
+<span class="nc" id="L122">                    break;</span>
+                }
+            }
+<span class="nc" id="L125">        }</span>
+<span class="nc" id="L126">    }</span>
+
+    private void flushChunk() {
+        try {
+<span class="nc" id="L130">            muxer.stop();</span>
+<span class="nc" id="L131">            muxer.release();</span>
+
+<span class="nc" id="L133">            byte[] chunk = null;</span>
+<span class="nc bnc" id="L134" title="All 2 branches missed.">            if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {</span>
+<span class="nc" id="L135">                chunk = Files.readAllBytes(tempChunkFile.toPath());</span>
+            }
+<span class="nc" id="L137">            tempChunkFile.delete();</span>
+
+<span class="nc bnc" id="L139" title="All 2 branches missed.">            if (chunk.length &gt; 0) {</span>
+<span class="nc" id="L140">                Log.d(&quot;Encoder&quot;, &quot;fMP4 chunk ready: &quot; + chunk.length + &quot; bytes&quot;);</span>
+<span class="nc" id="L141">                chunkListener.onChunkReady(chunk);</span>
+            }
+
+<span class="nc" id="L144">            resetMuxer();</span>
+
+            // Re-add track to the new muxer instance
+<span class="nc bnc" id="L147" title="All 2 branches missed.">            if (encoder != null) {</span>
+<span class="nc" id="L148">                MediaFormat format = encoder.getOutputFormat();</span>
+<span class="nc bnc" id="L149" title="All 2 branches missed.">                if (format != null) {</span>
+<span class="nc" id="L150">                    trackIndex = muxer.addTrack(format);</span>
+<span class="nc" id="L151">                    muxer.start();</span>
+<span class="nc" id="L152">                    muxerStarted = true;</span>
+                }
+            }
+
+<span class="nc" id="L156">        } catch (IOException e) {</span>
+<span class="nc" id="L157">            Log.e(&quot;Encoder&quot;, &quot;Failed to flush chunk: &quot; + e.getMessage());</span>
+<span class="nc" id="L158">        }</span>
+<span class="nc" id="L159">    }</span>
+
+    public void release() {
+        try {
+<span class="nc bnc" id="L163" title="All 2 branches missed.">            if (muxerStarted) {</span>
+<span class="nc" id="L164">                muxer.stop();</span>
+<span class="nc" id="L165">                muxer.release();</span>
+            }
+<span class="nc" id="L167">        } catch (Exception e) {</span>
+<span class="nc" id="L168">            Log.e(&quot;Encoder&quot;, &quot;Error releasing muxer: &quot; + e.getMessage());</span>
+<span class="nc" id="L169">        }</span>
+        try {
+<span class="nc bnc" id="L171" title="All 2 branches missed.">            if (encoder != null) {</span>
+<span class="nc" id="L172">                encoder.stop();</span>
+<span class="nc" id="L173">                encoder.release();</span>
+<span class="nc" id="L174">                encoder = null;</span>
+            }
+<span class="nc" id="L176">        } catch (Exception e) {</span>
+<span class="nc" id="L177">            Log.e(&quot;Encoder&quot;, &quot;Error releasing encoder: &quot; + e.getMessage());</span>
+<span class="nc" id="L178">        }</span>
+<span class="nc bnc" id="L179" title="All 2 branches missed.">        if (inputSurface != null) {</span>
+<span class="nc" id="L180">            inputSurface.release();</span>
+<span class="nc" id="L181">            inputSurface = null;</span>
+        }
+<span class="nc bnc" id="L183" title="All 4 branches missed.">        if (tempChunkFile != null &amp;&amp; tempChunkFile.exists()) {</span>
+<span class="nc" id="L184">            tempChunkFile.delete();</span>
+        }
+<span class="nc" id="L186">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ViewStreamActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.stream.ui</a> &gt; <span class="el_source">ViewStreamActivity.java</span></div><h1>ViewStreamActivity.java</h1><pre class="source lang-java linenums">
+package com.bigleagues.stream.ui;
+import android.net.Uri;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.TextView;
+import androidx.annotation.OptIn;
+import com.bigleagues.base.BaseAuthenticatedActivity;
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.BaseDataSource;
+import androidx.media3.datasource.DataSource;
+import androidx.media3.datasource.DataSpec;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.ProgressiveMediaSource;
+import androidx.media3.ui.PlayerView;
+
+import com.bigleagues.R;
+import com.bigleagues.data.ApiEndpoints;
+
+import java.io.IOException;
+import java.io.PipedInputStream;
+import java.io.PipedOutputStream;
+import java.util.LinkedList;
+import java.util.concurrent.TimeUnit;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.WebSocket;
+import okhttp3.WebSocketListener;
+import okio.ByteString;
+
+<span class="nc" id="L35">public class ViewStreamActivity extends BaseAuthenticatedActivity {</span>
+    public static final String EXTRA_LEAGUE_ID = &quot;LEAGUE_ID&quot;;
+    public static final String EXTRA_STREAM_ID = &quot;STREAM_ID&quot;;
+
+    private PlayerView playerView;
+    private ExoPlayer player;
+    private WebSocket webSocket;
+    private OkHttpClient client;
+    private PipedOutputStream pipedOutputStream;
+<span class="nc" id="L44">    private final LinkedList&lt;byte[]&gt; pendingChunks = new LinkedList&lt;&gt;();</span>
+<span class="nc" id="L45">    private boolean pipeReady = false;</span>
+<span class="nc" id="L46">    private long leagueId = -1;</span>
+<span class="nc" id="L47">    private long streamId = -1;</span>
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L51">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L52">        setContentView(R.layout.activity_view_stream);</span>
+
+<span class="nc" id="L54">        leagueId = getIntent().getLongExtra(EXTRA_LEAGUE_ID, -1);</span>
+<span class="nc" id="L55">        streamId = getIntent().getLongExtra(EXTRA_STREAM_ID, -1);</span>
+<span class="nc bnc" id="L56" title="All 4 branches missed.">        if (leagueId &lt;= 0 || streamId &lt;= 0) {</span>
+<span class="nc" id="L57">            ((TextView) findViewById(R.id.statusText)).setText(&quot;Missing league/stream context&quot;);</span>
+<span class="nc" id="L58">            findViewById(R.id.overlayLayout).setVisibility(View.VISIBLE);</span>
+<span class="nc" id="L59">            return;</span>
+        }
+
+<span class="nc" id="L62">        playerView = findViewById(R.id.playerView);</span>
+
+<span class="nc" id="L64">        findViewById(R.id.connectButton).setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L65">            ((TextView) findViewById(R.id.statusText)).setText(&quot;Connecting...&quot;);</span>
+<span class="nc" id="L66">            connectToStream();</span>
+<span class="nc" id="L67">        });</span>
+<span class="nc" id="L68">    }</span>
+
+    // ─── WebSocket ───────────────────────────────────────────────────────────────
+
+    private void connectToStream() {
+<span class="nc" id="L73">        client = new OkHttpClient.Builder()</span>
+<span class="nc" id="L74">                .readTimeout(0, TimeUnit.MILLISECONDS)</span>
+<span class="nc" id="L75">                .build();</span>
+
+<span class="nc" id="L77">        Request request = new Request.Builder()</span>
+<span class="nc" id="L78">                .url(ApiEndpoints.getStreamingUrl(leagueId, streamId))</span>
+<span class="nc" id="L79">                .build();</span>
+
+<span class="nc" id="L81">        webSocket = client.newWebSocket(request, new WebSocketListener() {</span>
+
+            @Override
+            public void onOpen(WebSocket ws, Response response) {
+<span class="nc" id="L85">                Log.d(&quot;WS View&quot;, &quot;Connected to stream&quot;);</span>
+<span class="nc" id="L86">                runOnUiThread(() -&gt; {</span>
+<span class="nc" id="L87">                    findViewById(R.id.statusText).setVisibility(View.GONE);</span>
+<span class="nc" id="L88">                    findViewById(R.id.overlayLayout).setVisibility(View.GONE);</span>
+<span class="nc" id="L89">                    initPlayer();</span>
+<span class="nc" id="L90">                });</span>
+<span class="nc" id="L91">            }</span>
+
+            @Override
+            public void onMessage(WebSocket ws, ByteString bytes) {
+<span class="nc" id="L95">                synchronized (pendingChunks) {</span>
+<span class="nc bnc" id="L96" title="All 4 branches missed.">                    if (pipeReady &amp;&amp; pipedOutputStream != null) {</span>
+<span class="nc" id="L97">                        writeToStream(bytes.toByteArray());</span>
+                    } else {
+<span class="nc" id="L99">                        Log.d(&quot;WS View&quot;, &quot;Pipe not ready, queuing chunk: &quot; + bytes.size() + &quot; bytes&quot;);</span>
+<span class="nc" id="L100">                        pendingChunks.add(bytes.toByteArray());</span>
+                    }
+<span class="nc" id="L102">                }</span>
+<span class="nc" id="L103">            }</span>
+
+            @Override
+            public void onFailure(WebSocket ws, Throwable t, Response response) {
+<span class="nc bnc" id="L107" title="All 2 branches missed.">                Log.e(&quot;WS View&quot;, &quot;Stream error: &quot; + (t != null ? t.getMessage() : &quot;null&quot;));</span>
+<span class="nc" id="L108">                runOnUiThread(() -&gt; {</span>
+<span class="nc" id="L109">                    ((TextView) findViewById(R.id.statusText)).setText(&quot;Connection failed. Tap to retry.&quot;);</span>
+<span class="nc" id="L110">                    findViewById(R.id.statusText).setVisibility(View.VISIBLE);</span>
+<span class="nc" id="L111">                    findViewById(R.id.overlayLayout).setVisibility(View.VISIBLE);</span>
+<span class="nc" id="L112">                });</span>
+<span class="nc" id="L113">            }</span>
+
+            @Override
+            public void onClosing(WebSocket ws, int code, String reason) {
+<span class="nc" id="L117">                ws.close(1000, null);</span>
+<span class="nc" id="L118">                Log.d(&quot;WS View&quot;, &quot;Stream closing: &quot; + reason);</span>
+<span class="nc" id="L119">                runOnUiThread(() -&gt;</span>
+<span class="nc" id="L120">                        ((TextView) findViewById(R.id.statusText)).setText(&quot;Stream ended&quot;)</span>
+                );
+<span class="nc" id="L122">            }</span>
+        });
+<span class="nc" id="L124">    }</span>
+
+    // ─── Pipe ────────────────────────────────────────────────────────────────────
+
+    private void writeToStream(byte[] data) {
+        try {
+<span class="nc" id="L130">            pipedOutputStream.write(data);</span>
+<span class="nc" id="L131">            pipedOutputStream.flush();</span>
+<span class="nc" id="L132">        } catch (IOException e) {</span>
+<span class="nc" id="L133">            Log.e(&quot;WS View&quot;, &quot;Failed to write bytes to pipe: &quot; + e.getMessage());</span>
+<span class="nc" id="L134">        }</span>
+<span class="nc" id="L135">    }</span>
+
+    // ─── Player ──────────────────────────────────────────────────────────────────
+
+    @OptIn(markerClass = UnstableApi.class)
+    private void initPlayer() {
+        try {
+<span class="nc" id="L142">            pipedOutputStream = new PipedOutputStream();</span>
+<span class="nc" id="L143">            StreamDataSource dataSource = new StreamDataSource(pipedOutputStream);</span>
+
+<span class="nc" id="L145">            DataSource.Factory dataSourceFactory = () -&gt; dataSource;</span>
+<span class="nc" id="L146">            ProgressiveMediaSource mediaSource = new ProgressiveMediaSource.Factory(dataSourceFactory)</span>
+<span class="nc" id="L147">                    .createMediaSource(MediaItem.fromUri(Uri.parse(&quot;stream://live&quot;)));</span>
+
+<span class="nc" id="L149">            player = new ExoPlayer.Builder(this).build();</span>
+<span class="nc" id="L150">            playerView.setPlayer(player);</span>
+<span class="nc" id="L151">            player.setMediaSource(mediaSource);</span>
+<span class="nc" id="L152">            player.prepare();</span>
+<span class="nc" id="L153">            player.play();</span>
+
+            // NOTE: pipeReady is NO longer set here — it moves to StreamDataSource.open()
+
+<span class="nc" id="L157">        } catch (Exception e) {</span>
+<span class="nc" id="L158">            Log.e(&quot;WS View&quot;, &quot;Failed to init player: &quot; + e.getMessage());</span>
+<span class="nc" id="L159">        }</span>
+<span class="nc" id="L160">    }</span>
+
+    // ─── Lifecycle ───────────────────────────────────────────────────────────────
+
+    @Override
+    protected void onPause() {
+<span class="nc" id="L166">        super.onPause();</span>
+<span class="nc bnc" id="L167" title="All 2 branches missed.">        if (player != null) player.pause();</span>
+<span class="nc" id="L168">    }</span>
+
+    @Override
+    protected void onResume() {
+<span class="nc" id="L172">        super.onResume();</span>
+<span class="nc bnc" id="L173" title="All 2 branches missed.">        if (player != null) player.play();</span>
+<span class="nc" id="L174">    }</span>
+
+    @Override
+    protected void onDestroy() {
+<span class="nc" id="L178">        super.onDestroy();</span>
+<span class="nc bnc" id="L179" title="All 2 branches missed.">        if (webSocket != null) webSocket.close(1000, &quot;Activity destroyed&quot;);</span>
+<span class="nc bnc" id="L180" title="All 2 branches missed.">        if (client != null) client.dispatcher().executorService().shutdown();</span>
+<span class="nc bnc" id="L181" title="All 2 branches missed.">        if (player != null) {</span>
+<span class="nc" id="L182">            player.release();</span>
+<span class="nc" id="L183">            player = null;</span>
+        }
+<span class="nc" id="L185">        synchronized (pendingChunks) {</span>
+<span class="nc" id="L186">            pipeReady = false;</span>
+<span class="nc" id="L187">            pendingChunks.clear();</span>
+<span class="nc" id="L188">        }</span>
+        try {
+<span class="nc bnc" id="L190" title="All 2 branches missed.">            if (pipedOutputStream != null) pipedOutputStream.close();</span>
+<span class="nc" id="L191">        } catch (IOException e) {</span>
+<span class="nc" id="L192">            Log.e(&quot;Viewer&quot;, &quot;Error closing pipe: &quot; + e.getMessage());</span>
+<span class="nc" id="L193">        }</span>
+<span class="nc" id="L194">    }</span>
+
+    // ─── StreamDataSource ────────────────────────────────────────────────────────
+
+    @UnstableApi
+    public class StreamDataSource extends BaseDataSource {
+
+        private PipedInputStream inputStream;
+        private final PipedOutputStream outputStream;
+
+<span class="nc" id="L204">        public StreamDataSource(PipedOutputStream outputStream) {</span>
+<span class="nc" id="L205">            super(false);</span>
+<span class="nc" id="L206">            this.outputStream = outputStream;</span>
+<span class="nc" id="L207">        }</span>
+
+        @Override
+        public long open(DataSpec dataSpec) throws IOException {
+            // Connect the pipe — this must happen before any writes
+<span class="nc" id="L212">            inputStream = new PipedInputStream(outputStream, 1024 * 1024);</span>
+
+            // Now the pipe is truly connected, safe to write
+<span class="nc" id="L215">            synchronized (pendingChunks) {</span>
+<span class="nc" id="L216">                pipeReady = true;</span>
+<span class="nc" id="L217">                Log.d(&quot;WS View&quot;, &quot;Pipe connected, draining &quot; + pendingChunks.size() + &quot; queued chunks&quot;);</span>
+<span class="nc bnc" id="L218" title="All 2 branches missed.">                for (byte[] chunk : pendingChunks) {</span>
+<span class="nc" id="L219">                    writeToStream(chunk);</span>
+<span class="nc" id="L220">                }</span>
+<span class="nc" id="L221">                pendingChunks.clear();</span>
+<span class="nc" id="L222">            }</span>
+
+<span class="nc" id="L224">            return C.LENGTH_UNSET;</span>
+        }
+
+        @Override
+        public int read(byte[] buffer, int offset, int length) throws IOException {
+<span class="nc bnc" id="L229" title="All 2 branches missed.">            if (inputStream == null) return C.RESULT_END_OF_INPUT;</span>
+<span class="nc" id="L230">            int bytesRead = inputStream.read(buffer, offset, length);</span>
+<span class="nc bnc" id="L231" title="All 2 branches missed.">            return bytesRead == -1 ? C.RESULT_END_OF_INPUT : bytesRead;</span>
+        }
+
+        @Override
+        public Uri getUri() {
+<span class="nc" id="L236">            return Uri.parse(&quot;stream://live&quot;);</span>
+        }
+
+        @Override
+        public void close() throws IOException {
+<span class="nc bnc" id="L241" title="All 2 branches missed.">            if (inputStream != null) inputStream.close();</span>
+<span class="nc" id="L242">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

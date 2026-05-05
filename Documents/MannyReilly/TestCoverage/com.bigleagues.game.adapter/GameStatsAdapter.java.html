@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameStatsAdapter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.game.adapter</a> &gt; <span class="el_source">GameStatsAdapter.java</span></div><h1>GameStatsAdapter.java</h1><pre class="source lang-java linenums">package com.bigleagues.game.adapter;
+
+import static android.view.View.INVISIBLE;
+
+import android.content.Context;
+import android.content.Intent;
+import android.util.Log;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.bigleagues.R;
+import com.bigleagues.game.api.GameStatsService;
+import com.bigleagues.game.model.Game;
+import com.bigleagues.game.model.GameStat;
+import com.bigleagues.game.ui.CreateGameActivity;
+import com.bigleagues.game.ui.GameInfoActivity;
+import com.bigleagues.game.ui.GamesActivity;
+import com.bigleagues.game.ui.SubmitStatsActivity;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class GameStatsAdapter extends RecyclerView.Adapter&lt;GameStatsAdapter.GameViewHolder&gt; {
+
+    private List&lt;GameStat&gt; statList;
+    private Context ctx;
+    GameStatsService service;
+    private int position;
+
+<span class="nc" id="L38">    public GameStatsAdapter(Context ctx, List&lt;GameStat&gt; statList) {</span>
+<span class="nc" id="L39">        this.service = new GameStatsService(ctx);</span>
+<span class="nc" id="L40">        this.ctx = ctx;</span>
+<span class="nc" id="L41">        this.statList = statList;</span>
+<span class="nc" id="L42">    }</span>
+
+    // Inflates item_game.xml for each item
+    @Override
+    public GameStatsAdapter.GameViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
+<span class="nc" id="L47">        View view = LayoutInflater.from(parent.getContext())</span>
+<span class="nc" id="L48">                .inflate(R.layout.item_game_stat, parent, false);</span>
+<span class="nc" id="L49">        return new GameStatsAdapter.GameViewHolder(view);</span>
+    }
+
+    // Binds data to the views in item_game.xml
+    @Override
+    public void onBindViewHolder(GameStatsAdapter.GameViewHolder holder, int position) {
+<span class="nc" id="L55">        int currentPos = holder.getAdapterPosition();</span>
+<span class="nc" id="L56">        GameStat stat = statList.get(position);</span>
+<span class="nc" id="L57">        holder.textType.setText(stat.statName);</span>
+<span class="nc" id="L58">        holder.textUser.setText(String.valueOf(stat.userID));</span>
+<span class="nc" id="L59">        holder.textValue.setText(String.valueOf(stat.statValue));</span>
+<span class="nc" id="L60">        holder.deleteStat.setOnClickListener(new View.OnClickListener() {</span>
+            @Override
+            public void onClick(View view) {
+<span class="nc" id="L63">                notifyItemRemoved(currentPos);</span>
+<span class="nc" id="L64">                statList.remove(currentPos);</span>
+<span class="nc" id="L65">                service.deleteStat(stat.id, new GameStatsService.Callback&lt;Long&gt;() {</span>
+                    @Override
+                    public void onSuccess(Long data) {
+<span class="nc" id="L68">                        Toast.makeText(ctx, &quot;Deleted&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L69">                    }</span>
+                    @Override
+                    public void onError(int statusCode, String message) {
+<span class="nc" id="L72">                        Toast.makeText(ctx, &quot;Failed to DELETE: &quot;+message, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L73">                    }</span>
+                });
+<span class="nc" id="L75">            }</span>
+        });
+<span class="nc" id="L77">        holder.editStat.setOnClickListener(new View.OnClickListener() {</span>
+            @Override
+            public void onClick(View view) {
+<span class="nc" id="L80">                String value = holder.textValue.getText().toString();</span>
+<span class="nc" id="L81">                stat.statValue = Integer.parseInt(value);</span>
+<span class="nc" id="L82">                Log.d(&quot;Volley&quot;, value);</span>
+<span class="nc" id="L83">                service.updateStat(stat, new GameStatsService.Callback&lt;Game&gt;() {</span>
+                    @Override
+                    public void onSuccess(Game data) {
+<span class="nc" id="L86">                        Toast.makeText(ctx, &quot;Updated&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L87">                    }</span>
+                    @Override
+                    public void onError(int statusCode, String message) {
+<span class="nc" id="L90">                        Toast.makeText(ctx, &quot;Failed to UPDATE: &quot;+message, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L91">                    }</span>
+                });
+<span class="nc" id="L93">            }</span>
+        });
+<span class="nc" id="L95">    }</span>
+
+    @Override
+<span class="nc" id="L98">    public int getItemCount() { return statList.size(); }</span>
+
+    // Holds references to views inside item_game.xml
+    static class GameViewHolder extends RecyclerView.ViewHolder {
+        TextView textType, textUser;
+        EditText textValue;
+        Button deleteStat, editStat;
+
+        public GameViewHolder(View itemView) {
+<span class="nc" id="L107">            super(itemView);</span>
+<span class="nc" id="L108">            textType = itemView.findViewById(R.id.textStatType);</span>
+<span class="nc" id="L109">            textUser = itemView.findViewById(R.id.textPlayerName);</span>
+<span class="nc" id="L110">            textValue = itemView.findViewById(R.id.textStatValue);</span>
+<span class="nc" id="L111">            deleteStat = itemView.findViewById(R.id.btnDeleteStat);</span>
+<span class="nc" id="L112">            editStat = itemView.findViewById(R.id.btnUpdateStat);</span>
+<span class="nc" id="L113">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

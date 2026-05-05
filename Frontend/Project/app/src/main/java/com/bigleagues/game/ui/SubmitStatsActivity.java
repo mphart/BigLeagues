@@ -13,6 +13,7 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.bigleagues.base.BaseAuthenticatedActivity;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -41,7 +42,7 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SubmitStatsActivity extends AppCompatActivity {
+public class SubmitStatsActivity extends BaseAuthenticatedActivity {
     private static final String DEBUG_LOG_FILE = "debug-092281.log";
     private static final String DEBUG_WORKSPACE_LOG_PATH = "C:\\Users\\Mason\\Desktop\\coms309\\2_sc_7\\Frontend\\Project\\debug-092281.log";
     private static final String DEBUG_SESSION_ID = "092281";
@@ -397,3 +398,4 @@ public class SubmitStatsActivity extends AppCompatActivity {
         }
     }
 }
+

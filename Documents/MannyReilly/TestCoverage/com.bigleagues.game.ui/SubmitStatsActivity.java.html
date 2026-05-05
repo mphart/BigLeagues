@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SubmitStatsActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.game.ui</a> &gt; <span class="el_source">SubmitStatsActivity.java</span></div><h1>SubmitStatsActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.game.ui;
+
+import android.content.Intent;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import com.bigleagues.base.BaseAuthenticatedActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.bigleagues.R;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.game.adapter.GameStatsAdapter;
+import com.bigleagues.game.api.GameService;
+import com.bigleagues.game.api.GameStatsService;
+import com.bigleagues.game.model.Game;
+import com.bigleagues.game.model.GameStat;
+
+import java.util.ArrayList;
+import java.util.List;
+
+<span class="nc" id="L29">public class SubmitStatsActivity extends BaseAuthenticatedActivity {</span>
+
+    TextView headingText;
+    Button addButton, submitButton, backButton;
+    RecyclerView statContainer;
+    Spinner spnStatType;
+    EditText edtStatValue;
+
+    GameStatsService statService;
+    GameService gameService;
+    SessionManager sessionManager;
+    Game currGame;
+
+    List&lt;GameStat&gt; statsList;
+
+    long gameID;
+    long leagueID;
+    long currentUserId;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L50">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L51">        setContentView(R.layout.activity_submit_stats);</span>
+
+<span class="nc" id="L53">        statService = new GameStatsService(this);</span>
+<span class="nc" id="L54">        gameService = new GameService(this);</span>
+<span class="nc" id="L55">        sessionManager = new SessionManager(this);</span>
+<span class="nc" id="L56">        statsList = new ArrayList&lt;GameStat&gt;();</span>
+<span class="nc" id="L57">        gameID = getIntent().getLongExtra(&quot;GAME_ID&quot;, -1);</span>
+<span class="nc" id="L58">        leagueID = getIntent().getLongExtra(&quot;LEAGUE_ID&quot;, -1);</span>
+<span class="nc" id="L59">        currentUserId = sessionManager.getUserId();</span>
+
+<span class="nc bnc" id="L61" title="All 4 branches missed.">        if (gameID &lt;= 0 || leagueID &lt;= 0) {</span>
+<span class="nc" id="L62">            Toast.makeText(this, &quot;Missing game or league context&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L63">            finish();</span>
+<span class="nc" id="L64">            return;</span>
+        }
+
+<span class="nc" id="L67">        gameService.getGame(gameID, new GameService.Callback&lt;Game&gt;() {</span>
+                    @Override
+                    public void onSuccess(Game data) {
+<span class="nc" id="L70">                        currGame = data;</span>
+<span class="nc" id="L71">                    }</span>
+                    @Override
+                    public void onError(int statusCode, String message) {
+<span class="nc" id="L74">                        Toast.makeText(SubmitStatsActivity.this, &quot;Failed to GET: &quot;+message, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L75">                        Intent intent = new Intent(SubmitStatsActivity.this, GamesActivity.class);</span>
+<span class="nc" id="L76">                        intent.putExtra(&quot;LEAGUE_ID&quot;, leagueID);</span>
+<span class="nc" id="L77">                        startActivity(intent);</span>
+<span class="nc" id="L78">                    }</span>
+                });
+
+        // Initializing UI components
+<span class="nc" id="L82">        bindViews();</span>
+
+<span class="nc" id="L84">        setOnClickListeners();</span>
+<span class="nc" id="L85">    }</span>
+
+    private void bindViews(){
+<span class="nc" id="L88">        headingText = findViewById(R.id.textSubmitGameStatsHeader);</span>
+<span class="nc" id="L89">        addButton = findViewById(R.id.btnSubmitGameStatsAdd);</span>
+<span class="nc" id="L90">        submitButton = findViewById(R.id.btnSubmitGameStatsSubmit);</span>
+<span class="nc" id="L91">        backButton = findViewById(R.id.btnSubmitGameStatsBack);</span>
+<span class="nc" id="L92">        statContainer = findViewById(R.id.recyclerSubmitStats);</span>
+
+<span class="nc" id="L94">        spnStatType = findViewById(R.id.spnSubmitGameStatsType);</span>
+<span class="nc" id="L95">        edtStatValue = findViewById(R.id.edtSubmitGameStatsUser);</span>
+
+<span class="nc" id="L97">        String[] states = {&quot;team1Score&quot;,&quot;team2Score&quot;,&quot;points&quot;,&quot;assists&quot;,&quot;minutesPlayed&quot;};</span>
+<span class="nc" id="L98">        ArrayAdapter&lt;String&gt; stateAdapter =</span>
+                new ArrayAdapter&lt;&gt;(
+                        this,
+                        android.R.layout.simple_spinner_item,
+                        states
+                );
+<span class="nc" id="L104">        stateAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);</span>
+<span class="nc" id="L105">        spnStatType.setAdapter(stateAdapter);</span>
+
+<span class="nc" id="L107">        headingText.setText(&quot;Submit stats for Match #&quot;+gameID);</span>
+
+<span class="nc" id="L109">        statContainer.setLayoutManager(new LinearLayoutManager(SubmitStatsActivity.this));</span>
+<span class="nc" id="L110">        GameStatsAdapter adapter = new GameStatsAdapter(SubmitStatsActivity.this, statsList);</span>
+<span class="nc" id="L111">        statContainer.setAdapter(adapter);</span>
+<span class="nc" id="L112">    }</span>
+
+    private void setOnClickListeners(){
+
+<span class="nc" id="L116">        backButton.setOnClickListener(new View.OnClickListener(){</span>
+            @Override
+            public void onClick(View view) {
+<span class="nc" id="L119">                Intent intent = new Intent(SubmitStatsActivity.this, GamesActivity.class);</span>
+<span class="nc" id="L120">                intent.putExtra(&quot;LEAGUE_ID&quot;, leagueID);</span>
+<span class="nc" id="L121">                startActivity(intent);</span>
+<span class="nc" id="L122">            }</span>
+        });
+
+<span class="nc" id="L125">        submitButton.setOnClickListener(new View.OnClickListener(){</span>
+            @Override
+            public void onClick(View view) {
+<span class="nc" id="L128">                statService.createStat(statsList, new GameStatsService.Callback&lt;Long&gt;(){</span>
+                    @Override
+                    public void onSuccess(Long data) {
+<span class="nc" id="L131">                        Intent intent = new Intent(SubmitStatsActivity.this, GamesActivity.class);</span>
+<span class="nc" id="L132">                        intent.putExtra(&quot;LEAGUE_ID&quot;, leagueID);</span>
+<span class="nc" id="L133">                        startActivity(intent);</span>
+<span class="nc" id="L134">                    }</span>
+                    @Override
+                    public void onError(int statusCode, String message) {
+<span class="nc" id="L137">                        Toast.makeText(SubmitStatsActivity.this, &quot;Failed to POST: &quot;+message, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L138">                        Intent intent = new Intent(SubmitStatsActivity.this, GamesActivity.class);</span>
+<span class="nc" id="L139">                        intent.putExtra(&quot;LEAGUE_ID&quot;, leagueID);</span>
+<span class="nc" id="L140">                        startActivity(intent);</span>
+<span class="nc" id="L141">                    }</span>
+                });
+
+<span class="nc" id="L144">                currGame.status = &quot;COMPLETED&quot;;</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">                if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {</span>
+<span class="nc" id="L146">                    gameService.updateGame(gameID, currGame, new GameService.Callback&lt;Game&gt;(){</span>
+                        @Override
+<span class="nc" id="L148">                        public void onSuccess(Game data) {}</span>
+                        @Override
+                        public void onError(int statusCode, String message) {
+<span class="nc" id="L151">                            Toast.makeText(SubmitStatsActivity.this, &quot;Failed to UPDATE: &quot;+message, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L152">                        }</span>
+                    });
+                }
+
+<span class="nc" id="L156">                Intent intent = new Intent(SubmitStatsActivity.this, GamesActivity.class);</span>
+<span class="nc" id="L157">                intent.putExtra(&quot;LEAGUE_ID&quot;, leagueID);</span>
+<span class="nc" id="L158">                startActivity(intent);</span>
+<span class="nc" id="L159">            }</span>
+        });
+
+<span class="nc" id="L162">        addButton.setOnClickListener(new View.OnClickListener(){</span>
+            @Override
+            public void onClick(View view) {
+<span class="nc" id="L165">                String statName = spnStatType.getSelectedItem().toString();</span>
+<span class="nc bnc" id="L166" title="All 4 branches missed.">                long userIdForStat = (&quot;team1Score&quot;.equals(statName) || &quot;team2Score&quot;.equals(statName))</span>
+<span class="nc" id="L167">                        ? -1</span>
+<span class="nc" id="L168">                        : currentUserId;</span>
+
+<span class="nc bnc" id="L170" title="All 6 branches missed.">                if (userIdForStat &lt; 0 &amp;&amp; !&quot;team1Score&quot;.equals(statName) &amp;&amp; !&quot;team2Score&quot;.equals(statName)) {</span>
+<span class="nc" id="L171">                    Toast.makeText(SubmitStatsActivity.this, &quot;Please sign in to submit player stats&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L172">                    return;</span>
+                }
+
+<span class="nc" id="L175">                statsList.add(new GameStat(</span>
+                     -1, // don't know the id
+                    gameID,
+                    userIdForStat,
+                    statName,
+<span class="nc" id="L180">                    Integer.parseInt(edtStatValue.getText().toString())</span>
+                ));
+<span class="nc" id="L182">                edtStatValue.setText(&quot;&quot;);</span>
+<span class="nc" id="L183">                statContainer.getAdapter().notifyDataSetChanged();</span>
+<span class="nc" id="L184">                statContainer.getAdapter().notifyItemInserted(statsList.size() - 1);</span>
+<span class="nc" id="L185">            }</span>
+        });
+<span class="nc" id="L187">    }</span>
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>
