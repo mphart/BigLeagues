@@ -1,0 +1,204 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > StreamSocket</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">bigleagues.leagues.stream</a>
+</div>
+
+<h1>Coverage Summary for Class: StreamSocket (bigleagues.leagues.stream)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">StreamSocket</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/7)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/14)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/28)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package bigleagues.leagues.stream;
+&nbsp;
+&nbsp;import java.io.IOException;
+&nbsp;import java.nio.ByteBuffer;
+&nbsp;import java.util.Set;
+&nbsp;import java.util.concurrent.ConcurrentHashMap;
+&nbsp;
+&nbsp;import jakarta.websocket.*;
+&nbsp;import jakarta.websocket.server.PathParam;
+&nbsp;import jakarta.websocket.server.ServerEndpoint;
+&nbsp;
+&nbsp;import org.slf4j.Logger;
+&nbsp;import org.slf4j.LoggerFactory;
+&nbsp;import org.springframework.stereotype.Controller;
+&nbsp;import org.springframework.web.socket.server.standard.SpringConfigurator;
+&nbsp;
+&nbsp;import com.github.f4b6a3.ulid.Ulid;
+&nbsp;
+&nbsp;@Controller
+&nbsp;@ServerEndpoint(value = &quot;/league/{id}/stream/{sid}/video&quot;)
+<b class="nc">&nbsp;public class StreamSocket {</b>
+&nbsp;
+<b class="nc">&nbsp;  private static final Logger logger = LoggerFactory.getLogger(StreamSocket.class);</b>
+&nbsp;
+<b class="nc">&nbsp;  private static final ConcurrentHashMap&lt;String, Set&lt;Session&gt;&gt; sessions = new ConcurrentHashMap&lt;&gt;();</b>
+<b class="nc">&nbsp;  private static final ConcurrentHashMap&lt;Session, String&gt; sessionStreamMap = new ConcurrentHashMap&lt;&gt;();</b>
+&nbsp;
+&nbsp;  @OnOpen
+&nbsp;  public void onOpen(Session session, @PathParam(&quot;id&quot;) String leagueId, @PathParam(&quot;sid&quot;) String streamId) {
+&nbsp;    try {
+<b class="nc">&nbsp;      Set&lt;Session&gt; ss = sessions.computeIfAbsent(streamId, k -&gt; ConcurrentHashMap.newKeySet());</b>
+<b class="nc">&nbsp;      ss.add(session);</b>
+<b class="nc">&nbsp;      sessionStreamMap.put(session, streamId);</b>
+&nbsp;
+<b class="nc">&nbsp;      session.setMaxBinaryMessageBufferSize(1024 * 1024);</b>
+&nbsp;
+<b class="nc">&nbsp;      logger.info(&quot;Session {} connected to VIDEO stream {}&quot;, session.getId(), streamId);</b>
+&nbsp;    } catch (IllegalArgumentException e) {
+<b class="nc">&nbsp;      closeSessionSafely(session, CloseReason.CloseCodes.CANNOT_ACCEPT, &quot;Invalid Stream ID&quot;);</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;  @OnMessage
+&nbsp;  public void onBinaryMessage(ByteBuffer frame, Session session, @PathParam(&quot;sid&quot;) String streamId) {
+&nbsp;    try {
+<b class="nc">&nbsp;      Set&lt;Session&gt; ss = sessions.get(streamId);</b>
+<b class="nc">&nbsp;      logger.error(&quot;Packet recv&quot;);</b>
+&nbsp;
+<b class="nc">&nbsp;      if (ss != null) {</b>
+<b class="nc">&nbsp;        for (Session s : ss) {</b>
+<b class="nc">&nbsp;          if (s.isOpen() &amp;&amp; !s.getId().equals(session.getId())) {</b>
+<b class="nc">&nbsp;            logger.error(&quot;Sending to Session &quot; + s.getId());</b>
+<b class="nc">&nbsp;            s.getAsyncRemote().sendBinary(frame);</b>
+&nbsp;          }
+&nbsp;        }
+&nbsp;      }
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      logger.error(&quot;Error routing video frame for stream {}&quot;, streamId, e);</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;  @OnClose
+&nbsp;  public void onClose(Session session) {
+<b class="nc">&nbsp;    String streamId = sessionStreamMap.remove(session);</b>
+<b class="nc">&nbsp;    if (streamId != null) {</b>
+<b class="nc">&nbsp;      Set&lt;Session&gt; ss = sessions.get(streamId);</b>
+<b class="nc">&nbsp;      if (ss != null) {</b>
+<b class="nc">&nbsp;        ss.remove(session);</b>
+<b class="nc">&nbsp;        if (ss.isEmpty()) {</b>
+<b class="nc">&nbsp;          sessions.remove(streamId);</b>
+&nbsp;        }
+&nbsp;      }
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;  @OnError
+&nbsp;  public void onError(Session session, Throwable throwable) {
+<b class="nc">&nbsp;    logger.error(&quot;Video WebSocket Error on session {}&quot;, session.getId(), throwable);</b>
+&nbsp;  }
+&nbsp;
+&nbsp;  private void closeSessionSafely(Session session, CloseReason.CloseCode code, String message) {
+&nbsp;    try {
+<b class="nc">&nbsp;      session.close(new CloseReason(code, message));</b>
+&nbsp;    } catch (IOException e) {
+<b class="nc">&nbsp;      logger.error(&quot;Failed to close session&quot;, e);</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-04-27 18:17</div>
+</div>
+</body>
+</html>

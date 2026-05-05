@@ -1,0 +1,183 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > WebSocketAuth</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">bigleagues.chat</a>
+</div>
+
+<h1>Coverage Summary for Class: WebSocketAuth (bigleagues.chat)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">WebSocketAuth</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/5)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/8)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/18)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package bigleagues.chat;
+&nbsp;/**
+&nbsp; * This class uses our bearer auth to protect the chats.
+&nbsp; * This stops anybody who isn&#39;t a registered user from using either chat websockets.
+&nbsp; * It also stops username spoofing as it pulls username from session info
+&nbsp; * @author Dylan Kramer
+&nbsp; */
+&nbsp;
+&nbsp;import bigleagues.auth.AccessToken;
+&nbsp;import bigleagues.leagues.LeagueMember;
+&nbsp;import bigleagues.leagues.LeagueMemberRepository;
+&nbsp;import bigleagues.users.User;
+&nbsp;import bigleagues.users.UserRepository;
+&nbsp;import jakarta.websocket.Session;
+&nbsp;import org.springframework.stereotype.Component;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Map;
+&nbsp;
+&nbsp;@Component
+&nbsp;public class WebSocketAuth {
+&nbsp;
+&nbsp;    private final UserRepository userRepository;
+&nbsp;    private final LeagueMemberRepository leagueMemberRepository;
+&nbsp;
+<b class="nc">&nbsp;    public WebSocketAuth(UserRepository userRepository, LeagueMemberRepository leagueMemberRepository) {</b>
+<b class="nc">&nbsp;        this.userRepository = userRepository;</b>
+<b class="nc">&nbsp;        this.leagueMemberRepository = leagueMemberRepository;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    public User requireUser(Session session){
+<b class="nc">&nbsp;        String token = extractToken(session);</b>
+<b class="nc">&nbsp;        AccessToken accessToken = AccessToken.parse(token);</b>
+<b class="nc">&nbsp;        Long userID = accessToken.getRequiredContent().getSub();</b>
+<b class="nc">&nbsp;        return userRepository.findById(userID).orElseThrow(() -&gt; new SecurityException(&quot;User not found&quot;));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    public String requireUsername(Session session) {
+<b class="nc">&nbsp;        return requireUser(session).getUsername();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    public void requireLeagueMembership(Session session, Long leagueId) {
+<b class="nc">&nbsp;        User user = requireUser(session);</b>
+&nbsp;
+<b class="nc">&nbsp;        boolean allowed = leagueMemberRepository.existsByLeague_Id_AndUser_Id(leagueId, user.getId());</b>
+<b class="nc">&nbsp;        if (!allowed) {</b>
+<b class="nc">&nbsp;            throw new SecurityException(&quot;User is not a member of this league&quot;);</b>
+&nbsp;        }
+&nbsp;    }
+&nbsp;    //Extracts bearer token from header
+&nbsp;    private String extractToken(Session session) {
+&nbsp;        //Grabs users session bearer token for auth
+<b class="nc">&nbsp;        String authHeader = (String) session.getUserProperties().get(&quot;Authorization&quot;);</b>
+&nbsp;
+<b class="nc">&nbsp;        if (authHeader == null || authHeader.isEmpty()) {</b>
+<b class="nc">&nbsp;            throw new SecurityException(&quot;Missing auth token&quot;);</b>
+&nbsp;        }
+<b class="nc">&nbsp;        if (!authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;            throw new SecurityException(&quot;Invalid auth header format&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="nc">&nbsp;        return authHeader.substring(7).trim();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;
+&nbsp;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-04-27 18:17</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,274 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > LeagueChatSocket</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">bigleagues.chat</a>
+</div>
+
+<h1>Coverage Summary for Class: LeagueChatSocket (bigleagues.chat)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">LeagueChatSocket</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/10)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/30)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/68)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package bigleagues.chat;
+&nbsp;/**
+&nbsp; * LeagueChatSocket for chatting across the league
+&nbsp; * @author Dylan Kramer
+&nbsp; */
+&nbsp;import jakarta.websocket.*;
+&nbsp;import jakarta.websocket.server.*;
+&nbsp;import org.slf4j.Logger;
+&nbsp;import org.slf4j.LoggerFactory;
+&nbsp;import org.springframework.http.HttpHeaders;
+&nbsp;import org.springframework.stereotype.Controller;
+&nbsp;import org.springframework.web.bind.annotation.RequestHeader;
+&nbsp;
+&nbsp;import java.io.IOException;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Map;
+&nbsp;import java.util.concurrent.ConcurrentHashMap;
+&nbsp;
+&nbsp;@Controller
+&nbsp;@ServerEndpoint(value = &quot;/chat/league/{leagueId}&quot;, configurator = AuthHandshakeConfig.class)
+<b class="nc">&nbsp;public class LeagueChatSocket {</b>
+&nbsp;
+<b class="nc">&nbsp;    private static Map&lt;Long, Map&lt;Session, String&gt;&gt; leagueSessionMap = new ConcurrentHashMap&lt;&gt;();</b>
+<b class="nc">&nbsp;    private static Map&lt;Long, Map&lt;String, Session&gt;&gt; leagueUsernameMap = new ConcurrentHashMap&lt;&gt;();</b>
+&nbsp;
+<b class="nc">&nbsp;    private final Logger logger = LoggerFactory.getLogger(LeagueChatSocket.class);</b>
+&nbsp;
+&nbsp;    @OnOpen
+&nbsp;    public void onOpen(Session session, @PathParam(&quot;leagueId&quot;) Long leagueId) throws IOException {
+&nbsp;        String username;
+&nbsp;        try {
+&nbsp;            //Websocket auth to make sure user is actually in the league before allowing chats
+<b class="nc">&nbsp;            WebSocketAuth auth = SpringContext.getBean(WebSocketAuth.class);</b>
+<b class="nc">&nbsp;            auth.requireLeagueMembership(session, leagueId);</b>
+<b class="nc">&nbsp;            username = auth.requireUsername(session);</b>
+&nbsp;        } catch (RuntimeException e) {
+<b class="nc">&nbsp;            logger.warn(&quot;[LeagueChat][onOpen] league={} auth failed: {}&quot;, leagueId, e.getMessage());</b>
+<b class="nc">&nbsp;            session.close(new CloseReason(CloseReason.CloseCodes.VIOLATED_POLICY, &quot;Unauthorized&quot;));</b>
+&nbsp;            return;
+&nbsp;        }
+&nbsp;
+<b class="nc">&nbsp;        logger.info(&quot;[LeagueChat][onOpen] league={} user={}&quot;, leagueId, username);</b>
+&nbsp;
+<b class="nc">&nbsp;        leagueSessionMap.computeIfAbsent(leagueId, k -&gt; new ConcurrentHashMap&lt;&gt;());</b>
+<b class="nc">&nbsp;        leagueUsernameMap.computeIfAbsent(leagueId, k -&gt; new ConcurrentHashMap&lt;&gt;());</b>
+&nbsp;
+<b class="nc">&nbsp;        if (leagueUsernameMap.get(leagueId).containsKey(username)) {</b>
+<b class="nc">&nbsp;            session.getBasicRemote().sendText(&quot;Username already connected to this league chat&quot;);</b>
+&nbsp;            session.close();
+&nbsp;            return;
+&nbsp;        }
+&nbsp;
+<b class="nc">&nbsp;        leagueSessionMap.get(leagueId).put(session, username);</b>
+<b class="nc">&nbsp;        leagueUsernameMap.get(leagueId).put(username, session);</b>
+&nbsp;
+<b class="nc">&nbsp;        String history = getChatHistory(&quot;LEAGUE&quot;, leagueId);</b>
+<b class="nc">&nbsp;        if (!history.isEmpty()) {</b>
+<b class="nc">&nbsp;            sendToUser(leagueId, username, history);</b>
+&nbsp;        }
+&nbsp;
+<b class="nc">&nbsp;        broadcast(leagueId, &quot;User &quot; + username + &quot; joined the league chat&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @OnMessage
+&nbsp;    public void onMessage(Session session, @PathParam(&quot;leagueId&quot;) Long leagueId, String message) throws IOException {
+<b class="nc">&nbsp;        Map&lt;Session, String&gt; sessionMap = leagueSessionMap.get(leagueId);</b>
+<b class="nc">&nbsp;        if (sessionMap == null) {</b>
+<b class="nc">&nbsp;            session.close(new CloseReason(CloseReason.CloseCodes.UNEXPECTED_CONDITION, &quot;Room not found&quot;));</b>
+&nbsp;            return;
+&nbsp;        }
+&nbsp;
+<b class="nc">&nbsp;        String username = sessionMap.get(session);</b>
+<b class="nc">&nbsp;        if (username == null) {</b>
+<b class="nc">&nbsp;            session.close(new CloseReason(CloseReason.CloseCodes.VIOLATED_POLICY, &quot;Unauthorized&quot;));</b>
+&nbsp;            return;
+&nbsp;        }
+&nbsp;
+<b class="nc">&nbsp;        logger.info(&quot;[LeagueChat][onMessage] league={} user={} msg={}&quot;, leagueId, username, message);</b>
+&nbsp;
+<b class="nc">&nbsp;        if (message.startsWith(&quot;@&quot;)) {</b>
+<b class="nc">&nbsp;            String[] parts = message.trim().split(&quot;\\s+&quot;, 2);</b>
+<b class="nc">&nbsp;            if (parts.length &lt; 2 || parts[0].length() &lt;= 1) {</b>
+<b class="nc">&nbsp;                sendToUser(leagueId, username, &quot;Invalid DM format. Use @username message&quot;);</b>
+&nbsp;                return;
+&nbsp;            }
+<b class="nc">&nbsp;            String targetUser = parts[0].substring(1);</b>
+<b class="nc">&nbsp;            String dm = parts[1].trim();</b>
+<b class="nc">&nbsp;            if (!leagueUsernameMap.get(leagueId).containsKey(targetUser)) {</b>
+<b class="nc">&nbsp;                sendToUser(leagueId, username, &quot;User not found: &quot; + targetUser);</b>
+&nbsp;                return;
+&nbsp;            }
+<b class="nc">&nbsp;            sendToUser(leagueId, targetUser, &quot;[DM from &quot; + username + &quot;]: &quot; + dm);</b>
+<b class="nc">&nbsp;            sendToUser(leagueId, username, &quot;[DM to &quot; + targetUser + &quot;]: &quot; + dm);</b>
+<b class="nc">&nbsp;            SpringContext.getBean(ChatMessageRepository.class)</b>
+<b class="nc">&nbsp;                    .save(new ChatMessage(&quot;LEAGUE&quot;, leagueId, username, dm, targetUser));</b>
+&nbsp;        } else {
+<b class="nc">&nbsp;            broadcast(leagueId, username + &quot;: &quot; + message);</b>
+<b class="nc">&nbsp;            SpringContext.getBean(ChatMessageRepository.class)</b>
+<b class="nc">&nbsp;                    .save(new ChatMessage(&quot;LEAGUE&quot;, leagueId, username, message));</b>
+&nbsp;        }
+&nbsp;    }
+&nbsp;
+&nbsp;    @OnClose
+&nbsp;    public void onClose(Session session, @PathParam(&quot;leagueId&quot;) Long leagueId) {
+<b class="nc">&nbsp;        Map&lt;Session, String&gt; sessionMap = leagueSessionMap.get(leagueId);</b>
+<b class="nc">&nbsp;        if (sessionMap == null) return;</b>
+&nbsp;
+<b class="nc">&nbsp;        String username = sessionMap.remove(session);</b>
+<b class="nc">&nbsp;        if (username == null) return;</b>
+&nbsp;
+<b class="nc">&nbsp;        logger.info(&quot;[LeagueChat][onClose] league={} user={}&quot;, leagueId, username);</b>
+&nbsp;
+<b class="nc">&nbsp;        Map&lt;String, Session&gt; usernameMap = leagueUsernameMap.get(leagueId);</b>
+<b class="nc">&nbsp;        if (usernameMap != null) {</b>
+<b class="nc">&nbsp;            usernameMap.remove(username);</b>
+&nbsp;        }
+&nbsp;
+<b class="nc">&nbsp;        broadcast(leagueId, username + &quot; left the league chat&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @OnError
+&nbsp;    public void onError(Session session, @PathParam(&quot;leagueId&quot;) Long leagueId, Throwable throwable) {
+<b class="nc">&nbsp;        String username = leagueSessionMap.getOrDefault(leagueId, Map.of()).get(session);</b>
+<b class="nc">&nbsp;        logger.error(&quot;[LeagueChat][onError] league={} user={} error={}&quot;, leagueId, username, throwable.getMessage());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private void sendToUser(Long leagueId, String username, String message) {
+<b class="nc">&nbsp;        Session s = leagueUsernameMap.getOrDefault(leagueId, new ConcurrentHashMap&lt;&gt;()).get(username);</b>
+<b class="nc">&nbsp;        if (s == null) return;</b>
+&nbsp;        try {
+<b class="nc">&nbsp;            s.getBasicRemote().sendText(message);</b>
+&nbsp;        } catch (IOException e) {
+<b class="nc">&nbsp;            logger.error(&quot;[LeagueChat] sendToUser error: {}&quot;, e.getMessage());</b>
+&nbsp;        }
+&nbsp;    }
+&nbsp;
+&nbsp;    private void broadcast(Long leagueId, String message) {
+<b class="nc">&nbsp;        Map&lt;Session, String&gt; sessions = leagueSessionMap.getOrDefault(leagueId, new ConcurrentHashMap&lt;&gt;());</b>
+<b class="nc">&nbsp;        sessions.forEach((s, u) -&gt; {</b>
+&nbsp;            try {
+<b class="nc">&nbsp;                s.getBasicRemote().sendText(message);</b>
+&nbsp;            } catch (IOException e) {
+<b class="nc">&nbsp;                logger.error(&quot;[LeagueChat] broadcast error: {}&quot;, e.getMessage());</b>
+&nbsp;            }
+&nbsp;        });
+&nbsp;    }
+&nbsp;
+&nbsp;    private String getChatHistory(String chatType, Long roomId) {
+<b class="nc">&nbsp;        List&lt;ChatMessage&gt; messages = SpringContext.getBean(ChatMessageRepository.class)</b>
+<b class="nc">&nbsp;                .findByChatTypeAndRoomIdAndRecipientUsernameIsNullOrderBySentAsc(chatType, roomId);</b>
+<b class="nc">&nbsp;        if (messages == null || messages.isEmpty()) return &quot;&quot;;</b>
+<b class="nc">&nbsp;        StringBuilder sb = new StringBuilder();</b>
+<b class="nc">&nbsp;        for (ChatMessage m : messages) {</b>
+<b class="nc">&nbsp;            sb.append(m.getUsername()).append(&quot;: &quot;).append(m.getContent()).append(&quot;\n&quot;);</b>
+&nbsp;        }
+<b class="nc">&nbsp;        return sb.toString();</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-04-27 18:17</div>
+</div>
+</body>
+</html>

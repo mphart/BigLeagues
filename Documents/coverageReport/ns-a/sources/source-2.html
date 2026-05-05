@@ -1,0 +1,402 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > GameStatController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">bigleagues.stats</a>
+</div>
+
+<h1>Coverage Summary for Class: GameStatController (bigleagues.stats)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">GameStatController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/6)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/60)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/100)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package bigleagues.stats;
+&nbsp;/**
+&nbsp; * CRUD endpoints for game statistics.
+&nbsp; * Supports any sport via flexible key-value stat entries (statName / statValue).
+&nbsp; * Stats are always tied to a specific game and optionally a user (player).
+&nbsp; *
+&nbsp; * @author Dylan Kramer
+&nbsp; */
+&nbsp;import bigleagues.Games.Game;
+&nbsp;import bigleagues.Games.GameRepository;
+&nbsp;import bigleagues.auth.AccessToken;
+&nbsp;import bigleagues.users.User;
+&nbsp;import bigleagues.users.UserRepository;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;
+&nbsp;import io.swagger.v3.oas.annotations.media.Content;
+&nbsp;import io.swagger.v3.oas.annotations.media.ExampleObject;
+&nbsp;import io.swagger.v3.oas.annotations.responses.ApiResponse;
+&nbsp;import io.swagger.v3.oas.annotations.responses.ApiResponses;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;import jakarta.transaction.Transactional;
+&nbsp;
+&nbsp;import org.springframework.http.HttpHeaders;
+&nbsp;import org.springframework.http.HttpStatus;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import java.util.ArrayList;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Map;
+&nbsp;
+&nbsp;@RestController
+&nbsp;@RequestMapping(&quot;/stats&quot;)
+&nbsp;@Tag(name = &quot;stats&quot;, description = &quot;Submit and retrieve per-player game statistics&quot;)
+&nbsp;public class GameStatController {
+&nbsp;
+&nbsp;  private final GameStatRepository gameStatRepo;
+&nbsp;  private final GameRepository gameRepository;
+&nbsp;  private final UserRepository userRepository;
+&nbsp;
+<b class="nc">&nbsp;  public GameStatController(GameStatRepository gameStatRepo, GameRepository gameRepository, UserRepository userRepository) {</b>
+<b class="nc">&nbsp;    this.gameStatRepo = gameStatRepo;</b>
+<b class="nc">&nbsp;    this.gameRepository = gameRepository;</b>
+<b class="nc">&nbsp;    this.userRepository = userRepository;</b>
+&nbsp;  }
+&nbsp;
+&nbsp;  @Operation(summary = &quot;Add stat entries&quot;, description = &quot;Creates one or more stat records. Each entry requires gameID, statName, and statValue. If userID is provided it is a player stat; if userID is null it is a game-level stat. Supports game stats, player stats, or a mix of both in one call. Requires a valid Bearer token.&quot;)
+&nbsp;  @ApiResponses({
+&nbsp;          @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Stats created successfully&quot;, content = @Content(mediaType = &quot;application/json&quot;, examples = @ExampleObject(value = &quot;[{\&quot;statID\&quot;: 1, \&quot;gameID\&quot;: 2, \&quot;userID\&quot;: null, \&quot;statName\&quot;: \&quot;team1Score\&quot;, \&quot;statValue\&quot;: 78.0}, {\&quot;statID\&quot;: 2, \&quot;gameID\&quot;: 2, \&quot;userID\&quot;: 5, \&quot;statName\&quot;: \&quot;points\&quot;, \&quot;statValue\&quot;: 22.0}]&quot;))),
+&nbsp;          @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Missing, malformed, or expired Bearer token&quot;, content = @Content(mediaType = &quot;text/plain&quot;, examples = @ExampleObject(value = &quot;Invalid or malformed Bearer token&quot;))),
+&nbsp;          @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Missing required fields in one or more entries&quot;, content = @Content(mediaType = &quot;text/plain&quot;, examples = @ExampleObject(value = &quot;Every entry must have gameID, statName, and statValue&quot;)))
+&nbsp;  })
+&nbsp;  /**
+&nbsp;   * Single POST for all stat creation. Accepts a JSON array with one or more entries.
+&nbsp;   * Supports game-level stats (no userID) and player stats (with userID) in the same call.
+&nbsp;   * EX:
+&nbsp;   * [
+&nbsp;   *   {&quot;gameID&quot;: 2, &quot;statName&quot;: &quot;team1Score&quot;, &quot;statValue&quot;: 78},
+&nbsp;   *   {&quot;gameID&quot;: 2, &quot;statName&quot;: &quot;team2Score&quot;, &quot;statValue&quot;: 64},
+&nbsp;   *   {&quot;gameID&quot;: 2, &quot;userID&quot;: 5, &quot;statName&quot;: &quot;points&quot;, &quot;statValue&quot;: 22},
+&nbsp;   *   {&quot;gameID&quot;: 2, &quot;userID&quot;: 5, &quot;statName&quot;: &quot;assists&quot;, &quot;statValue&quot;: 7}
+&nbsp;   * ]
+&nbsp;   */
+&nbsp;  @Transactional
+&nbsp;  @PostMapping
+&nbsp;  ResponseEntity&lt;?&gt; createStats(
+&nbsp;          @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+&nbsp;          @RequestBody List&lt;GameStatDTO&gt; body) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      String tokenString = authHeader.substring(7);</b>
+<b class="nc">&nbsp;      AccessToken.parse(tokenString);</b>
+&nbsp;
+<b class="nc">&nbsp;      if (body == null || body.isEmpty()) {</b>
+<b class="nc">&nbsp;        throw new IllegalArgumentException(&quot;Request body must contain at least one stat entry&quot;);</b>
+&nbsp;      }
+&nbsp;
+&nbsp;      //validation check; makes sure you actually enter in a stat
+<b class="nc">&nbsp;      for (GameStatDTO dto : body) {</b>
+<b class="nc">&nbsp;        if (dto.gameID() == null) {</b>
+<b class="nc">&nbsp;          throw new IllegalArgumentException(&quot;gameID is required&quot;);</b>
+&nbsp;        }
+<b class="nc">&nbsp;        if (dto.statName() == null || dto.statName().isBlank()) {</b>
+<b class="nc">&nbsp;          throw new IllegalArgumentException(&quot;statName is required&quot;);</b>
+&nbsp;        }
+<b class="nc">&nbsp;        if (dto.statValue() == null) {</b>
+<b class="nc">&nbsp;          throw new IllegalArgumentException(&quot;statValue is required&quot;);</b>
+&nbsp;        }
+&nbsp;      }
+&nbsp;
+&nbsp;      //Adds the game stats to the repo
+<b class="nc">&nbsp;      List&lt;GameStatDTO&gt; response = new ArrayList&lt;&gt;();</b>
+<b class="nc">&nbsp;      for (GameStatDTO dto : body) {</b>
+<b class="nc">&nbsp;        Game game = gameRepository.findByGameID(dto.gameID());</b>
+<b class="nc">&nbsp;        if (game == null) {</b>
+<b class="nc">&nbsp;          throw new IllegalArgumentException(&quot;Game with ID &quot; + dto.gameID() + &quot; does not exist&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="nc">&nbsp;        User user = null;</b>
+<b class="nc">&nbsp;        if (dto.userID() != null) {</b>
+<b class="nc">&nbsp;          user = userRepository.findById(dto.userID())</b>
+<b class="nc">&nbsp;                  .orElseThrow(() -&gt; new IllegalArgumentException(&quot;User with ID &quot; + dto.userID() + &quot; does not exist&quot;));</b>
+&nbsp;        }
+&nbsp;
+<b class="nc">&nbsp;        GameStat stat = new GameStat(game, user, dto.statName(), dto.statValue());</b>
+<b class="nc">&nbsp;        GameStat saved = gameStatRepo.save(stat);</b>
+<b class="nc">&nbsp;        response.add(new GameStatDTO(</b>
+<b class="nc">&nbsp;                saved.getStatID(),</b>
+<b class="nc">&nbsp;                saved.getGame().getGameID(),</b>
+<b class="nc">&nbsp;                saved.getUser() != null ? saved.getUser().getId() : null,</b>
+<b class="nc">&nbsp;                saved.getStatName(),</b>
+<b class="nc">&nbsp;                saved.getStatValue()));</b>
+&nbsp;      }
+<b class="nc">&nbsp;      return ResponseEntity.ok(response);</b>
+&nbsp;
+&nbsp;    } catch (SecurityException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());</b>
+&nbsp;    } catch (IllegalArgumentException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());</b>
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)</b>
+<b class="nc">&nbsp;              .body(e.getClass().getSimpleName() + &quot;: &quot; + e.getMessage());</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;  @Operation(summary = &quot;Get all stats for a game&quot;, description = &quot;Returns all stat entries (game-level and player) for the given game. Requires a valid Bearer token.&quot;)
+&nbsp;  @ApiResponses({
+&nbsp;          @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Successfully retrieved stats&quot;, content = @Content(mediaType = &quot;application/json&quot;, examples = @ExampleObject(value = &quot;[{\&quot;statID\&quot;: 1, \&quot;gameID\&quot;: 2, \&quot;userID\&quot;: 5, \&quot;statName\&quot;: \&quot;points\&quot;, \&quot;statValue\&quot;: 22.0}]&quot;))),
+&nbsp;          @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Missing, malformed, or expired Bearer token&quot;, content = @Content(mediaType = &quot;text/plain&quot;, examples = @ExampleObject(value = &quot;Invalid or malformed Bearer token&quot;)))
+&nbsp;  })
+&nbsp;  @GetMapping(&quot;/game/{gameID}&quot;)
+&nbsp;  ResponseEntity&lt;?&gt; getStatsByGame(
+&nbsp;          @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+&nbsp;          @PathVariable Long gameID) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      String tokenString = authHeader.substring(7);</b>
+<b class="nc">&nbsp;      AccessToken.parse(tokenString);</b>
+&nbsp;
+<b class="nc">&nbsp;      List&lt;GameStat&gt; stats = gameStatRepo.findAllByGame_GameID(gameID);</b>
+<b class="nc">&nbsp;      List&lt;GameStatDTO&gt; response = new ArrayList&lt;&gt;();</b>
+<b class="nc">&nbsp;      for (GameStat s : stats) {</b>
+<b class="nc">&nbsp;        response.add(new GameStatDTO(s.getStatID(), s.getGame().getGameID(), s.getUser() != null ? s.getUser().getId() : null, s.getStatName(), s.getStatValue()));</b>
+&nbsp;      }
+<b class="nc">&nbsp;      return ResponseEntity.ok(response);</b>
+&nbsp;
+&nbsp;    } catch (SecurityException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());</b>
+&nbsp;    } catch (IllegalArgumentException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());</b>
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)</b>
+<b class="nc">&nbsp;              .body(e.getClass().getSimpleName() + &quot;: &quot; + e.getMessage());</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;
+&nbsp;  @Operation(summary = &quot;Get all stats for a user across all games&quot;, description = &quot;Returns every stat entry for the given user. Requires a valid Bearer token.&quot;)
+&nbsp;  @ApiResponses({
+&nbsp;          @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Successfully retrieved stats&quot;, content = @Content(mediaType = &quot;application/json&quot;, examples = @ExampleObject(value = &quot;[{\&quot;statID\&quot;: 1, \&quot;gameID\&quot;: 2, \&quot;userID\&quot;: 5, \&quot;statName\&quot;: \&quot;points\&quot;, \&quot;statValue\&quot;: 22.0}]&quot;))),
+&nbsp;          @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Missing, malformed, or expired Bearer token&quot;, content = @Content(mediaType = &quot;text/plain&quot;, examples = @ExampleObject(value = &quot;Invalid or malformed Bearer token&quot;)))
+&nbsp;  })
+&nbsp;  @GetMapping(&quot;/user/{userID}&quot;)
+&nbsp;  ResponseEntity&lt;?&gt; getStatsByUser(
+&nbsp;          @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+&nbsp;          @PathVariable Long userID) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      String tokenString = authHeader.substring(7);</b>
+<b class="nc">&nbsp;      AccessToken.parse(tokenString);</b>
+&nbsp;
+<b class="nc">&nbsp;      List&lt;GameStat&gt; stats = gameStatRepo.findAllByUser_Id(userID);</b>
+<b class="nc">&nbsp;      List&lt;GameStatDTO&gt; response = new ArrayList&lt;&gt;();</b>
+<b class="nc">&nbsp;      for (GameStat s : stats) {</b>
+<b class="nc">&nbsp;        response.add(new GameStatDTO(s.getStatID(), s.getGame().getGameID(), s.getUser().getId(), s.getStatName(), s.getStatValue()));</b>
+&nbsp;      }
+<b class="nc">&nbsp;      return ResponseEntity.ok(response);</b>
+&nbsp;
+&nbsp;    } catch (SecurityException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());</b>
+&nbsp;    } catch (IllegalArgumentException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());</b>
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)</b>
+<b class="nc">&nbsp;              .body(e.getClass().getSimpleName() + &quot;: &quot; + e.getMessage());</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;  @Operation(summary = &quot;Get a stat by statID.&quot;, description = &quot;Returns a certain stat by ID. Requires a valid Bearer token.&quot;)
+&nbsp;  @ApiResponses({
+&nbsp;          @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Successfully retrieved stat&quot;, content = @Content(mediaType = &quot;application/json&quot;, examples = @ExampleObject(value = &quot;{ \&quot;statName\&quot;: \&quot;points\&quot;, \&quot;statValue\&quot;: 22.0}&quot;))),
+&nbsp;          @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Missing, malformed, or expired Bearer token&quot;, content = @Content(mediaType = &quot;text/plain&quot;, examples = @ExampleObject(value = &quot;Invalid or malformed Bearer token&quot;)))
+&nbsp;  })
+&nbsp;  @PutMapping(&quot;/{statID}&quot;)
+&nbsp;  ResponseEntity&lt;?&gt; updateStat(
+&nbsp;          @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+&nbsp;          @RequestBody GameStatDTO body,
+&nbsp;          @PathVariable Long statID) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      String tokenString = authHeader.substring(7);</b>
+<b class="nc">&nbsp;      AccessToken.parse(tokenString);</b>
+&nbsp;
+<b class="nc">&nbsp;      GameStat stat = gameStatRepo.findByStatID(statID);</b>
+<b class="nc">&nbsp;      if (stat == null) {</b>
+<b class="nc">&nbsp;        throw new IllegalArgumentException(&quot;No stat found with ID &quot; + statID);</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      if (body.statName() != null &amp;&amp; !body.statName().isBlank()) {</b>
+<b class="nc">&nbsp;        stat.setStatName(body.statName());</b>
+&nbsp;      }
+<b class="nc">&nbsp;      if (body.statValue() != null) {</b>
+<b class="nc">&nbsp;        stat.setStatValue(body.statValue());</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      GameStat saved = gameStatRepo.save(stat);</b>
+<b class="nc">&nbsp;      return ResponseEntity.ok(new GameStatDTO(</b>
+<b class="nc">&nbsp;              saved.getStatID(),</b>
+<b class="nc">&nbsp;              saved.getGame().getGameID(),</b>
+<b class="nc">&nbsp;              saved.getUser() != null ? saved.getUser().getId() : null,</b>
+<b class="nc">&nbsp;              saved.getStatName(),</b>
+<b class="nc">&nbsp;              saved.getStatValue()));</b>
+&nbsp;
+&nbsp;    } catch (SecurityException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());</b>
+&nbsp;    } catch (IllegalArgumentException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());</b>
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)</b>
+<b class="nc">&nbsp;              .body(e.getClass().getSimpleName() + &quot;: &quot; + e.getMessage());</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;
+&nbsp;  @Operation(summary = &quot;Delete a single stat entry&quot;, description = &quot;Deletes the stat with the given ID. Requires a valid Bearer token.&quot;)
+&nbsp;  @ApiResponses({
+&nbsp;          @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Stat deleted successfully&quot;, content = @Content(mediaType = &quot;application/json&quot;, examples = @ExampleObject(value = &quot;{\&quot;message\&quot;: \&quot;Deleted successfully\&quot;}&quot;))),
+&nbsp;          @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Missing, malformed, or expired Bearer token&quot;, content = @Content(mediaType = &quot;text/plain&quot;, examples = @ExampleObject(value = &quot;Invalid or malformed Bearer token&quot;))),
+&nbsp;          @ApiResponse(responseCode = &quot;400&quot;, description = &quot;No stat found with the given ID&quot;, content = @Content(mediaType = &quot;text/plain&quot;, examples = @ExampleObject(value = &quot;No stat with that ID&quot;)))
+&nbsp;  })
+&nbsp;  @DeleteMapping(&quot;/{statID}&quot;)
+&nbsp;  ResponseEntity&lt;?&gt; deleteStat(
+&nbsp;          @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+&nbsp;          @PathVariable Long statID) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      String tokenString = authHeader.substring(7);</b>
+<b class="nc">&nbsp;      AccessToken.parse(tokenString);</b>
+&nbsp;
+<b class="nc">&nbsp;      GameStat stat = gameStatRepo.findByStatID(statID);</b>
+<b class="nc">&nbsp;      if (stat == null) {</b>
+<b class="nc">&nbsp;        throw new IllegalArgumentException(&quot;No stat with that ID&quot;);</b>
+&nbsp;      }
+<b class="nc">&nbsp;      gameStatRepo.delete(stat);</b>
+<b class="nc">&nbsp;      return ResponseEntity.ok(Map.of(&quot;message&quot;, &quot;Deleted successfully&quot;));</b>
+&nbsp;
+&nbsp;    } catch (SecurityException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());</b>
+&nbsp;    } catch (IllegalArgumentException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());</b>
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)</b>
+<b class="nc">&nbsp;              .body(e.getClass().getSimpleName() + &quot;: &quot; + e.getMessage());</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-04-27 18:17</div>
+</div>
+</body>
+</html>

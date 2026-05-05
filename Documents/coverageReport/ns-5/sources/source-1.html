@@ -1,0 +1,315 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > AccessToken</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">bigleagues.auth</a>
+</div>
+
+<h1>Coverage Summary for Class: AccessToken (bigleagues.auth)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">AccessToken</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/5)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/6)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/47)
+  </span>
+</td>
+</tr>
+  <tr>
+    <td class="name">AccessToken$Header</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/2)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/8)
+  </span>
+</td>
+  </tr>
+  <tr>
+    <td class="name">AccessToken$MContent</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/2)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/8)
+  </span>
+</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/9)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/6)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/63)
+  </span>
+</td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package bigleagues.auth;
+&nbsp;
+&nbsp;import bigleagues.KeyManager;
+&nbsp;import lombok.Getter;
+&nbsp;import org.json.JSONObject;
+&nbsp;
+&nbsp;import javax.crypto.Mac;
+&nbsp;import javax.crypto.spec.SecretKeySpec;
+&nbsp;import java.security.MessageDigest;
+&nbsp;import java.time.Instant;
+&nbsp;import java.util.*;
+&nbsp;
+&nbsp;public class AccessToken {
+&nbsp;
+<b class="nc">&nbsp;  private static final Base64.Encoder B64_ENC = Base64.getUrlEncoder().withoutPadding();</b>
+<b class="nc">&nbsp;  private static final Base64.Decoder B64_DEC = Base64.getUrlDecoder();</b>
+&nbsp;
+&nbsp;  private static final String HMAC_ALG = &quot;HmacSHA256&quot;;
+&nbsp;
+<b class="nc">&nbsp;  private static HashSet&lt;AccessToken&gt; issued = new HashSet&lt;&gt;();</b>
+&nbsp;
+&nbsp;  private class Header {
+&nbsp;    public KeyManager.Key key;
+<b class="nc">&nbsp;    public String alg = &quot;HS256&quot;;</b>
+&nbsp;
+<b class="nc">&nbsp;    Header(KeyManager.Key key) {</b>
+<b class="nc">&nbsp;      this.key = key;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    public String toBase64String() {
+<b class="nc">&nbsp;      JSONObject obj = new JSONObject();</b>
+<b class="nc">&nbsp;      obj.put(&quot;kid&quot;, Integer.toHexString(this.key.getId()));</b>
+<b class="nc">&nbsp;      obj.put(&quot;alg&quot;, alg);</b>
+<b class="nc">&nbsp;      obj.put(&quot;typ&quot;, &quot;JWT&quot;);</b>
+&nbsp;
+<b class="nc">&nbsp;      return B64_ENC.encodeToString(obj.toString().getBytes());</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;  @Getter
+&nbsp;  public class MContent {
+&nbsp;    long exp;
+&nbsp;    long iat;
+&nbsp;    Long sub;
+&nbsp;
+<b class="nc">&nbsp;    MContent(Long sub, int lifetime) {</b>
+<b class="nc">&nbsp;      Instant now = Instant.now();</b>
+<b class="nc">&nbsp;      this.iat = now.getEpochSecond();</b>
+<b class="nc">&nbsp;      this.exp = now.plusSeconds(lifetime).getEpochSecond();</b>
+<b class="nc">&nbsp;      this.sub = sub;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    void inject(JSONObject obj) {
+<b class="nc">&nbsp;      obj.put(&quot;iat&quot;, this.iat);</b>
+<b class="nc">&nbsp;      obj.put(&quot;exp&quot;, this.exp);</b>
+<b class="nc">&nbsp;      obj.put(&quot;sub&quot;, this.sub);</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;  @Getter
+&nbsp;  private Header hdr;
+&nbsp;
+&nbsp;  @Getter
+&nbsp;  private MContent requiredContent;
+&nbsp;
+<b class="nc">&nbsp;  public JSONObject content = new JSONObject();</b>
+&nbsp;
+<b class="nc">&nbsp;  public AccessToken(Long sub) {</b>
+<b class="nc">&nbsp;    KeyManager.Key k = KeyManager.getKey(&quot;accessToken&quot;);</b>
+<b class="nc">&nbsp;    this.hdr = new Header(k);</b>
+<b class="nc">&nbsp;    this.requiredContent = new MContent(sub, 60 * 60);</b>
+&nbsp;  }
+&nbsp;
+<b class="nc">&nbsp;  private AccessToken() {</b>
+&nbsp;  }
+&nbsp;
+&nbsp;  public String toBase64String() {
+&nbsp;    try {
+<b class="nc">&nbsp;      String headerB64 = this.hdr.toBase64String();</b>
+&nbsp;
+<b class="nc">&nbsp;      this.requiredContent.inject(content);</b>
+<b class="nc">&nbsp;      String payloadB64 = B64_ENC.encodeToString(content.toString().getBytes());</b>
+&nbsp;
+<b class="nc">&nbsp;      String signingInput = headerB64 + &quot;.&quot; + payloadB64;</b>
+&nbsp;
+<b class="nc">&nbsp;      Mac mac = Mac.getInstance(HMAC_ALG);</b>
+<b class="nc">&nbsp;      mac.init(new SecretKeySpec(this.hdr.key.getKey(), HMAC_ALG));</b>
+&nbsp;
+<b class="nc">&nbsp;      byte[] sig = mac.doFinal(signingInput.getBytes());</b>
+&nbsp;
+<b class="nc">&nbsp;      String sigB64 = B64_ENC.encodeToString(sig);</b>
+&nbsp;
+<b class="nc">&nbsp;      return signingInput + &quot;.&quot; + sigB64;</b>
+&nbsp;
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      throw new RuntimeException(e);</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;  public static AccessToken parse(String tokenStr) {
+<b class="nc">&nbsp;    String[] parts = tokenStr.split(&quot;\\.&quot;);</b>
+<b class="nc">&nbsp;    if (parts.length != 3) {</b>
+<b class="nc">&nbsp;      throw new IllegalArgumentException(&quot;Invalid JWT format. Expected 3 parts.&quot;);</b>
+&nbsp;    }
+&nbsp;
+<b class="nc">&nbsp;    String headerB64 = parts[0];</b>
+<b class="nc">&nbsp;    String payloadB64 = parts[1];</b>
+<b class="nc">&nbsp;    String signatureB64 = parts[2];</b>
+&nbsp;
+<b class="nc">&nbsp;    JSONObject headerObj = new JSONObject(new String(B64_DEC.decode(headerB64)));</b>
+<b class="nc">&nbsp;    JSONObject payloadObj = new JSONObject(new String(B64_DEC.decode(payloadB64)));</b>
+&nbsp;
+<b class="nc">&nbsp;    KeyManager.Key k = KeyManager.getKey(&quot;accessToken&quot;);</b>
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      Mac mac = Mac.getInstance(HMAC_ALG);</b>
+<b class="nc">&nbsp;      mac.init(new SecretKeySpec(k.getKey(), HMAC_ALG));</b>
+<b class="nc">&nbsp;      String signingInput = headerB64 + &quot;.&quot; + payloadB64;</b>
+<b class="nc">&nbsp;      byte[] expectedSigBytes = mac.doFinal(signingInput.getBytes());</b>
+<b class="nc">&nbsp;      String expectedSigB64 = B64_ENC.encodeToString(expectedSigBytes);</b>
+&nbsp;
+<b class="nc">&nbsp;      if (!MessageDigest.isEqual(expectedSigB64.getBytes(), signatureB64.getBytes())) {</b>
+<b class="nc">&nbsp;        throw new SecurityException(&quot;Invalid token signature&quot;);</b>
+&nbsp;      }
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      throw new RuntimeException(&quot;Error verifying JWT signature&quot;, e);</b>
+&nbsp;    }
+&nbsp;
+<b class="nc">&nbsp;    long exp = payloadObj.getLong(&quot;exp&quot;);</b>
+<b class="nc">&nbsp;    if (Instant.now().getEpochSecond() &gt; exp) {</b>
+<b class="nc">&nbsp;      throw new SecurityException(&quot;Token has expired&quot;);</b>
+&nbsp;    }
+&nbsp;
+<b class="nc">&nbsp;    AccessToken token = new AccessToken();</b>
+<b class="nc">&nbsp;    token.hdr = token.new Header(k);</b>
+<b class="nc">&nbsp;    token.hdr.alg = headerObj.optString(&quot;alg&quot;, &quot;HS256&quot;);</b>
+&nbsp;
+<b class="nc">&nbsp;    token.requiredContent = token.new MContent(payloadObj.getLong(&quot;sub&quot;), 0);</b>
+<b class="nc">&nbsp;    token.requiredContent.iat = payloadObj.getLong(&quot;iat&quot;);</b>
+<b class="nc">&nbsp;    token.requiredContent.exp = exp;</b>
+&nbsp;
+<b class="nc">&nbsp;    token.content = payloadObj;</b>
+&nbsp;
+<b class="nc">&nbsp;    return token;</b>
+&nbsp;  }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-04-27 18:17</div>
+</div>
+</body>
+</html>
