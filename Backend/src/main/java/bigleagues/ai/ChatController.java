@@ -17,12 +17,13 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Chat endpoints for the Android client.
  * Endpoints:
- * POST /api/ai/chat/stream – streams the reply as SSE token events
- * DELETE /api/ai/chat/{id} – wipes conversation memory
+ *   POST /api/ai/chat/stream   – streams the reply as SSE token events
+ *   DELETE /api/ai/chat/{id}     – wipes conversation memory
  *
  * @author Dylan Kramer
  */
@@ -41,23 +42,19 @@ public class ChatController {
   private final KeyService keyService;
   private final UserRepository userRepo;
 
-  public ChatController(OllamaService ollama,
-      ConversationStore conversations,
-      OllamaProperties props,
-      AppContextService appContext, KeyService keyService, UserRepository userRepo) {
+  public ChatController(OllamaService ollama, ConversationStore conversations, OllamaProperties props, AppContextService appContext, KeyService keyService, UserRepository userRepo) {
     this.ollama = ollama;
     this.conversations = conversations;
     this.props = props;
     this.appContext = appContext;
-
     this.keyService = keyService;
     this.userRepo = userRepo;
   }
 
   @PostMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
   public SseEmitter stream(
-      @Valid @RequestBody ChatRequest req,
-      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
+          @Valid @RequestBody ChatRequest req,
+          @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
 
     Long userId = requireUserId(authHeader);
 
@@ -65,18 +62,18 @@ public class ChatController {
     List<OllamaDto.Message> history = conversations.history(req.conversationId());
     if (history.isEmpty() && props.systemPrompt() != null && !props.systemPrompt().isBlank()) {
       conversations.append(req.conversationId(),
-          new OllamaDto.Message("system", props.systemPrompt()));
+              new OllamaDto.Message("system", props.systemPrompt()));
     }
     conversations.append(req.conversationId(),
-        new OllamaDto.Message("user", req.message()));
+            new OllamaDto.Message("user", req.message()));
 
     List<OllamaDto.Message> stored = List.copyOf(history);
     OllamaDto.Message dataMsg = new OllamaDto.Message("system", appContext.buildSnapshot(userId));
 
     List<OllamaDto.Message> outgoing = new ArrayList<>(stored.size() + 2);
     if (!stored.isEmpty() && "system".equals(stored.get(0).role())) {
-      outgoing.add(stored.get(0)); // persona prompt
-      outgoing.add(dataMsg); // live data snapshot
+      outgoing.add(stored.get(0));                        // persona prompt
+      outgoing.add(dataMsg);                              // live data snapshot
       outgoing.addAll(stored.subList(1, stored.size())); // prior turns
     } else {
       outgoing.add(dataMsg);
@@ -91,44 +88,43 @@ public class ChatController {
     // Subscribe to the Flux on a virtual thread so we never block the
     // servlet thread. Each token is pushed directly into the emitter.
     ollama.streamChat(outgoing)
-        .subscribe(
-            chunk -> {
-              try {
-                full.append(chunk);
-                emitter.send(SseEmitter.event()
-                    .name("token")
-                    .data(chunk));
-              } catch (Exception e) {
-                log.warn("Failed to send token to client: {}", e.getMessage());
-                emitter.complete();
-              }
-            },
-            err -> {
-              // Use complete() not completeWithError() — completeWithError triggers
-              // Spring's exception handler which tries to serialize a LinkedHashMap
-              // as text/event-stream and throws HttpMessageNotWritableException.
-              log.error("Ollama stream error for conversation={}: {}",
-                  req.conversationId(), err.getMessage());
-              try {
-                emitter.send(SseEmitter.event()
-                    .name("error")
-                    .data("Sorry, something went wrong."));
-              } catch (Exception ignored) {
-              }
-              emitter.complete();
-            },
-            () -> {
-              // Persist the full reply to conversation history.
-              if (!full.isEmpty()) {
-                conversations.append(req.conversationId(),
-                    new OllamaDto.Message("assistant", full.toString()));
-              }
-              try {
-                emitter.send(SseEmitter.event().name("done").data(""));
-              } catch (Exception ignored) {
-              }
-              emitter.complete();
-            });
+            .subscribe(
+                    chunk -> {
+                      try {
+                        full.append(chunk);
+                        emitter.send(SseEmitter.event()
+                                .name("token")
+                                .data(Map.of("text", chunk), MediaType.APPLICATION_JSON));
+                      } catch (Exception e) {
+                        log.warn("Failed to send token to client: {}", e.getMessage());
+                        emitter.complete();
+                      }
+                    },
+                    err -> {
+                      // Use complete() not completeWithError() — completeWithError triggers
+                      // Spring's exception handler which tries to serialize a LinkedHashMap
+                      // as text/event-stream and throws HttpMessageNotWritableException.
+                      log.error("Ollama stream error for conversation={}: {}",
+                              req.conversationId(), err.getMessage());
+                      try {
+                        emitter.send(SseEmitter.event()
+                                .name("error")
+                                .data(Map.of("message", "Sorry, something went wrong."), MediaType.APPLICATION_JSON));
+                      } catch (Exception ignored) {}
+                      emitter.complete();
+                    },
+                    () -> {
+                      // Persist the full reply to conversation history.
+                      if (!full.isEmpty()) {
+                        conversations.append(req.conversationId(),
+                                new OllamaDto.Message("assistant", full.toString()));
+                      }
+                      try {
+                        emitter.send(SseEmitter.event().name("done").data(Map.of(), MediaType.APPLICATION_JSON));
+                      } catch (Exception ignored) {}
+                      emitter.complete();
+                    }
+            );
 
     return emitter;
   }
@@ -136,8 +132,8 @@ public class ChatController {
   // Wipes memory for a conversation. Call on logout or "New Chat".
   @DeleteMapping("/{conversationId}")
   public void reset(
-      @PathVariable String conversationId,
-      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
+          @PathVariable String conversationId,
+          @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
     requireUserId(authHeader); // auth check
     conversations.clear(conversationId);
   }
@@ -150,18 +146,17 @@ public class ChatController {
       User user = AccessToken.getUser(userRepo, authHeader, keyService);
       if (!Permissions.check_or(user.getPermissions(), Permissions.requires(Permissions.Role.AI_CHAT)))
         throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-            "You are not allowed");
-
+                "You are not allowed");
       return user.getId();
     } catch (IllegalArgumentException e) {
       throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-          "Invalid or malformed Bearer token");
+              "Invalid or malformed Bearer token");
     } catch (SecurityException e) {
       throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-          "Invalid or expired token: " + e.getMessage());
+              "Invalid or expired token: " + e.getMessage());
     } catch (Exception e) {
       throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-          "Token validation failed");
+              "Token validation failed");
     }
   }
 }
