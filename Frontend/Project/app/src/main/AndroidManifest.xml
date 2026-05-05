@@ -77,6 +77,9 @@
         <activity
             android:name=".stream.ui.ViewStreamActivity"
             android:exported="false" />
+        <activity android:name=".bet.ui.CashOutActivity" android:exported="false" />
+        <activity android:name=".bet.ui.PlaceBetActivity" android:exported="false" />
+        <activity android:name=".bet.ui.ViewBetActivity" android:exported="false" />
         <activity
             android:name=".HomeActivity"
             android:exported="false" />
