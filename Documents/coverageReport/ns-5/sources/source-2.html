@@ -1,0 +1,202 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > AuthController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">bigleagues.auth</a>
+</div>
+
+<h1>Coverage Summary for Class: AuthController (bigleagues.auth)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">AuthController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/2)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/10)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/16)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package bigleagues.auth;
+&nbsp;
+&nbsp;import java.nio.charset.StandardCharsets;
+&nbsp;import java.util.Base64;
+&nbsp;
+&nbsp;import org.springframework.beans.factory.annotation.Autowired;
+&nbsp;import org.springframework.http.HttpStatus;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.web.bind.annotation.GetMapping;
+&nbsp;import org.springframework.web.bind.annotation.RequestHeader;
+&nbsp;import org.springframework.web.bind.annotation.RestController;
+&nbsp;
+&nbsp;import bigleagues.users.User;
+&nbsp;import bigleagues.users.UserRepository;
+&nbsp;
+&nbsp;// --- Added Swagger Imports ---
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.Parameter;
+&nbsp;import io.swagger.v3.oas.annotations.responses.ApiResponse;
+&nbsp;import io.swagger.v3.oas.annotations.responses.ApiResponses;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;
+&nbsp;/**
+&nbsp; * REST controller responsible for handling user authentication.
+&nbsp; * Provides an endpoint to authenticate users and issue access tokens
+&nbsp; * via Basic Authentication.
+&nbsp; *
+&nbsp; * @author Brady Bangasser
+&nbsp; */
+&nbsp;@RestController
+&nbsp;@Tag(name = &quot;Authentication&quot;, description = &quot;Endpoints for user login and token generation&quot;)
+<b class="nc">&nbsp;public class AuthController {</b>
+&nbsp;
+&nbsp;  @Autowired
+&nbsp;  UserRepository ur;
+&nbsp;
+&nbsp;  /**
+&nbsp;   * Authenticates a user using Basic Authentication credentials and generates an
+&nbsp;   * access token.
+&nbsp;   * &lt;p&gt;
+&nbsp;   * Expects an {@code Authorization} header in the format:
+&nbsp;   * {@code Basic &lt;base64-encoded-credentials&gt;},
+&nbsp;   * where the credentials are {@code username:password}.
+&nbsp;   */
+&nbsp;  @Operation(summary = &quot;Login and retrieve access token&quot;, description = &quot;Authenticates a user via Basic Authentication (username:password) and returns a Base64 encoded access token.&quot;)
+&nbsp;  @ApiResponses(value = {
+&nbsp;      @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Successfully authenticated, token returned&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Invalid Basic Auth format or incorrect credentials&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Missing or invalid Authorization header&quot;)
+&nbsp;  })
+&nbsp;  @GetMapping(&quot;/auth/tok&quot;)
+&nbsp;  public ResponseEntity&lt;String&gt; login(
+&nbsp;      @Parameter(description = &quot;Basic Auth header (e.g., &#39;Basic dXNlcm5hbWU6cGFzc3dvcmQ=&#39;)&quot;) @RequestHeader(value = org.springframework.http.HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.toLowerCase().startsWith(&quot;basic &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(&quot;Missing or invalid Authorization header&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      String base64Credentials = authHeader.substring(6).trim();</b>
+&nbsp;
+<b class="nc">&nbsp;      byte[] decodedBytes = Base64.getDecoder().decode(base64Credentials);</b>
+<b class="nc">&nbsp;      String credentials = new String(decodedBytes, StandardCharsets.UTF_8);</b>
+&nbsp;
+<b class="nc">&nbsp;      final String[] values = credentials.split(&quot;:&quot;, 2);</b>
+&nbsp;
+<b class="nc">&nbsp;      if (values.length != 2) {</b>
+<b class="nc">&nbsp;        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(&quot;Invalid Basic Auth format&quot;);</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      String username = values[0];</b>
+<b class="nc">&nbsp;      String password = values[1];</b>
+&nbsp;
+<b class="nc">&nbsp;      User user = ur.findByUsername(username);</b>
+&nbsp;
+<b class="nc">&nbsp;      if (user != null &amp;&amp; user.getPassword().getPassword().equals(password)) {</b>
+<b class="nc">&nbsp;        return ResponseEntity.ok(new AccessToken(user.getId()).toBase64String());</b>
+&nbsp;      } else {
+<b class="nc">&nbsp;        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(&quot;Failed to decode Basic Auth header&quot;);</b>
+&nbsp;      }
+&nbsp;
+&nbsp;    } catch (IllegalArgumentException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(&quot;Failed to decode Basic Auth header&quot;);</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-04-27 18:17</div>
+</div>
+</body>
+</html>

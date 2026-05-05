@@ -1,0 +1,328 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > UserController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">bigleagues.users</a>
+</div>
+
+<h1>Coverage Summary for Class: UserController (bigleagues.users)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">UserController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/5)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/46)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/67)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package bigleagues.users;
+&nbsp;
+&nbsp;import bigleagues.auth.AccessToken;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.media.Content;
+&nbsp;import io.swagger.v3.oas.annotations.media.ExampleObject;
+&nbsp;import io.swagger.v3.oas.annotations.responses.ApiResponse;
+&nbsp;import io.swagger.v3.oas.annotations.responses.ApiResponses;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;import jakarta.transaction.Transactional;
+&nbsp;import jakarta.validation.Valid;
+&nbsp;
+&nbsp;import bigleagues.leagues.*;
+&nbsp;
+&nbsp;import org.springframework.http.*;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import java.util.Map;
+&nbsp;
+&nbsp;/**
+&nbsp; * REST controller for managing user accounts and profiles.
+&nbsp; * Provides endpoints to create, read, update, and delete users,
+&nbsp; * as well as retrieve data associated with the currently authenticated user.
+&nbsp; *
+&nbsp; * @author Brady Bangasser
+&nbsp; * @author Dylan Kramer
+&nbsp; */
+&nbsp;@RestController
+&nbsp;@Tag(name = &quot;Users&quot;, description = &quot;CRUD operations for users&quot;)
+&nbsp;public class UserController {
+&nbsp;
+&nbsp;  private final UserRepository userRepository;
+&nbsp;  private final LeagueRepository leagueRepository;
+&nbsp;  private final LeagueMemberRepository leagueMemberRepository;
+&nbsp;
+&nbsp;  /**
+&nbsp;   * Constructs a new {@code UserController} with the specified repositories.
+&nbsp;   *
+&nbsp;   * @param userRepository   the repository used for user data access operations
+&nbsp;   * @param leagueRepository the repository used for league data access operations
+&nbsp;   */
+&nbsp;  public UserController(UserRepository userRepository, LeagueRepository leagueRepository,
+<b class="nc">&nbsp;      LeagueMemberRepository leagueMemberRepository) {</b>
+<b class="nc">&nbsp;    this.userRepository = userRepository;</b>
+<b class="nc">&nbsp;    this.leagueRepository = leagueRepository;</b>
+<b class="nc">&nbsp;    this.leagueMemberRepository = leagueMemberRepository;</b>
+&nbsp;  }
+&nbsp;
+&nbsp;  @Operation(summary = &quot;Get current user&quot;, description = &quot;Returns the profile of the currently authenticated user based on their Bearer token.&quot;)
+&nbsp;  @ApiResponses({
+&nbsp;      @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Successfully retrieved current user&quot;, content = @Content(mediaType = &quot;application/json&quot;, examples = @ExampleObject(value = &quot;{\&quot;id\&quot;: 1, \&quot;username\&quot;: \&quot;dkramer1\&quot;, \&quot;email\&quot;: \&quot;dkramer1@iastate.edu\&quot;}&quot;))),
+&nbsp;      @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Missing, malformed, or expired Bearer token&quot;, content = @Content(mediaType = &quot;text/plain&quot;, examples = @ExampleObject(value = &quot;Invalid or expired token: &lt;reason&gt;&quot;))),
+&nbsp;      @ApiResponse(responseCode = &quot;404&quot;, description = &quot;User not found&quot;, content = @Content(mediaType = &quot;text/plain&quot;, examples = @ExampleObject(value = &quot;User not found&quot;))),
+&nbsp;      @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Malformed token&quot;, content = @Content(mediaType = &quot;text/plain&quot;, examples = @ExampleObject(value = &quot;Malformed token&quot;)))
+&nbsp;  })
+&nbsp;  @GetMapping(&quot;/user&quot;)
+&nbsp;  public ResponseEntity&lt;?&gt; getCurrentUser(
+&nbsp;      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(&quot;Missing or invalid Bearer token&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      String tokenString = authHeader.substring(7);</b>
+<b class="nc">&nbsp;      AccessToken token = AccessToken.parse(tokenString);</b>
+&nbsp;
+<b class="nc">&nbsp;      Long userId = token.getRequiredContent().getSub();</b>
+&nbsp;
+<b class="nc">&nbsp;      User user = userRepository.findById(userId).get();</b>
+&nbsp;
+<b class="nc">&nbsp;      if (user == null) {</b>
+<b class="nc">&nbsp;        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(&quot;User not found&quot;);</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      UserDTO response = new UserDTO(user.getId(), user.getUsername(), user.getEmail());</b>
+&nbsp;
+<b class="nc">&nbsp;      return ResponseEntity.ok(response);</b>
+&nbsp;
+&nbsp;    } catch (SecurityException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(&quot;Invalid or expired token: &quot; + e.getMessage());</b>
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(&quot;Malformed token&quot;);</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;  @Operation(summary = &quot;Update current user&quot;, description = &quot;Updates the username, email, and/or password of the currently authenticated user. To change the password, currentPassword must also be provided.&quot;)
+&nbsp;  @ApiResponses({
+&nbsp;      @ApiResponse(responseCode = &quot;200&quot;, description = &quot;User updated successfully&quot;, content = @Content(mediaType = &quot;application/json&quot;, examples = @ExampleObject(value = &quot;{\&quot;id\&quot;: 1, \&quot;username\&quot;: \&quot;newUsername\&quot;, \&quot;email\&quot;: \&quot;newemail@iastate.edu\&quot;}&quot;))),
+&nbsp;      @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Missing, malformed, or expired Bearer token&quot;, content = @Content(mediaType = &quot;text/plain&quot;, examples = @ExampleObject(value = &quot;Invalid or expired token&quot;))),
+&nbsp;      @ApiResponse(responseCode = &quot;403&quot;, description = &quot;Incorrect current password provided&quot;, content = @Content(mediaType = &quot;text/plain&quot;, examples = @ExampleObject(value = &quot;Incorrect current password&quot;))),
+&nbsp;      @ApiResponse(responseCode = &quot;404&quot;, description = &quot;User not found&quot;, content = @Content(mediaType = &quot;text/plain&quot;, examples = @ExampleObject(value = &quot;User not found&quot;))),
+&nbsp;      @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Current password missing when updating password, or other bad request&quot;, content = @Content(mediaType = &quot;text/plain&quot;, examples = @ExampleObject(value = &quot;Current password is required to set a new password&quot;))) })
+&nbsp;  @Transactional
+&nbsp;  @PutMapping(&quot;/user&quot;)
+&nbsp;  public ResponseEntity&lt;?&gt; updateCurrentUser(
+&nbsp;      @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
+&nbsp;      @Valid @RequestBody UserUpdateDTO updateRequest) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(&quot;Missing or invalid Bearer token&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      String tokenString = authHeader.substring(7);</b>
+<b class="nc">&nbsp;      AccessToken token = AccessToken.parse(tokenString);</b>
+<b class="nc">&nbsp;      Long userId = token.getRequiredContent().getSub();</b>
+&nbsp;
+<b class="nc">&nbsp;      User user = userRepository.findById(userId).get();</b>
+<b class="nc">&nbsp;      if (user == null) {</b>
+<b class="nc">&nbsp;        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(&quot;User not found&quot;);</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      boolean isUpdated = false;</b>
+&nbsp;
+<b class="nc">&nbsp;      if (updateRequest.username() != null &amp;&amp; !updateRequest.username().isBlank()) {</b>
+<b class="nc">&nbsp;        user.setUsername(updateRequest.username());</b>
+<b class="nc">&nbsp;        isUpdated = true;</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      if (updateRequest.email() != null &amp;&amp; !updateRequest.email().isBlank()) {</b>
+<b class="nc">&nbsp;        user.setEmail(updateRequest.email());</b>
+<b class="nc">&nbsp;        isUpdated = true;</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      if (updateRequest.password() != null &amp;&amp; !updateRequest.password().isBlank()) {</b>
+&nbsp;
+<b class="nc">&nbsp;        if (updateRequest.currentPassword() == null || updateRequest.currentPassword().isBlank()) {</b>
+<b class="nc">&nbsp;          return ResponseEntity.status(HttpStatus.BAD_REQUEST)</b>
+<b class="nc">&nbsp;              .body(&quot;Current password is required to set a new password&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="nc">&nbsp;        if (!updateRequest.currentPassword().equals(user.getPassword().getPassword())) {</b>
+<b class="nc">&nbsp;          return ResponseEntity.status(HttpStatus.FORBIDDEN).body(&quot;Incorrect current password&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="nc">&nbsp;        user.getPassword().setPassword(updateRequest.password());</b>
+<b class="nc">&nbsp;        isUpdated = true;</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      if (isUpdated) {</b>
+<b class="nc">&nbsp;        userRepository.save(user);</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      UserDTO response = new UserDTO(user.getId(), user.getUsername(), user.getEmail());</b>
+<b class="nc">&nbsp;      return ResponseEntity.ok(response);</b>
+&nbsp;
+&nbsp;    } catch (SecurityException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(&quot;Invalid or expired token&quot;);</b>
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(&quot;Failed to update profile: &quot; + e.getMessage());</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;  @Operation(summary = &quot;Create a user&quot;, description = &quot;Registers a new user account. Username and email must be unique.&quot;)
+&nbsp;  @ApiResponses({
+&nbsp;      @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Account created successfully&quot;, content = @Content(mediaType = &quot;application/json&quot;, examples = @ExampleObject(value = &quot;{\&quot;message\&quot;: \&quot;account created successfully\&quot;}&quot;))),
+&nbsp;      @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Missing required fields, duplicate username, or duplicate email&quot;, content = @Content(mediaType = &quot;application/json&quot;, examples = @ExampleObject(value = &quot;{\&quot;error\&quot;: \&quot;Bad request\&quot;, \&quot;message\&quot;: \&quot;Username already exists.\&quot;}&quot;)))
+&nbsp;  })
+&nbsp;  @Transactional
+&nbsp;  @PostMapping(path = &quot;/user&quot;)
+&nbsp;  public ResponseEntity&lt;Map&lt;String, String&gt;&gt; createUser(@RequestBody UserUpdateDTO req) {
+<b class="nc">&nbsp;    if (req == null)</b>
+&nbsp;      // Returns JSON objects
+<b class="nc">&nbsp;      return ResponseEntity.badRequest()</b>
+<b class="nc">&nbsp;          .body(Map.of(&quot;error&quot;, &quot;Bad request&quot;, &quot;message&quot;, &quot;Format issues; fill in all fieldsß.&quot;));</b>
+<b class="nc">&nbsp;    if (req.username() == null || req.password() == null || req.email() == null)</b>
+&nbsp;      // Returns JSON objects
+<b class="nc">&nbsp;      return ResponseEntity.badRequest()</b>
+<b class="nc">&nbsp;          .body(Map.of(&quot;error&quot;, &quot;Bad request&quot;, &quot;message&quot;, &quot;Format issues; fill in all fields.&quot;));</b>
+&nbsp;    // Duplicate username checking
+<b class="nc">&nbsp;    if (userRepository.existsByUsername(req.username()))</b>
+&nbsp;      // Returns JSON objects
+<b class="nc">&nbsp;      return ResponseEntity.badRequest().body(Map.of(&quot;error&quot;, &quot;Bad request&quot;, &quot;message&quot;, &quot;Username already exists.&quot;));</b>
+&nbsp;
+&nbsp;    // Duplicate email checking. account won&#39;t be created
+<b class="nc">&nbsp;    if (userRepository.existsByEmail(req.email()))</b>
+&nbsp;      // Returns JSON objects
+<b class="nc">&nbsp;      return ResponseEntity.badRequest().body(Map.of(&quot;error&quot;, &quot;Bad request&quot;, &quot;message&quot;, &quot;Email already in use.&quot;));</b>
+&nbsp;    // Creates a user in userRepo and saves it
+<b class="nc">&nbsp;    User user = new User(req.name(), req.username(), req.email(), req.state(), req.zipcode());</b>
+&nbsp;    // Creates an entry in UserCredentialsrepo, sets username and pass, and saves it
+<b class="nc">&nbsp;    Password credentials = new Password();</b>
+<b class="nc">&nbsp;    credentials.setPassword(req.password());</b>
+<b class="nc">&nbsp;    credentials.setUser(user);</b>
+<b class="nc">&nbsp;    user.setPassword(credentials);</b>
+<b class="nc">&nbsp;    user.setUsername(req.username());</b>
+&nbsp;
+<b class="nc">&nbsp;    userRepository.save(user); // Gets the user ID</b>
+<b class="nc">&nbsp;    return ResponseEntity.ok(Map.of(&quot;message&quot;, &quot;account created successfully&quot;));</b>
+&nbsp;  }
+&nbsp;
+&nbsp;  @Operation(summary = &quot;Delete a user&quot;, description = &quot;Deletes the user account with the given username.&quot;)
+&nbsp;  @ApiResponses({
+&nbsp;      @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Account deleted successfully&quot;, content = @Content(mediaType = &quot;application/json&quot;, examples = @ExampleObject(value = &quot;{\&quot;message\&quot;: \&quot;Account deleted successfully\&quot;}&quot;))),
+&nbsp;      @ApiResponse(responseCode = &quot;404&quot;, description = &quot;Username not found&quot;, content = @Content(mediaType = &quot;application/json&quot;, examples = @ExampleObject(value = &quot;{\&quot;message\&quot;: \&quot;username doesn&#39;t exist\&quot;}&quot;)))
+&nbsp;  })
+&nbsp;  // Delete a user using their username
+&nbsp;  // Format: DELETE /users/{username}
+&nbsp;  @Transactional
+&nbsp;  @DeleteMapping(path = &quot;/user/{username}&quot;)
+&nbsp;  ResponseEntity&lt;Map&lt;String, String&gt;&gt; deleteUser(@PathVariable String username) {
+<b class="nc">&nbsp;    if (!userRepository.existsByUsername(username)) {</b>
+&nbsp;      // Returns a NOT FOUND, meaning username doesn&#39;t exist
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(&quot;message&quot;, &quot;username doesn&#39;t exist&quot;));</b>
+&nbsp;    }
+<b class="nc">&nbsp;    userRepository.deleteByUsername(username);</b>
+&nbsp;    // Returns JSON object
+<b class="nc">&nbsp;    return ResponseEntity.ok(Map.of(&quot;message&quot;, &quot;Account deleted successfully&quot;));</b>
+&nbsp;  }
+&nbsp;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-04-27 18:17</div>
+</div>
+</body>
+</html>

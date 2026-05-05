@@ -1,0 +1,454 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > LeagueRuleController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">bigleagues.leagues.rules</a>
+</div>
+
+<h1>Coverage Summary for Class: LeagueRuleController (bigleagues.leagues.rules)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">LeagueRuleController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/11)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/32)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/89)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package bigleagues.leagues.rules;
+&nbsp;
+&nbsp;import org.hibernate.annotations.NotFound;
+&nbsp;import org.springframework.data.crossstore.ChangeSetPersister.NotFoundException;
+&nbsp;import org.springframework.http.*;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import bigleagues.auth.AccessToken;
+&nbsp;import bigleagues.leagues.League;
+&nbsp;import bigleagues.leagues.LeagueRepository;
+&nbsp;import bigleagues.users.User;
+&nbsp;import bigleagues.users.UserRepository;
+&nbsp;import jakarta.transaction.Transactional;
+&nbsp;
+&nbsp;import java.util.*;
+&nbsp;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.Parameter;
+&nbsp;import io.swagger.v3.oas.annotations.responses.ApiResponse;
+&nbsp;import io.swagger.v3.oas.annotations.responses.ApiResponses;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;
+&nbsp;/**
+&nbsp; * REST Controller for managing the rules and regulations associated with
+&nbsp; * specific leagues.
+&nbsp; * Provides endpoints for creating, retrieving, and updating league-specific
+&nbsp; * rule structures.
+&nbsp; *
+&nbsp; * @author Brady Bangasser
+&nbsp; */
+&nbsp;@RestController
+&nbsp;@Tag(name = &quot;League Rules&quot;, description = &quot;Endpoints for managing rules and regulations of specific leagues&quot;)
+&nbsp;public class LeagueRuleController {
+&nbsp;
+&nbsp;  /** Repository for performing CRUD operations on LeagueRule entities. */
+&nbsp;  private final LeagueRuleRepository leagueRuleRepository;
+&nbsp;
+&nbsp;  /** Repository for accessing user data and validating identity via tokens. */
+&nbsp;  private final UserRepository userRepository;
+&nbsp;
+&nbsp;  /**
+&nbsp;   * Repository for managing league entities and establishing rule relationships.
+&nbsp;   */
+&nbsp;  private final LeagueRepository leagueRepository;
+&nbsp;
+&nbsp;  /**
+&nbsp;   * Constructs a new LeagueRuleController with required repository dependencies.
+&nbsp;   *
+&nbsp;   * @param leagueRuleRepository the repository for league rules
+&nbsp;   * @param userRepository       the repository for user management
+&nbsp;   * @param leagueRepository     the repository for league data
+&nbsp;   */
+&nbsp;  public LeagueRuleController(LeagueRuleRepository leagueRuleRepository, UserRepository userRepository,
+<b class="nc">&nbsp;      LeagueRepository leagueRepository) {</b>
+<b class="nc">&nbsp;    this.leagueRuleRepository = leagueRuleRepository;</b>
+<b class="nc">&nbsp;    this.userRepository = userRepository;</b>
+<b class="nc">&nbsp;    this.leagueRepository = leagueRepository;</b>
+&nbsp;  }
+&nbsp;
+&nbsp;  /**
+&nbsp;   * Creates a new rule for a specific league and persists it to the database.
+&nbsp;   * &lt;p&gt;
+&nbsp;   * This endpoint requires a valid Bearer token in the Authorization header.
+&nbsp;   * It validates the user&#39;s existence and maps the provided rule data to the
+&nbsp;   * specified league ID.
+&nbsp;   * &lt;/p&gt;
+&nbsp;   */
+&nbsp;  @Operation(summary = &quot;Create a new league rule&quot;, description = &quot;Adds a new rule to a specific league. Requires Bearer token authentication.&quot;)
+&nbsp;  @ApiResponses(value = {
+&nbsp;      @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Rule successfully created&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Invalid request data or unexpected error&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Unauthorized - Missing or invalid Bearer token&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;404&quot;, description = &quot;League not found&quot;)
+&nbsp;  })
+&nbsp;  @PostMapping(&quot;/league/{id}/rule&quot;)
+&nbsp;  public ResponseEntity&lt;?&gt; postLeagueRule(
+&nbsp;      @Parameter(description = &quot;Bearer token for authorization&quot;) @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+&nbsp;      @Parameter(description = &quot;The unique ID of the league receiving the rule&quot;) @PathVariable(&quot;id&quot;) Long leagueId,
+&nbsp;      @RequestBody LeagueRuleDTO leagueRuleCreation) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      String tokenString = authHeader.substring(7);</b>
+<b class="nc">&nbsp;      AccessToken token = AccessToken.parse(tokenString);</b>
+&nbsp;
+<b class="nc">&nbsp;      User user = userRepository.findById(token.getRequiredContent().getSub())</b>
+<b class="nc">&nbsp;          .orElseThrow(() -&gt; new IllegalArgumentException(</b>
+<b class="nc">&nbsp;              &quot;User with ID &quot; + token.getRequiredContent().getSub() + &quot; does not exist&quot;));</b>
+&nbsp;
+&nbsp;      // TODO: Authenticate that the user has administrative permissions for this
+&nbsp;      // specific league
+&nbsp;
+<b class="nc">&nbsp;      Optional&lt;League&gt; l = leagueRepository.findById(leagueId);</b>
+&nbsp;
+<b class="nc">&nbsp;      if (l.isEmpty()) {</b>
+<b class="nc">&nbsp;        throw new NotFoundException();</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      LeagueRule lr = new LeagueRule(l.get(), leagueRuleCreation.rule());</b>
+&nbsp;
+<b class="nc">&nbsp;      leagueRuleRepository.save(lr);</b>
+&nbsp;
+<b class="nc">&nbsp;      return ResponseEntity.ok(leagueRuleCreation);</b>
+&nbsp;
+&nbsp;    } catch (SecurityException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());</b>
+&nbsp;    } catch (IllegalArgumentException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());</b>
+&nbsp;    } catch (NotFoundException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());</b>
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(&quot;An unexpected error occurred.&quot;);</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;  /**
+&nbsp;   * Retrieves all rules associated with a specific league.
+&nbsp;   * &lt;p&gt;
+&nbsp;   * This endpoint requires a valid Bearer token in the Authorization header.
+&nbsp;   * It validates the user&#39;s existence and returns a list of rules for the
+&nbsp;   * specified league ID.
+&nbsp;   * &lt;/p&gt;
+&nbsp;   */
+&nbsp;  @Operation(summary = &quot;Get a league&#39;s rules&quot;, description = &quot;Retrieves all rules for a specific league. Requires Bearer token authentication.&quot;)
+&nbsp;  @ApiResponses(value = {
+&nbsp;      @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Rules successfully retrieved&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Invalid request data or unexpected error&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Unauthorized - Missing or invalid Bearer token&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;404&quot;, description = &quot;League not found&quot;)
+&nbsp;  })
+&nbsp;  @GetMapping(&quot;/league/{id}/rules&quot;)
+&nbsp;  public ResponseEntity&lt;?&gt; getLeagueRule(
+&nbsp;      @Parameter(description = &quot;Bearer token for authorization&quot;) @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+&nbsp;      @Parameter(description = &quot;The unique ID of the league whose rules are being retrieved&quot;) @PathVariable(&quot;id&quot;) Long leagueId) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      String tokenString = authHeader.substring(7);</b>
+<b class="nc">&nbsp;      AccessToken token = AccessToken.parse(tokenString);</b>
+&nbsp;
+<b class="nc">&nbsp;      User user = userRepository.findById(token.getRequiredContent().getSub())</b>
+<b class="nc">&nbsp;          .orElseThrow(() -&gt; new IllegalArgumentException(</b>
+<b class="nc">&nbsp;              &quot;User with ID &quot; + token.getRequiredContent().getSub() + &quot; does not exist&quot;));</b>
+&nbsp;
+<b class="nc">&nbsp;      Optional&lt;League&gt; l = leagueRepository.findById(leagueId);</b>
+&nbsp;
+<b class="nc">&nbsp;      if (l.isEmpty()) {</b>
+<b class="nc">&nbsp;        throw new NotFoundException();</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      List&lt;LeagueRule&gt; llr = leagueRuleRepository.findByLeague(l.get());</b>
+<b class="nc">&nbsp;      List&lt;LeagueRule.LeagueRuleDTO&gt; ret = new ArrayList&lt;&gt;();</b>
+&nbsp;
+<b class="nc">&nbsp;      for (LeagueRule lr : llr) {</b>
+<b class="nc">&nbsp;        ret.add(lr.toDTO());</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      return ResponseEntity.ok(ret);</b>
+&nbsp;
+&nbsp;    } catch (SecurityException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());</b>
+&nbsp;    } catch (IllegalArgumentException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());</b>
+&nbsp;    } catch (NotFoundException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());</b>
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(&quot;An unexpected error occurred.&quot;);</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;  /**
+&nbsp;   * Retrieves a specific rule by its ID.
+&nbsp;   * &lt;p&gt;
+&nbsp;   * This endpoint requires a valid Bearer token in the Authorization header.
+&nbsp;   * It validates the user&#39;s existence and fetches the requested rule entity.
+&nbsp;   * &lt;/p&gt;
+&nbsp;   */
+&nbsp;  @Operation(summary = &quot;Get a specific league rule&quot;, description = &quot;Retrieves a specific rule by its ID. Requires Bearer token authentication.&quot;)
+&nbsp;  @ApiResponses(value = {
+&nbsp;      @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Rule successfully retrieved&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Invalid request data or unexpected error&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Unauthorized - Missing or invalid Bearer token&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;404&quot;, description = &quot;Rule not found&quot;)
+&nbsp;  })
+&nbsp;  @GetMapping(&quot;/league/{id}/rule/{rid}&quot;)
+&nbsp;  public ResponseEntity&lt;?&gt; getLeagueRuleById(
+&nbsp;      @Parameter(description = &quot;Bearer token for authorization&quot;) @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+&nbsp;      @Parameter(description = &quot;The unique ID of the league&quot;) @PathVariable(&quot;id&quot;) Long leagueId,
+&nbsp;      @Parameter(description = &quot;The unique ID of the rule to retrieve&quot;) @PathVariable(&quot;rid&quot;) Long rid) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      String tokenString = authHeader.substring(7);</b>
+<b class="nc">&nbsp;      AccessToken token = AccessToken.parse(tokenString);</b>
+&nbsp;
+<b class="nc">&nbsp;      User user = userRepository.findById(token.getRequiredContent().getSub())</b>
+<b class="nc">&nbsp;          .orElseThrow(() -&gt; new IllegalArgumentException(</b>
+<b class="nc">&nbsp;              &quot;User with ID &quot; + token.getRequiredContent().getSub() + &quot; does not exist&quot;));</b>
+&nbsp;
+<b class="nc">&nbsp;      Optional&lt;LeagueRule&gt; lr = leagueRuleRepository.findById(rid);</b>
+&nbsp;
+<b class="nc">&nbsp;      if (lr.isEmpty()) {</b>
+<b class="nc">&nbsp;        throw new NotFoundException();</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      return ResponseEntity.ok(lr.get());</b>
+&nbsp;
+&nbsp;    } catch (SecurityException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());</b>
+&nbsp;    } catch (IllegalArgumentException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());</b>
+&nbsp;    } catch (NotFoundException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());</b>
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(&quot;An unexpected error occurred.&quot;);</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;  /**
+&nbsp;   * Deletes a specific rule from a league.
+&nbsp;   * &lt;p&gt;
+&nbsp;   * This endpoint requires a valid Bearer token in the Authorization header.
+&nbsp;   * It validates the user&#39;s existence and removes the specified rule from the
+&nbsp;   * database.
+&nbsp;   * &lt;/p&gt;
+&nbsp;   */
+&nbsp;  @Operation(summary = &quot;Delete a league rule&quot;, description = &quot;Deletes a specific rule by its ID. Requires Bearer token authentication.&quot;)
+&nbsp;  @ApiResponses(value = {
+&nbsp;      @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Rule successfully deleted&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Invalid request data or unexpected error&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Unauthorized - Missing or invalid Bearer token&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;404&quot;, description = &quot;Rule not found&quot;)
+&nbsp;  })
+&nbsp;  @DeleteMapping(&quot;/league/{id}/rule/{rid}&quot;)
+&nbsp;  public ResponseEntity&lt;?&gt; deleteLeagueRuleById(
+&nbsp;      @Parameter(description = &quot;Bearer token for authorization&quot;) @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+&nbsp;      @Parameter(description = &quot;The unique ID of the league&quot;) @PathVariable(&quot;id&quot;) Long leagueId,
+&nbsp;      @Parameter(description = &quot;The unique ID of the rule to delete&quot;) @PathVariable(&quot;rid&quot;) Long rid) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      String tokenString = authHeader.substring(7);</b>
+<b class="nc">&nbsp;      AccessToken token = AccessToken.parse(tokenString);</b>
+&nbsp;
+<b class="nc">&nbsp;      User user = userRepository.findById(token.getRequiredContent().getSub())</b>
+<b class="nc">&nbsp;          .orElseThrow(() -&gt; new IllegalArgumentException(</b>
+<b class="nc">&nbsp;              &quot;User with ID &quot; + token.getRequiredContent().getSub() + &quot; does not exist&quot;));</b>
+&nbsp;
+<b class="nc">&nbsp;      Optional&lt;LeagueRule&gt; lr = leagueRuleRepository.findById(rid);</b>
+&nbsp;
+<b class="nc">&nbsp;      if (lr.isEmpty()) {</b>
+<b class="nc">&nbsp;        throw new NotFoundException();</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      leagueRuleRepository.delete(lr.get());</b>
+&nbsp;
+<b class="nc">&nbsp;      return ResponseEntity.ok(lr);</b>
+&nbsp;    } catch (SecurityException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());</b>
+&nbsp;    } catch (IllegalArgumentException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());</b>
+&nbsp;    } catch (NotFoundException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());</b>
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(&quot;An unexpected error occurred.&quot;);</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;  /**
+&nbsp;   * Updates an existing rule for a specific league.
+&nbsp;   * &lt;p&gt;
+&nbsp;   * This endpoint requires a valid Bearer token in the Authorization header.
+&nbsp;   * It validates the user&#39;s existence and updates the content of the specified
+&nbsp;   * rule entity.
+&nbsp;   * &lt;/p&gt;
+&nbsp;   */
+&nbsp;  @Operation(summary = &quot;Update a league rule&quot;, description = &quot;Updates the content of an existing league rule. Requires Bearer token authentication.&quot;)
+&nbsp;  @ApiResponses(value = {
+&nbsp;      @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Rule successfully updated&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Invalid request data or unexpected error&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Unauthorized - Missing or invalid Bearer token&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;404&quot;, description = &quot;Rule not found&quot;)
+&nbsp;  })
+&nbsp;  @PutMapping(&quot;/league/{id}/rule/{rid}&quot;)
+&nbsp;  public ResponseEntity&lt;?&gt; putLeagueRuleById(
+&nbsp;      @Parameter(description = &quot;Bearer token for authorization&quot;) @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+&nbsp;      @Parameter(description = &quot;The unique ID of the league&quot;) @PathVariable(&quot;id&quot;) Long leagueId,
+&nbsp;      @Parameter(description = &quot;The unique ID of the rule to update&quot;) @PathVariable(&quot;rid&quot;) Long rid,
+&nbsp;      @RequestBody LeagueRuleDTO leagueRuleDTO) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      String tokenString = authHeader.substring(7);</b>
+<b class="nc">&nbsp;      AccessToken token = AccessToken.parse(tokenString);</b>
+&nbsp;
+<b class="nc">&nbsp;      User user = userRepository.findById(token.getRequiredContent().getSub())</b>
+<b class="nc">&nbsp;          .orElseThrow(() -&gt; new IllegalArgumentException(</b>
+<b class="nc">&nbsp;              &quot;User with ID &quot; + token.getRequiredContent().getSub() + &quot; does not exist&quot;));</b>
+&nbsp;
+<b class="nc">&nbsp;      Optional&lt;LeagueRule&gt; lr = leagueRuleRepository.findById(rid);</b>
+&nbsp;
+<b class="nc">&nbsp;      if (lr.isEmpty()) {</b>
+<b class="nc">&nbsp;        throw new NotFoundException();</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      LeagueRule ulr = lr.get();</b>
+&nbsp;
+<b class="nc">&nbsp;      ulr.setRule(leagueRuleDTO.rule());</b>
+&nbsp;
+<b class="nc">&nbsp;      leagueRuleRepository.save(ulr);</b>
+&nbsp;
+<b class="nc">&nbsp;      return ResponseEntity.ok(lr);</b>
+&nbsp;    } catch (SecurityException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());</b>
+&nbsp;    } catch (IllegalArgumentException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());</b>
+&nbsp;    } catch (NotFoundException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());</b>
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(&quot;An unexpected error occurred.&quot;);</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-04-27 18:17</div>
+</div>
+</body>
+</html>

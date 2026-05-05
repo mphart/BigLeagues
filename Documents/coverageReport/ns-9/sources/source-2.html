@@ -1,0 +1,260 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > Stream</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">bigleagues.leagues.stream</a>
+</div>
+
+<h1>Coverage Summary for Class: Stream (bigleagues.leagues.stream)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">Stream</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/10)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/8)
+  </span>
+</td>
+</tr>
+  <tr>
+    <td class="name">Stream$GameStatus</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/2)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/2)
+  </span>
+</td>
+  </tr>
+  <tr>
+    <td class="name">Stream$UlidConverter</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/3)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/6)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/3)
+  </span>
+</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/6)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/16)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/13)
+  </span>
+</td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package bigleagues.leagues.stream;
+&nbsp;
+&nbsp;import com.github.f4b6a3.ulid.Ulid;
+&nbsp;
+&nbsp;import bigleagues.Games.Game;
+&nbsp;import bigleagues.leagues.League;
+&nbsp;import jakarta.annotation.Nullable;
+&nbsp;import jakarta.persistence.*;
+&nbsp;import lombok.*;
+&nbsp;import java.time.Instant;
+&nbsp;
+&nbsp;@Entity
+&nbsp;@Table(name = &quot;stream&quot;)
+&nbsp;@Getter
+&nbsp;@Setter
+&nbsp;@AllArgsConstructor
+&nbsp;@NoArgsConstructor
+&nbsp;@Builder
+&nbsp;public class Stream {
+<b class="nc">&nbsp;  public enum GameStatus {</b>
+<b class="nc">&nbsp;    SCHEDULED, WARMUP, IN_PROGRESS, HALFTIME, DELAYED, FINAL, CANCELLED</b>
+&nbsp;  }
+&nbsp;
+&nbsp;  @Converter(autoApply = true)
+<b class="nc">&nbsp;  public static class UlidConverter implements AttributeConverter&lt;Ulid, String&gt; {</b>
+&nbsp;    @Override
+&nbsp;    public String convertToDatabaseColumn(Ulid attribute) {
+<b class="nc">&nbsp;      return (attribute == null) ? null : attribute.toString();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public Ulid convertToEntityAttribute(String dbData) {
+<b class="nc">&nbsp;      return (dbData == null || dbData.trim().isEmpty()) ? null : Ulid.from(dbData);</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;  @Id
+&nbsp;  @Column(name = &quot;id&quot;, updatable = false, nullable = false)
+&nbsp;  @Convert(converter = UlidConverter.class)
+&nbsp;  private Ulid id;
+&nbsp;
+&nbsp;  @ManyToOne(fetch = FetchType.LAZY)
+&nbsp;  @JoinColumn(name = &quot;league_id&quot;, nullable = false)
+&nbsp;  private League league;
+&nbsp;
+&nbsp;  @Enumerated(EnumType.STRING)
+&nbsp;  @Column(nullable = false, length = 20)
+&nbsp;  private GameStatus status;
+&nbsp;
+&nbsp;  @ManyToOne(fetch = FetchType.LAZY)
+&nbsp;  @Nullable
+&nbsp;  private Game game;
+&nbsp;
+&nbsp;  @Column(name = &quot;clock_time&quot;, length = 10)
+&nbsp;  private Long clockTime;
+&nbsp;
+&nbsp;  @Column(name = &quot;actual_start_time&quot;)
+&nbsp;  private Instant actualStartTime;
+&nbsp;
+&nbsp;  @Column(name = &quot;end_time&quot;)
+&nbsp;  private Instant endTime;
+&nbsp;
+&nbsp;  public StreamDTO toDto() {
+<b class="nc">&nbsp;    String safeId = this.id != null ? this.id.toString() : null;</b>
+&nbsp;
+<b class="nc">&nbsp;    String safeLeagueId = (this.league != null &amp;&amp; this.league.getId() != null)</b>
+<b class="nc">&nbsp;        ? this.league.getId().toString()</b>
+<b class="nc">&nbsp;        : null;</b>
+&nbsp;
+<b class="nc">&nbsp;    String safeGameId = (this.game != null &amp;&amp; this.game.getGameID() != null)</b>
+<b class="nc">&nbsp;        ? this.game.getGameID().toString()</b>
+<b class="nc">&nbsp;        : null;</b>
+&nbsp;
+<b class="nc">&nbsp;    return new StreamDTO(</b>
+&nbsp;        safeId,
+&nbsp;        safeLeagueId,
+&nbsp;        safeGameId,
+&nbsp;        this.status,
+&nbsp;        this.clockTime,
+&nbsp;        this.actualStartTime,
+&nbsp;        this.endTime);
+&nbsp;  }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-04-27 18:17</div>
+</div>
+</body>
+</html>

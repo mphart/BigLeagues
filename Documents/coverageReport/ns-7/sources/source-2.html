@@ -1,0 +1,371 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > LeagueController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">bigleagues.leagues</a>
+</div>
+
+<h1>Coverage Summary for Class: LeagueController (bigleagues.leagues)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">LeagueController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/8)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/30)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/79)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package bigleagues.leagues;
+&nbsp;
+&nbsp;import org.springframework.data.crossstore.ChangeSetPersister.NotFoundException;
+&nbsp;import org.springframework.http.*;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import bigleagues.auth.AccessToken;
+&nbsp;import bigleagues.users.User;
+&nbsp;import bigleagues.users.UserRepository;
+&nbsp;import jakarta.transaction.Transactional;
+&nbsp;
+&nbsp;// --- Added Swagger Imports ---
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.Parameter;
+&nbsp;import io.swagger.v3.oas.annotations.responses.ApiResponse;
+&nbsp;import io.swagger.v3.oas.annotations.responses.ApiResponses;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;
+&nbsp;/**
+&nbsp; * REST controller for managing leagues.
+&nbsp; * Provides endpoints to create, retrieve, update, and delete league entities.
+&nbsp; * All endpoints require a valid Bearer token for authorization.
+&nbsp; *
+&nbsp; * @author Brady Bangasser
+&nbsp; */
+&nbsp;@RestController
+&nbsp;@Tag(name = &quot;League Management&quot;, description = &quot;Endpoints for creating, retrieving, updating, and deleting leagues&quot;)
+&nbsp;public class LeagueController {
+&nbsp;
+&nbsp;  private final UserRepository userRepository;
+&nbsp;  private final LeagueRepository leagueRepository;
+&nbsp;  private final LeagueMemberRepository leagueMemberRepository;
+&nbsp;
+&nbsp;  public LeagueController(UserRepository userRepository, LeagueRepository leagueRepository,
+<b class="nc">&nbsp;      LeagueMemberRepository leagueMemberRepository) {</b>
+<b class="nc">&nbsp;    this.userRepository = userRepository;</b>
+<b class="nc">&nbsp;    this.leagueRepository = leagueRepository;</b>
+<b class="nc">&nbsp;    this.leagueMemberRepository = leagueMemberRepository;</b>
+&nbsp;  }
+&nbsp;
+&nbsp;  /**
+&nbsp;   * Creates a new league.
+&nbsp;   */
+&nbsp;  @Operation(summary = &quot;Create a new league&quot;, description = &quot;Creates a new league and assigns the authenticated user as the creator.&quot;)
+&nbsp;  @ApiResponses(value = {
+&nbsp;      @ApiResponse(responseCode = &quot;200&quot;, description = &quot;League successfully created&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Invalid request data or user does not exist&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Unauthorized - Missing or invalid Bearer token&quot;)
+&nbsp;  })
+&nbsp;  @Transactional
+&nbsp;  @PostMapping(&quot;/league&quot;)
+&nbsp;  ResponseEntity&lt;?&gt; postLeague(
+&nbsp;      @Parameter(description = &quot;Bearer token for authorization&quot;) @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+&nbsp;      @RequestBody LeagueCreateDTO leagueCreation) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      String tokenString = authHeader.substring(7);</b>
+<b class="nc">&nbsp;      AccessToken token = AccessToken.parse(tokenString);</b>
+&nbsp;
+<b class="nc">&nbsp;      User commissioner = userRepository.findById(leagueCreation.commissionerId())</b>
+<b class="nc">&nbsp;          .orElseThrow(() -&gt; new IllegalArgumentException(</b>
+<b class="nc">&nbsp;              &quot;User with ID &quot; + leagueCreation.commissionerId() + &quot; does not exist&quot;));</b>
+<b class="nc">&nbsp;      User createdBy = userRepository.findById(token.getRequiredContent().getSub())</b>
+<b class="nc">&nbsp;          .orElseThrow(() -&gt; new SecurityException());</b>
+&nbsp;
+<b class="nc">&nbsp;      League response = new League(leagueCreation.name(), commissioner, createdBy, leagueCreation.zipcode(),</b>
+<b class="nc">&nbsp;          leagueCreation.state(), true, leagueCreation.sport());</b>
+&nbsp;
+<b class="nc">&nbsp;      leagueRepository.save(response);</b>
+&nbsp;
+<b class="nc">&nbsp;      return ResponseEntity.ok(response);</b>
+&nbsp;
+&nbsp;    } catch (SecurityException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e);</b>
+&nbsp;    } catch (IllegalArgumentException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e);</b>
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e);</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;  /**
+&nbsp;   * Retrieves a specific league by its unique identifier.
+&nbsp;   */
+&nbsp;  @Operation(summary = &quot;Get a league by ID&quot;, description = &quot;Fetches a specific league using its unique ID.&quot;)
+&nbsp;  @ApiResponses(value = {
+&nbsp;      @ApiResponse(responseCode = &quot;200&quot;, description = &quot;League found and returned&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;404&quot;, description = &quot;League not found&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Unauthorized - Missing or invalid Bearer token&quot;)
+&nbsp;  })
+&nbsp;  @GetMapping(&quot;/league/{id}&quot;)
+&nbsp;  ResponseEntity&lt;?&gt; getLeague(
+&nbsp;      @Parameter(description = &quot;Bearer token for authorization&quot;) @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+&nbsp;      @Parameter(description = &quot;ID of the league to retrieve&quot;) @PathVariable Long id) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      String tokenString = authHeader.substring(7);</b>
+<b class="nc">&nbsp;      AccessToken token = AccessToken.parse(tokenString);</b>
+&nbsp;
+<b class="nc">&nbsp;      if (token == null) {</b>
+<b class="nc">&nbsp;        throw new SecurityException();</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      League response = leagueRepository.findById(id).orElseThrow(() -&gt; new NotFoundException());</b>
+&nbsp;
+<b class="nc">&nbsp;      return ResponseEntity.ok(response.toDTO());</b>
+&nbsp;
+&nbsp;    } catch (SecurityException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e);</b>
+&nbsp;    } catch (IllegalArgumentException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e);</b>
+&nbsp;    } catch (NotFoundException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.NOT_FOUND).build();</b>
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e);</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;  @PostMapping(&quot;/league/{leagueId}/member&quot;)
+&nbsp;  @Transactional
+&nbsp;  public ResponseEntity&lt;?&gt; addLeagueMember(
+&nbsp;      @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader,
+&nbsp;      @PathVariable Long leagueId,
+&nbsp;      @RequestParam Long userId,
+&nbsp;      @RequestParam Permission permission) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</b>
+&nbsp;    }
+&nbsp;
+<b class="nc">&nbsp;    League league = leagueRepository.findById(leagueId)</b>
+<b class="nc">&nbsp;        .orElseThrow(() -&gt; new IllegalArgumentException(&quot;League not found&quot;));</b>
+&nbsp;
+<b class="nc">&nbsp;    User user = userRepository.findById(userId)</b>
+<b class="nc">&nbsp;        .orElseThrow(() -&gt; new IllegalArgumentException(&quot;User not found&quot;));</b>
+&nbsp;
+<b class="nc">&nbsp;    if (leagueMemberRepository.existsByLeague_Id_AndUser_Id(leagueId, userId)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.CONFLICT).body(&quot;User already in league&quot;);</b>
+&nbsp;    }
+&nbsp;
+<b class="nc">&nbsp;    LeagueMember member = new LeagueMember();</b>
+<b class="nc">&nbsp;    member.setLeague(league);</b>
+<b class="nc">&nbsp;    member.setUser(user);</b>
+<b class="nc">&nbsp;    member.setPermissionLevel(permission);</b>
+&nbsp;
+<b class="nc">&nbsp;    leagueMemberRepository.save(member);</b>
+&nbsp;
+<b class="nc">&nbsp;    return ResponseEntity.ok().build();</b>
+&nbsp;  }
+&nbsp;
+&nbsp;  /**
+&nbsp;   * Updates an existing league&#39;s details.
+&nbsp;   */
+&nbsp;  @Operation(summary = &quot;Update a league&quot;, description = &quot;Updates the properties of an existing league. Requires authorization.&quot;)
+&nbsp;  @ApiResponses(value = {
+&nbsp;      @ApiResponse(responseCode = &quot;200&quot;, description = &quot;League successfully updated&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Invalid request data&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Unauthorized - Missing or invalid Bearer token&quot;)
+&nbsp;  })
+&nbsp;  @Transactional
+&nbsp;  @PutMapping(&quot;/league/{id}&quot;)
+&nbsp;  ResponseEntity&lt;League&gt; putLeague(
+&nbsp;      @Parameter(description = &quot;Bearer token for authorization&quot;) @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+&nbsp;      @Parameter(description = &quot;ID of the league to update&quot;) @PathVariable Long id,
+&nbsp;      @RequestBody LeagueCreateDTO leagueCreation) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      String tokenString = authHeader.substring(7);</b>
+<b class="nc">&nbsp;      AccessToken token = AccessToken.parse(tokenString);</b>
+&nbsp;
+<b class="nc">&nbsp;      if (token == null) {</b>
+<b class="nc">&nbsp;        throw new SecurityException();</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      League response = leagueRepository.findById(id).get();</b>
+&nbsp;
+<b class="nc">&nbsp;      User commissioner = userRepository.findById(leagueCreation.commissionerId())</b>
+<b class="nc">&nbsp;          .orElseThrow(() -&gt; new IllegalArgumentException(</b>
+<b class="nc">&nbsp;              &quot;User with ID &quot; + leagueCreation.commissionerId() + &quot; does not exist&quot;));</b>
+&nbsp;
+<b class="nc">&nbsp;      response.setName(leagueCreation.name());</b>
+<b class="nc">&nbsp;      response.setCommissioner(commissioner);</b>
+<b class="nc">&nbsp;      response.setState(leagueCreation.state());</b>
+<b class="nc">&nbsp;      response.setZipcode(leagueCreation.zipcode());</b>
+<b class="nc">&nbsp;      response.setSport(leagueCreation.sport());</b>
+&nbsp;
+<b class="nc">&nbsp;      leagueRepository.save(response);</b>
+&nbsp;
+<b class="nc">&nbsp;      return ResponseEntity.ok(response);</b>
+&nbsp;
+&nbsp;    } catch (SecurityException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</b>
+&nbsp;    } catch (IllegalArgumentException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();</b>
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;
+&nbsp;  /**
+&nbsp;   * Deletes a specific league.
+&nbsp;   */
+&nbsp;  @Operation(summary = &quot;Delete a league&quot;, description = &quot;Deletes a league from the database. Only the commissioner can perform this action.&quot;)
+&nbsp;  @ApiResponses(value = {
+&nbsp;      @ApiResponse(responseCode = &quot;200&quot;, description = &quot;League successfully deleted&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;400&quot;, description = &quot;Failed to delete league&quot;),
+&nbsp;      @ApiResponse(responseCode = &quot;401&quot;, description = &quot;Unauthorized - Token invalid or user is not the commissioner&quot;)
+&nbsp;  })
+&nbsp;  @DeleteMapping(&quot;/league/{id}&quot;)
+&nbsp;  ResponseEntity&lt;League&gt; deleteLeague(
+&nbsp;      @Parameter(description = &quot;Bearer token for authorization&quot;) @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+&nbsp;      @Parameter(description = &quot;ID of the league to delete&quot;) @PathVariable Long id) {
+&nbsp;
+<b class="nc">&nbsp;    if (authHeader == null || !authHeader.startsWith(&quot;Bearer &quot;)) {</b>
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    try {
+<b class="nc">&nbsp;      String tokenString = authHeader.substring(7);</b>
+<b class="nc">&nbsp;      AccessToken token = AccessToken.parse(tokenString);</b>
+&nbsp;
+<b class="nc">&nbsp;      if (token == null) {</b>
+<b class="nc">&nbsp;        throw new SecurityException();</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      League response = leagueRepository.findById(id).get();</b>
+&nbsp;
+&nbsp;      // Verify that the user attempting to delete is the league&#39;s commissioner
+<b class="nc">&nbsp;      if (!response.getCommissioner().getId().equals(token.getRequiredContent().getSub())) {</b>
+<b class="nc">&nbsp;        throw new SecurityException();</b>
+&nbsp;      }
+&nbsp;
+<b class="nc">&nbsp;      leagueRepository.delete(response);</b>
+&nbsp;
+<b class="nc">&nbsp;      return ResponseEntity.ok(response);</b>
+&nbsp;
+&nbsp;    } catch (SecurityException e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();</b>
+&nbsp;    } catch (Exception e) {
+<b class="nc">&nbsp;      return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();</b>
+&nbsp;    }
+&nbsp;  }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-04-27 18:17</div>
+</div>
+</body>
+</html>

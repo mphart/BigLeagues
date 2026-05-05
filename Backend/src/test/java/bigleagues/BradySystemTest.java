@@ -46,11 +46,26 @@ public class BradySystemTest {
   private static final String VALID_USERNAME = "Bill";
   private static final String VALID_PASSWORD = "yes";
 
+  @org.springframework.beans.factory.annotation.Autowired
+  private bigleagues.leagues.LeagueMemberRepository bradyLeagueMemberRepository;
+  @org.springframework.beans.factory.annotation.Autowired
+  private bigleagues.leagues.LeagueRepository bradyLeagueRepository;
+  @org.springframework.beans.factory.annotation.Autowired
+  private bigleagues.teams.TeamMemberRepository bradyTeamMemberRepository;
+  @org.springframework.beans.factory.annotation.Autowired
+  private bigleagues.teams.TeamRepository bradyTeamRepository;
+
   @BeforeAll
   void setup() {
     RestAssured.baseURI = BASE_URL;
     RestAssured.port = port;
 
+    refreshTokenRepository.deleteAll();
+    bradyTeamMemberRepository.deleteAll();
+    bradyTeamRepository.deleteAll();
+    bradyLeagueMemberRepository.deleteAll();
+    bradyLeagueRepository.deleteAll();
+    passwordRepository.deleteAll();
     userRepository.deleteAll();
 
     keyService.getActiveKey("accessToken");

@@ -1,0 +1,162 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ChatMessage</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">bigleagues.chat</a>
+</div>
+
+<h1>Coverage Summary for Class: ChatMessage (bigleagues.chat)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">ChatMessage</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/2)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/12)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package bigleagues.chat;
+&nbsp;/**
+&nbsp; * Models the chat messages
+&nbsp; * @author Dylan Kramer
+&nbsp; */
+&nbsp;import jakarta.persistence.*;
+&nbsp;import lombok.*;
+&nbsp;import java.util.Date;
+&nbsp;
+&nbsp;@Entity
+&nbsp;@Table(name = &quot;chat_messages&quot;)
+&nbsp;@Data
+&nbsp;@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+&nbsp;public class ChatMessage {
+&nbsp;
+&nbsp;    @Id
+&nbsp;    @GeneratedValue(strategy = GenerationType.IDENTITY)
+&nbsp;    private Long id;
+&nbsp;
+&nbsp;    //&quot;TEAM&quot; or &quot;LEAGUE&quot;
+&nbsp;    @Column(nullable = false)
+&nbsp;    private String chatType;
+&nbsp;
+&nbsp;    //teamId or leagueId depending on chat type
+&nbsp;    @Column(nullable = false)
+&nbsp;    private Long roomId;
+&nbsp;
+&nbsp;    @Column(nullable = false)
+&nbsp;    private String username;
+&nbsp;
+&nbsp;    @Lob
+&nbsp;    @Column(nullable = false)
+&nbsp;    private String content;
+&nbsp;
+<b class="nc">&nbsp;    @Temporal(TemporalType.TIMESTAMP)</b>
+&nbsp;    @Column(nullable = false)
+&nbsp;    private Date sent = new Date();
+&nbsp;
+&nbsp;    @Column(nullable=true)
+&nbsp;    private String recipientUsername; //null = broadcast, set= DM
+&nbsp;
+&nbsp;    // for broadcast messages
+<b class="nc">&nbsp;    public ChatMessage(String chatType, Long roomId, String username, String content) {</b>
+<b class="nc">&nbsp;        this.chatType = chatType;</b>
+<b class="nc">&nbsp;        this.roomId = roomId;</b>
+<b class="nc">&nbsp;        this.username = username;</b>
+<b class="nc">&nbsp;        this.content = content;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    //for DMs
+<b class="nc">&nbsp;    public ChatMessage(String chatType, Long roomId, String username, String content, String recipientUsername) {</b>
+<b class="nc">&nbsp;        this.chatType = chatType;</b>
+<b class="nc">&nbsp;        this.roomId = roomId;</b>
+<b class="nc">&nbsp;        this.username = username;</b>
+<b class="nc">&nbsp;        this.content = content;</b>
+<b class="nc">&nbsp;        this.recipientUsername = username;</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-04-27 18:17</div>
+</div>
+</body>
+</html>

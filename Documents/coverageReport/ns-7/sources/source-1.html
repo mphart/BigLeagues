@@ -1,0 +1,173 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > League</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">bigleagues.leagues</a>
+</div>
+
+<h1>Coverage Summary for Class: League (bigleagues.leagues)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">League</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/3)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/16)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package bigleagues.leagues;
+&nbsp;
+&nbsp;import bigleagues.teams.Team;
+&nbsp;import bigleagues.users.User;
+&nbsp;import jakarta.persistence.*;
+&nbsp;import jakarta.validation.constraints.*;
+&nbsp;import lombok.*;
+&nbsp;import java.util.ArrayList;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;@Entity
+&nbsp;@Table(name = &quot;leagues&quot;)
+&nbsp;@Getter
+&nbsp;@Setter
+&nbsp;@NoArgsConstructor
+&nbsp;@AllArgsConstructor
+&nbsp;public class League {
+&nbsp;
+&nbsp;  @Id
+&nbsp;  @GeneratedValue(strategy = GenerationType.IDENTITY)
+&nbsp;  private Long id;
+&nbsp;
+&nbsp;  @NotBlank(message = &quot;name cannot be empty&quot;)
+&nbsp;  @Column(unique = true, nullable = false)
+&nbsp;  private String name;
+&nbsp;
+&nbsp;  @ManyToOne()
+&nbsp;  private User commissioner;
+&nbsp;
+<b class="nc">&nbsp;  @OneToMany(mappedBy = &quot;league&quot;, cascade = CascadeType.ALL, orphanRemoval = true)</b>
+&nbsp;  private List&lt;LeagueMember&gt; members = new ArrayList&lt;&gt;();
+&nbsp;
+&nbsp;  public void addMember(User user, Permission permissions) {
+<b class="nc">&nbsp;    LeagueMember membership = new LeagueMember();</b>
+<b class="nc">&nbsp;    membership.setUser(user);</b>
+<b class="nc">&nbsp;    membership.setLeague(this);</b>
+<b class="nc">&nbsp;    membership.setPermissionLevel(permissions);</b>
+<b class="nc">&nbsp;    this.members.add(membership);</b>
+&nbsp;  }
+&nbsp;
+&nbsp;  @ManyToOne
+&nbsp;  private User createdBy;
+&nbsp;  // Owning side of league and team relation
+&nbsp;  @OneToMany(mappedBy = &quot;league&quot;)
+&nbsp;  private List&lt;Team&gt; teams;
+&nbsp;
+&nbsp;  private int zipcode;
+&nbsp;  private String state;
+<b class="nc">&nbsp;  private boolean ifActive = true;</b>
+&nbsp;
+&nbsp;  private String sport;
+&nbsp;
+&nbsp;  public League(String name, User commissioner, User createdBy, int zipcode, String state, boolean ifActive,
+<b class="nc">&nbsp;      String sport) {</b>
+<b class="nc">&nbsp;    this.name = name;</b>
+<b class="nc">&nbsp;    this.commissioner = commissioner;</b>
+<b class="nc">&nbsp;    this.createdBy = createdBy;</b>
+<b class="nc">&nbsp;    this.zipcode = zipcode;</b>
+<b class="nc">&nbsp;    this.state = state;</b>
+<b class="nc">&nbsp;    this.ifActive = ifActive;</b>
+<b class="nc">&nbsp;    this.sport = sport;</b>
+&nbsp;  }
+&nbsp;
+&nbsp;  public LeagueDTO toDTO() {
+<b class="nc">&nbsp;    return new LeagueDTO(this.id, this.commissioner.getUsername(), this.commissioner.getId(), this.name, this.sport,</b>
+&nbsp;        this.zipcode, this.state);
+&nbsp;  }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-04-27 18:17</div>
+</div>
+</body>
+</html>
