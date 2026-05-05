@@ -119,6 +119,7 @@ public class SubmitStatsActivity extends BaseAuthenticatedActivity {
         statContainer.setAdapter(adapter);
 
         streamsRecycler.setLayoutManager(new LinearLayoutManager(this));
+        streamsRecycler.setNestedScrollingEnabled(false);
         streamsAdapter = new GameStreamsAdapter(this, gameStreams);
         streamsRecycler.setAdapter(streamsAdapter);
         updateStreamsSectionVisibility();
@@ -189,6 +190,10 @@ public class SubmitStatsActivity extends BaseAuthenticatedActivity {
                     gameStreams.addAll(data);
                 }
                 streamsAdapter.notifyDataSetChanged();
+                streamsRecycler.post(() -> {
+                    streamsRecycler.requestLayout();
+                    streamsSection.requestLayout();
+                });
             }
 
             @Override

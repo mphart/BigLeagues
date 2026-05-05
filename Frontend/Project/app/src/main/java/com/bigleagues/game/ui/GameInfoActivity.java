@@ -110,6 +110,7 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
         bettingButton = findViewById(R.id.btn_gameinfo_place_bet);
         streamStatusText = findViewById(R.id.txt_gameinfo_stream_status);
         streamRecyclerView = findViewById(R.id.recycler_game_streams);
+        streamRecyclerView.setNestedScrollingEnabled(false);
         streamRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         streamAdapter = new StreamAdapter(new ArrayList<>());
         streamRecyclerView.setAdapter(streamAdapter);
@@ -283,6 +284,13 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
         void setStreams(List<GameStream> streams) {
             this.streams = streams == null ? new ArrayList<>() : streams;
             notifyDataSetChanged();
+            streamRecyclerView.post(() -> {
+                streamRecyclerView.requestLayout();
+                View parent = (View) streamRecyclerView.getParent();
+                if (parent != null) {
+                    parent.requestLayout();
+                }
+            });
         }
 
         @NonNull

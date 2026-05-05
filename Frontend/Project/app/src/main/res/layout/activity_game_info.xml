@@ -34,7 +34,6 @@
             android:textSize="18sp" />
 
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/card_gameinfo_betting"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
@@ -158,6 +157,7 @@
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_gameinfo_betting"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
