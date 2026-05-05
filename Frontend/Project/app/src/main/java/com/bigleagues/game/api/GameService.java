@@ -76,20 +76,21 @@ public class GameService {
 
     @SuppressLint("DefaultLocale")
     private String buildIsoUtc(String date, String time) {
-        LocalDate parsedDate = null;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            parsedDate = LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE);
-            DateTimeFormatter timeParser = DateTimeFormatter.ofPattern("HH:mm");
-            LocalTime parsedTime = LocalTime.parse(time, timeParser);
-            return String.format(
-                    "%sT%02d:%02d:00.000Z",
-                    parsedDate,
-                    parsedTime.getHour(),
-                    parsedTime.getMinute()
-            );
-        } else {
-           return null;
-        }
+        return date + "T" + time + "Z";
+//        LocalDate parsedDate = null;
+//        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+//            parsedDate = LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE);
+//            DateTimeFormatter timeParser = DateTimeFormatter.ofPattern("HH:mm");
+//            LocalTime parsedTime = LocalTime.parse(time, timeParser);
+//            return String.format(
+//                    "%sT%02d:%02d:00.000Z",
+//                    parsedDate,
+//                    parsedTime.getHour(),
+//                    parsedTime.getMinute()
+//            );
+//        } else {
+//           return null;
+//        }
     }
 
     public void getGameArray(long leagueID, Callback<List<Game>> cb){
@@ -307,7 +308,7 @@ public class GameService {
             body.put("team1ID", g.team1ID);
             body.put("team2ID", g.team2ID);
             body.put("location", g.location);
-            body.put("time", buildIsoUtc(g.date, g.time));
+            body.put("time", buildIsoUtc(g.date, g.time)); // expects YYYY-MM-DDTHH:SSZ
         } catch (DateTimeException e) {
             cb.onError(StatusCode.BAD_REQUEST.getCode(), "Invalid date/time. Use YYYY-MM-DD and HH:mm.");
             Log.e("GameService", e.getMessage());

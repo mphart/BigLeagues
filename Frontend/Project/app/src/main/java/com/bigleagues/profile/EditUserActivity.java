@@ -8,6 +8,7 @@ import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import com.bigleagues.base.BaseAuthenticatedActivity;
@@ -17,13 +18,18 @@ import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.MainActivity;
 import com.bigleagues.R;
+import com.bigleagues.Service;
+import com.bigleagues.bet.BettingService;
+import com.bigleagues.bet.ui.ViewBetActivity;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.data.VolleySingleton;
 
 import org.json.JSONException;
 import org.json.JSONObject;
+
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -31,11 +37,35 @@ import java.util.Map;
  * It also provides functionality to delete the user account.
  */
 public class EditUserActivity  extends BaseAuthenticatedActivity {
-    private EditText usernameEdt, emailEdt, newpswdEdt, oldpswdEdt;
-    private Button updateAcBtn, deleteAcBtn, cancelBtn;
+    private EditText usernameEdt, emailEdt, newpswdEdt, oldpswdEdt, addBalanceAmountEdt;
+    private Button updateAcBtn, deleteAcBtn, cancelBtn, addBalanceBtn, cashOutBtn, viewBetsBtn;
+    private TextView balanceTxt;
     private SessionManager sessionManager;
     private static final String URL_UPDATE = "http://coms-3090-020.class.las.iastate.edu:8080/user";
     private static final String URL_DEL = "http://coms-3090-020.class.las.iastate.edu:8080/user/";
+
+    private BettingService bettingService;
+
+    private static String formatBalance(double amount) {
+        return String.format(Locale.US, "$%.2f", amount);
+    }
+
+    private void loadBalance() {
+        bettingService.getUserBalance(new Service.Callback<Double>() {
+            @Override
+            public void onSuccess(Double data) {
+                balanceTxt.setText(formatBalance(data));
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                balanceTxt.setText("$0.00");
+                Toast.makeText(EditUserActivity.this,
+                        message != null && !message.isEmpty() ? message : "Could not load balance",
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState){
@@ -43,7 +73,9 @@ public class EditUserActivity  extends BaseAuthenticatedActivity {
         setContentView(R.layout.activity_edit_user);
 
         sessionManager = new SessionManager(this);
+        bettingService = new BettingService(this);
 
+        balanceTxt = findViewById(R.id.txt_balance);
         usernameEdt = findViewById(R.id.edt_profile_username);
         emailEdt = findViewById(R.id.edt_profile_email);
         newpswdEdt = findViewById(R.id.edt_profile_newpswd);
@@ -51,6 +83,10 @@ public class EditUserActivity  extends BaseAuthenticatedActivity {
         updateAcBtn = findViewById(R.id.edituser_update_btn);
         deleteAcBtn = findViewById(R.id.edituser_delete_btn);
         cancelBtn = findViewById(R.id.edituser_cancel_btn);
+        addBalanceBtn = findViewById(R.id.btn_add_balance);
+        cashOutBtn = findViewById(R.id.btn_cash_out);
+        viewBetsBtn = findViewById(R.id.btn_view_bets);
+        addBalanceAmountEdt = findViewById(R.id.edt_add_balance_amount);
 
         deleteAcBtn.setOnClickListener(v -> {
             new AlertDialog.Builder(this)
@@ -73,6 +109,49 @@ public class EditUserActivity  extends BaseAuthenticatedActivity {
 
         cancelBtn.setOnClickListener(v -> finish());
 
+        addBalanceBtn.setOnClickListener(v -> {
+            String raw = addBalanceAmountEdt.getText().toString().trim();
+            if (raw.isEmpty()) {
+                Toast.makeText(this, "Enter an amount to add", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            double amount;
+            try {
+                amount = Double.parseDouble(raw);
+            } catch (NumberFormatException ex) {
+                Toast.makeText(this, "Invalid amount", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (amount <= 0) {
+                Toast.makeText(this, "Amount must be greater than zero", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            bettingService.increaseUserBalance(amount, new Service.Callback<Double>() {
+                @Override
+                public void onSuccess(Double data) {
+                    balanceTxt.setText(formatBalance(data));
+                    addBalanceAmountEdt.setText("");
+                    Toast.makeText(EditUserActivity.this, "Balance updated", Toast.LENGTH_SHORT).show();
+                }
+
+                @Override
+                public void onError(int statusCode, String message) {
+                    Toast.makeText(EditUserActivity.this,
+                            message != null && !message.isEmpty() ? message : "Could not add funds",
+                            Toast.LENGTH_LONG).show();
+                }
+            });
+        });
+
+        cashOutBtn.setOnClickListener(v -> startActivity(new Intent(EditUserActivity.this, ViewBetActivity.class)));
+        viewBetsBtn.setOnClickListener(v -> startActivity(new Intent(EditUserActivity.this, ViewBetActivity.class)));
+
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadBalance();
     }
 
     /**
