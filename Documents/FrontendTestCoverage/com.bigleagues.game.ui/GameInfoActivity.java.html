@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameInfoActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.game.ui</a> &gt; <span class="el_source">GameInfoActivity.java</span></div><h1>GameInfoActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.game.ui;
+
+import android.content.Intent;
+import android.os.Build;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.bigleagues.R;
+import com.bigleagues.base.BaseAuthenticatedActivity;
+import com.bigleagues.bet.ui.PlaceBetActivity;
+import com.bigleagues.data.PermissionBits;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.game.api.GameService;
+import com.bigleagues.game.model.Game;
+import com.bigleagues.game.model.GameStream;
+import com.bigleagues.stream.ui.HostStreamActivity;
+import com.bigleagues.stream.ui.ViewStreamActivity;
+
+import java.util.ArrayList;
+import java.util.List;
+
+<span class="nc" id="L35">public class GameInfoActivity extends BaseAuthenticatedActivity {</span>
+
+    TextView headingText, teamsText, streamStatusText;
+    EditText locationText, dateText, timeText;
+    Spinner statusDrop;
+    Button backButton, saveButton, deleteButton, startButton, cancelButton, hostStreamButton, bettingButton;
+    View bettingSection;
+    RecyclerView streamRecyclerView;
+    StreamAdapter streamAdapter;
+    SessionManager sessionManager;
+
+    GameService api;
+    Game currGame;
+<span class="nc" id="L48">    long gameID = -1;</span>
+<span class="nc" id="L49">    long leagueID = -1;</span>
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L53">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L54">        setContentView(R.layout.activity_game_info);</span>
+<span class="nc" id="L55">        api = new GameService(this);</span>
+<span class="nc" id="L56">        sessionManager = new SessionManager(this);</span>
+
+<span class="nc" id="L58">        bindViews();</span>
+
+<span class="nc" id="L60">        gameID = getIntent().getLongExtra(&quot;GAME_ID&quot;, -1);</span>
+<span class="nc" id="L61">        leagueID = getIntent().getLongExtra(&quot;LEAGUE_ID&quot;, -1);</span>
+<span class="nc bnc" id="L62" title="All 2 branches missed.">        if (gameID &lt;= 0) {</span>
+<span class="nc" id="L63">            Toast.makeText(this, &quot;Missing game context&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L64">            finish();</span>
+<span class="nc" id="L65">            return;</span>
+        }
+
+<span class="nc" id="L68">        api.getGame(gameID, new GameService.Callback&lt;Game&gt;() {</span>
+            @Override
+            public void onSuccess(Game game) {
+<span class="nc" id="L71">                locationText.setText(game.location);</span>
+<span class="nc" id="L72">                teamsText.setText(&quot;Team &quot; + game.team1ID + &quot; vs Team &quot; + game.team2ID);</span>
+<span class="nc" id="L73">                dateText.setText(game.date);</span>
+<span class="nc" id="L74">                timeText.setText(game.time);</span>
+<span class="nc" id="L75">                statusDrop.setSelection(getStatusSelection(game.status));</span>
+<span class="nc" id="L76">                currGame = game;</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">                if (leagueID &lt;= 0) {</span>
+<span class="nc" id="L78">                    leagueID = game.leagueID;</span>
+                }
+<span class="nc" id="L80">                applyPermissionVisibility();</span>
+<span class="nc" id="L81">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L85">                Toast.makeText(GameInfoActivity.this, message, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L86">                Log.d(&quot;Volley&quot;, &quot;Error: &quot; + message);</span>
+<span class="nc" id="L87">                currGame = null;</span>
+<span class="nc" id="L88">                applyPermissionVisibility();</span>
+<span class="nc" id="L89">            }</span>
+        });
+
+<span class="nc" id="L92">        setOnClickListeners();</span>
+<span class="nc" id="L93">        loadStreams();</span>
+<span class="nc" id="L94">    }</span>
+
+    private void bindViews() {
+<span class="nc" id="L97">        headingText = findViewById(R.id.txt_gameinfo_header);</span>
+<span class="nc" id="L98">        teamsText = findViewById(R.id.txt_gameinfo_teams);</span>
+<span class="nc" id="L99">        locationText = findViewById(R.id.edt_gameinfo_location);</span>
+<span class="nc" id="L100">        dateText = findViewById(R.id.edt_gameinfo_date);</span>
+<span class="nc" id="L101">        timeText = findViewById(R.id.edt_gameinfo_time);</span>
+<span class="nc" id="L102">        statusDrop = findViewById(R.id.spn_gameinfo_status);</span>
+<span class="nc" id="L103">        backButton = findViewById(R.id.btn_gameinfo_back);</span>
+<span class="nc" id="L104">        saveButton = findViewById(R.id.btn_gameinfo_save);</span>
+<span class="nc" id="L105">        deleteButton = findViewById(R.id.btn_gameinfo_delete);</span>
+<span class="nc" id="L106">        startButton = findViewById(R.id.btn_gameinfo_start);</span>
+<span class="nc" id="L107">        cancelButton = findViewById(R.id.btn_gameinfo_cancel);</span>
+<span class="nc" id="L108">        hostStreamButton = findViewById(R.id.btn_gameinfo_host_stream);</span>
+<span class="nc" id="L109">        bettingSection = findViewById(R.id.card_gameinfo_betting);</span>
+<span class="nc" id="L110">        bettingButton = findViewById(R.id.btn_gameinfo_place_bet);</span>
+<span class="nc" id="L111">        streamStatusText = findViewById(R.id.txt_gameinfo_stream_status);</span>
+<span class="nc" id="L112">        streamRecyclerView = findViewById(R.id.recycler_game_streams);</span>
+<span class="nc" id="L113">        streamRecyclerView.setNestedScrollingEnabled(false);</span>
+<span class="nc" id="L114">        streamRecyclerView.setLayoutManager(new LinearLayoutManager(this));</span>
+<span class="nc" id="L115">        streamAdapter = new StreamAdapter(new ArrayList&lt;&gt;());</span>
+<span class="nc" id="L116">        streamRecyclerView.setAdapter(streamAdapter);</span>
+
+<span class="nc" id="L118">        String[] states = {&quot;SCHEDULED&quot;, &quot;IN_PROGRESS&quot;, &quot;COMPLETED&quot;, &quot;CANCELLED&quot;};</span>
+<span class="nc" id="L119">        ArrayAdapter&lt;String&gt; stateAdapter = new ArrayAdapter&lt;&gt;(</span>
+                this,
+                android.R.layout.simple_spinner_item,
+                states
+        );
+<span class="nc" id="L124">        stateAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);</span>
+<span class="nc" id="L125">        statusDrop.setAdapter(stateAdapter);</span>
+<span class="nc" id="L126">        applyPermissionVisibility();</span>
+<span class="nc" id="L127">    }</span>
+
+    private int getStatusSelection(String status) {
+<span class="nc bnc" id="L130" title="All 2 branches missed.">        if (&quot;IN_PROGRESS&quot;.equals(status)) return 1;</span>
+<span class="nc bnc" id="L131" title="All 2 branches missed.">        if (&quot;COMPLETED&quot;.equals(status)) return 2;</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">        if (&quot;CANCELLED&quot;.equals(status)) return 3;</span>
+<span class="nc" id="L133">        return 0;</span>
+    }
+
+    private void setOnClickListeners() {
+<span class="nc" id="L137">        backButton.setOnClickListener(view -&gt; openGames());</span>
+
+<span class="nc" id="L139">        deleteButton.setOnClickListener(view -&gt; {</span>
+<span class="nc" id="L140">            api.deleteGame(gameID, new GameService.Callback&lt;Game&gt;() {</span>
+                @Override
+                public void onSuccess(Game data) {
+<span class="nc" id="L143">                    Toast.makeText(GameInfoActivity.this, &quot;Deleted&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L144">                    openGames();</span>
+<span class="nc" id="L145">                }</span>
+
+                @Override
+                public void onError(int statusCode, String message) {
+<span class="nc" id="L149">                    Toast.makeText(GameInfoActivity.this, &quot;Failed to delete: &quot; + message, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L150">                }</span>
+            });
+<span class="nc" id="L152">        });</span>
+
+<span class="nc" id="L154">        saveButton.setOnClickListener(view -&gt; updateGame(statusDrop.getSelectedItem().toString(), &quot;Updated&quot;, &quot;Failed to update&quot;));</span>
+<span class="nc" id="L155">        cancelButton.setOnClickListener(view -&gt; updateGame(&quot;CANCELLED&quot;, &quot;Match Cancelled&quot;, &quot;Failed to cancel&quot;));</span>
+
+<span class="nc" id="L157">        startButton.setOnClickListener(view -&gt; {</span>
+<span class="nc" id="L158">            Game g = buildGame(&quot;IN_PROGRESS&quot;);</span>
+<span class="nc bnc" id="L159" title="All 2 branches missed.">            if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {</span>
+<span class="nc" id="L160">                api.updateGame(gameID, g, new GameService.Callback&lt;Game&gt;() {</span>
+                    @Override
+                    public void onSuccess(Game data) {
+<span class="nc" id="L163">                        Toast.makeText(GameInfoActivity.this, &quot;Match Started&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L164">                    }</span>
+
+                    @Override
+                    public void onError(int statusCode, String message) {
+<span class="nc" id="L168">                        Toast.makeText(GameInfoActivity.this, &quot;Failed to start match: &quot; + message, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L169">                    }</span>
+                });
+            }
+
+<span class="nc" id="L173">            Intent intent = new Intent(GameInfoActivity.this, SubmitStatsActivity.class);</span>
+<span class="nc" id="L174">            intent.putExtra(&quot;LEAGUE_ID&quot;, leagueID);</span>
+<span class="nc" id="L175">            intent.putExtra(&quot;GAME_ID&quot;, gameID);</span>
+<span class="nc" id="L176">            startActivity(intent);</span>
+<span class="nc" id="L177">        });</span>
+
+<span class="nc" id="L179">        hostStreamButton.setOnClickListener(v -&gt; {</span>
+<span class="nc bnc" id="L180" title="All 4 branches missed.">            if (leagueID &lt;= 0 || gameID &lt;= 0) {</span>
+<span class="nc" id="L181">                Toast.makeText(this, &quot;Missing game context for stream&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L182">                return;</span>
+            }
+<span class="nc" id="L184">            Intent intent = new Intent(GameInfoActivity.this, HostStreamActivity.class);</span>
+<span class="nc" id="L185">            intent.putExtra(HostStreamActivity.EXTRA_LEAGUE_ID, leagueID);</span>
+<span class="nc" id="L186">            intent.putExtra(HostStreamActivity.EXTRA_GAME_ID, gameID);</span>
+<span class="nc" id="L187">            startActivity(intent);</span>
+<span class="nc" id="L188">        });</span>
+
+<span class="nc" id="L190">        bettingButton.setOnClickListener(v -&gt; {</span>
+<span class="nc bnc" id="L191" title="All 2 branches missed.">            if (!sessionManager.hasPermission(PermissionBits.Role.BET)) {</span>
+<span class="nc" id="L192">                Toast.makeText(this, &quot;Betting is not available for this account&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L193">                return;</span>
+            }
+<span class="nc" id="L195">            Intent intent = new Intent(GameInfoActivity.this, PlaceBetActivity.class);</span>
+<span class="nc" id="L196">            intent.putExtra(PlaceBetActivity.EXTRA_GAME_ID, gameID);</span>
+<span class="nc bnc" id="L197" title="All 2 branches missed.">            intent.putExtra(PlaceBetActivity.EXTRA_TEAM1_ID, currGame != null ? currGame.team1ID : -1);</span>
+<span class="nc bnc" id="L198" title="All 2 branches missed.">            intent.putExtra(PlaceBetActivity.EXTRA_TEAM2_ID, currGame != null ? currGame.team2ID : -1);</span>
+<span class="nc" id="L199">            startActivity(intent);</span>
+<span class="nc" id="L200">        });</span>
+<span class="nc" id="L201">    }</span>
+
+    private Game buildGame(String status) {
+<span class="nc" id="L204">        return new Game(</span>
+                gameID, leagueID,
+<span class="nc bnc" id="L206" title="All 2 branches missed.">                currGame != null ? currGame.team1ID : 0,</span>
+<span class="nc bnc" id="L207" title="All 2 branches missed.">                currGame != null ? currGame.team2ID : 0,</span>
+<span class="nc" id="L208">                locationText.getText().toString(),</span>
+<span class="nc" id="L209">                dateText.getText().toString(),</span>
+<span class="nc" id="L210">                timeText.getText().toString(),</span>
+                status,
+                0
+        );
+    }
+
+    private void updateGame(String status, String successMessage, String errorPrefix) {
+<span class="nc bnc" id="L217" title="All 2 branches missed.">        if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {</span>
+<span class="nc" id="L218">            api.updateGame(gameID, buildGame(status), new GameService.Callback&lt;Game&gt;() {</span>
+                @Override
+                public void onSuccess(Game data) {
+<span class="nc" id="L221">                    Toast.makeText(GameInfoActivity.this, successMessage, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L222">                    openGames();</span>
+<span class="nc" id="L223">                }</span>
+
+                @Override
+                public void onError(int statusCode, String message) {
+<span class="nc" id="L227">                    Toast.makeText(GameInfoActivity.this, errorPrefix + &quot;: &quot; + message, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L228">                }</span>
+            });
+        } else {
+<span class="nc" id="L231">            openGames();</span>
+        }
+<span class="nc" id="L233">    }</span>
+
+    private void openGames() {
+<span class="nc" id="L236">        Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);</span>
+<span class="nc" id="L237">        intent.putExtra(&quot;LEAGUE_ID&quot;, leagueID);</span>
+<span class="nc" id="L238">        startActivity(intent);</span>
+<span class="nc" id="L239">    }</span>
+
+    private void applyPermissionVisibility() {
+<span class="nc bnc" id="L242" title="All 2 branches missed.">        int modifyGameVisibility = sessionManager.hasPermission(PermissionBits.Role.MODIFY_GAME) ? View.VISIBLE : View.GONE;</span>
+<span class="nc" id="L243">        startButton.setVisibility(modifyGameVisibility);</span>
+<span class="nc" id="L244">        cancelButton.setVisibility(modifyGameVisibility);</span>
+<span class="nc" id="L245">        saveButton.setVisibility(modifyGameVisibility);</span>
+<span class="nc bnc" id="L246" title="All 2 branches missed.">        deleteButton.setVisibility(sessionManager.hasPermission(PermissionBits.Role.DELETE_GAME) ? View.VISIBLE : View.GONE);</span>
+<span class="nc bnc" id="L247" title="All 2 branches missed.">        hostStreamButton.setVisibility(sessionManager.hasPermission(PermissionBits.Role.CREATE_STREAM) ? View.VISIBLE : View.GONE);</span>
+
+<span class="nc bnc" id="L249" title="All 4 branches missed.">        boolean canBet = sessionManager.hasPermission(PermissionBits.Role.BET)</span>
+<span class="nc bnc" id="L250" title="All 2 branches missed.">                &amp;&amp; (currGame == null || &quot;SCHEDULED&quot;.equals(currGame.status));</span>
+<span class="nc bnc" id="L251" title="All 2 branches missed.">        bettingSection.setVisibility(canBet ? View.VISIBLE : View.GONE);</span>
+<span class="nc bnc" id="L252" title="All 2 branches missed.">        bettingButton.setVisibility(canBet ? View.VISIBLE : View.GONE);</span>
+<span class="nc" id="L253">    }</span>
+
+    private void loadStreams() {
+<span class="nc" id="L256">        streamStatusText.setText(&quot;Loading streams...&quot;);</span>
+<span class="nc" id="L257">        api.getGameStreams(gameID, new GameService.Callback&lt;List&lt;GameStream&gt;&gt;() {</span>
+            @Override
+            public void onSuccess(List&lt;GameStream&gt; data) {
+<span class="nc" id="L260">                streamAdapter.setStreams(data);</span>
+<span class="nc bnc" id="L261" title="All 4 branches missed.">                if (data == null || data.isEmpty()) {</span>
+<span class="nc" id="L262">                    streamStatusText.setText(&quot;No streams for this game yet.&quot;);</span>
+                } else {
+<span class="nc bnc" id="L264" title="All 2 branches missed.">                    streamStatusText.setText(data.size() + &quot; stream&quot; + (data.size() == 1 ? &quot;&quot; : &quot;s&quot;) + &quot; available&quot;);</span>
+                }
+<span class="nc" id="L266">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L270">                streamAdapter.setStreams(new ArrayList&lt;&gt;());</span>
+<span class="nc" id="L271">                streamStatusText.setText(&quot;Unable to load streams.&quot;);</span>
+<span class="nc" id="L272">                Log.d(&quot;Volley&quot;, &quot;Stream load error: &quot; + message);</span>
+<span class="nc" id="L273">            }</span>
+        });
+<span class="nc" id="L275">    }</span>
+
+    private class StreamAdapter extends RecyclerView.Adapter&lt;StreamAdapter.StreamViewHolder&gt; {
+        private List&lt;GameStream&gt; streams;
+
+<span class="nc" id="L280">        StreamAdapter(List&lt;GameStream&gt; streams) {</span>
+<span class="nc" id="L281">            this.streams = streams;</span>
+<span class="nc" id="L282">        }</span>
+
+        void setStreams(List&lt;GameStream&gt; streams) {
+<span class="nc bnc" id="L285" title="All 2 branches missed.">            this.streams = streams == null ? new ArrayList&lt;&gt;() : streams;</span>
+<span class="nc" id="L286">            notifyDataSetChanged();</span>
+<span class="nc" id="L287">            streamRecyclerView.post(() -&gt; {</span>
+<span class="nc" id="L288">                streamRecyclerView.requestLayout();</span>
+<span class="nc" id="L289">                View parent = (View) streamRecyclerView.getParent();</span>
+<span class="nc bnc" id="L290" title="All 2 branches missed.">                if (parent != null) {</span>
+<span class="nc" id="L291">                    parent.requestLayout();</span>
+                }
+<span class="nc" id="L293">            });</span>
+<span class="nc" id="L294">        }</span>
+
+        @NonNull
+        @Override
+        public StreamViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+<span class="nc" id="L299">            View view = LayoutInflater.from(parent.getContext())</span>
+<span class="nc" id="L300">                    .inflate(R.layout.item_game_stream, parent, false);</span>
+<span class="nc" id="L301">            return new StreamViewHolder(view);</span>
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull StreamViewHolder holder, int position) {
+<span class="nc" id="L306">            GameStream stream = streams.get(position);</span>
+<span class="nc" id="L307">            holder.streamIdText.setText(&quot;Stream &quot; + stream.streamId);</span>
+<span class="nc" id="L308">            holder.joinButton.setOnClickListener(v -&gt; {</span>
+<span class="nc bnc" id="L309" title="All 6 branches missed.">                if (leagueID &lt;= 0 || stream.streamId == null || stream.streamId.isEmpty()) {</span>
+<span class="nc" id="L310">                    Toast.makeText(GameInfoActivity.this, &quot;Missing stream context&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L311">                    return;</span>
+                }
+<span class="nc" id="L313">                Intent intent = new Intent(GameInfoActivity.this, ViewStreamActivity.class);</span>
+<span class="nc" id="L314">                intent.putExtra(ViewStreamActivity.EXTRA_LEAGUE_ID, leagueID);</span>
+<span class="nc" id="L315">                intent.putExtra(ViewStreamActivity.EXTRA_STREAM_ID, stream.streamId);</span>
+<span class="nc" id="L316">                startActivity(intent);</span>
+<span class="nc" id="L317">            });</span>
+<span class="nc" id="L318">        }</span>
+
+        @Override
+        public int getItemCount() {
+<span class="nc" id="L322">            return streams.size();</span>
+        }
+
+        class StreamViewHolder extends RecyclerView.ViewHolder {
+            TextView streamIdText;
+            Button joinButton;
+
+<span class="nc" id="L329">            StreamViewHolder(@NonNull View itemView) {</span>
+<span class="nc" id="L330">                super(itemView);</span>
+<span class="nc" id="L331">                streamIdText = itemView.findViewById(R.id.txt_stream_id);</span>
+<span class="nc" id="L332">                joinButton = itemView.findViewById(R.id.btn_stream_join);</span>
+<span class="nc" id="L333">            }</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

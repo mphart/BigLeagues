@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DiscoverLeaguesActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.league.ui</a> &gt; <span class="el_source">DiscoverLeaguesActivity.java</span></div><h1>DiscoverLeaguesActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.league.ui;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.bigleagues.R;
+import com.bigleagues.league.LeagueService;
+import com.bigleagues.league.model.League;
+import com.bigleagues.navigation.BottomNavHelper;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+<span class="fc" id="L23">public class DiscoverLeaguesActivity extends AppCompatActivity {</span>
+    private EditText edtSport, edtState, edtZipcode;
+    private MaterialButton btnSearch, btnClear, btnToggleFilters;
+    private TextView tvSearchStatus;
+    private LinearLayout filterContent, resultsList;
+    private LeagueService leagueService;
+<span class="fc" id="L29">    private final List&lt;League&gt; results = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L30">    private boolean filtersExpanded = true;</span>
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+<span class="fc" id="L34">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L35">        setContentView(R.layout.activity_discover_leagues);</span>
+
+<span class="fc" id="L37">        leagueService = new LeagueService(this);</span>
+<span class="fc" id="L38">        bindViews();</span>
+<span class="fc" id="L39">        setupClickListeners();</span>
+<span class="fc" id="L40">        loadNearbyDefaults();</span>
+<span class="fc" id="L41">        BottomNavHelper.setup(this, BottomNavHelper.TAB_NONE);</span>
+<span class="fc" id="L42">    }</span>
+
+    private void bindViews() {
+<span class="fc" id="L45">        edtSport = findViewById(R.id.edtDiscoverSport);</span>
+<span class="fc" id="L46">        edtState = findViewById(R.id.edtDiscoverState);</span>
+<span class="fc" id="L47">        edtZipcode = findViewById(R.id.edtDiscoverZipcode);</span>
+<span class="fc" id="L48">        btnSearch = findViewById(R.id.btnDiscoverSearch);</span>
+<span class="fc" id="L49">        btnClear = findViewById(R.id.btnDiscoverClear);</span>
+<span class="fc" id="L50">        btnToggleFilters = findViewById(R.id.btnToggleFilters);</span>
+<span class="fc" id="L51">        tvSearchStatus = findViewById(R.id.tvDiscoverStatus);</span>
+<span class="fc" id="L52">        filterContent = findViewById(R.id.filterContent);</span>
+<span class="fc" id="L53">        resultsList = findViewById(R.id.discoverResultsList);</span>
+<span class="fc" id="L54">    }</span>
+
+    private void setupClickListeners() {
+<span class="fc" id="L57">        btnSearch.setOnClickListener(v -&gt; searchLeagues());</span>
+<span class="fc" id="L58">        btnToggleFilters.setOnClickListener(v -&gt; toggleFilters());</span>
+<span class="fc" id="L59">        btnClear.setOnClickListener(v -&gt; {</span>
+<span class="fc" id="L60">            edtSport.setText(&quot;&quot;);</span>
+<span class="fc" id="L61">            edtState.setText(&quot;&quot;);</span>
+<span class="fc" id="L62">            edtZipcode.setText(&quot;&quot;);</span>
+<span class="fc" id="L63">            searchLeagues();</span>
+<span class="fc" id="L64">        });</span>
+<span class="fc" id="L65">    }</span>
+
+    private void loadNearbyDefaults() {
+<span class="fc" id="L68">        tvSearchStatus.setText(&quot;Finding leagues near your area...&quot;);</span>
+<span class="fc" id="L69">        leagueService.getMyLeagues(new LeagueService.Callback&lt;List&lt;League&gt;&gt;() {</span>
+            @Override
+            public void onSuccess(List&lt;League&gt; data) {
+<span class="nc" id="L72">                League seed = firstLeagueWithArea(data);</span>
+<span class="nc bnc" id="L73" title="All 2 branches missed.">                if (seed != null) {</span>
+<span class="nc bnc" id="L74" title="All 4 branches missed.">                    if (seed.state != null &amp;&amp; !seed.state.trim().isEmpty()) {</span>
+<span class="nc" id="L75">                        edtState.setText(seed.state.trim());</span>
+                    }
+<span class="nc bnc" id="L77" title="All 2 branches missed.">                    if (seed.zipcode &gt; 0) {</span>
+<span class="nc" id="L78">                        edtZipcode.setText(String.valueOf(seed.zipcode));</span>
+                    }
+<span class="nc" id="L80">                    searchLeagues();</span>
+<span class="nc" id="L81">                    return;</span>
+                }
+
+<span class="nc" id="L84">                tvSearchStatus.setText(&quot;Showing all leagues. Add filters to narrow your search.&quot;);</span>
+<span class="nc" id="L85">                searchLeagues();</span>
+<span class="nc" id="L86">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="fc" id="L90">                tvSearchStatus.setText(&quot;Showing all leagues. Add filters to narrow your search.&quot;);</span>
+<span class="fc" id="L91">                searchLeagues();</span>
+<span class="fc" id="L92">            }</span>
+        });
+<span class="fc" id="L94">    }</span>
+
+    private void searchLeagues() {
+<span class="fc" id="L97">        String zipcode = edtZipcode.getText().toString().trim();</span>
+<span class="pc bpc" id="L98" title="1 of 4 branches missed.">        if (!zipcode.isEmpty() &amp;&amp; !zipcode.matches(&quot;\\d+&quot;)) {</span>
+<span class="fc" id="L99">            tvSearchStatus.setText(&quot;Zipcode must only contain numbers.&quot;);</span>
+<span class="fc" id="L100">            return;</span>
+        }
+
+<span class="fc" id="L103">        tvSearchStatus.setText(&quot;Searching leagues...&quot;);</span>
+<span class="fc" id="L104">        resultsList.removeAllViews();</span>
+<span class="fc" id="L105">        leagueService.searchLeagues(</span>
+                zipcode,
+<span class="fc" id="L107">                edtState.getText().toString(),</span>
+<span class="fc" id="L108">                edtSport.getText().toString(),</span>
+<span class="fc" id="L109">                new LeagueService.Callback&lt;List&lt;League&gt;&gt;() {</span>
+                    @Override
+                    public void onSuccess(List&lt;League&gt; data) {
+<span class="nc" id="L112">                        results.clear();</span>
+<span class="nc bnc" id="L113" title="All 2 branches missed.">                        if (data != null) {</span>
+<span class="nc" id="L114">                            results.addAll(data);</span>
+                        }
+<span class="nc" id="L116">                        renderResults();</span>
+<span class="nc" id="L117">                    }</span>
+
+                    @Override
+                    public void onError(int statusCode, String message) {
+<span class="fc" id="L121">                        results.clear();</span>
+<span class="fc" id="L122">                        resultsList.removeAllViews();</span>
+<span class="fc" id="L123">                        tvSearchStatus.setText(friendlyConnectionMessage(statusCode));</span>
+<span class="fc" id="L124">                    }</span>
+                }
+        );
+<span class="fc" id="L127">    }</span>
+
+    private League firstLeagueWithArea(List&lt;League&gt; leagues) {
+<span class="nc bnc" id="L130" title="All 2 branches missed.">        if (leagues == null) {</span>
+<span class="nc" id="L131">            return null;</span>
+        }
+
+<span class="nc bnc" id="L134" title="All 2 branches missed.">        for (League league : leagues) {</span>
+<span class="nc bnc" id="L135" title="All 2 branches missed.">            if (league == null) {</span>
+<span class="nc" id="L136">                continue;</span>
+            }
+<span class="nc bnc" id="L138" title="All 4 branches missed.">            boolean hasState = league.state != null &amp;&amp; !league.state.trim().isEmpty();</span>
+<span class="nc bnc" id="L139" title="All 2 branches missed.">            boolean hasZipcode = league.zipcode &gt; 0;</span>
+<span class="nc bnc" id="L140" title="All 4 branches missed.">            if (hasState || hasZipcode) {</span>
+<span class="nc" id="L141">                return league;</span>
+            }
+<span class="nc" id="L143">        }</span>
+<span class="nc" id="L144">        return null;</span>
+    }
+
+    private void toggleFilters() {
+<span class="fc bfc" id="L148" title="All 2 branches covered.">        filtersExpanded = !filtersExpanded;</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        filterContent.setVisibility(filtersExpanded ? View.VISIBLE : View.GONE);</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        btnToggleFilters.setText(filtersExpanded ? &quot;Hide&quot; : &quot;Show&quot;);</span>
+<span class="fc" id="L151">    }</span>
+
+    private void renderResults() {
+<span class="nc" id="L154">        resultsList.removeAllViews();</span>
+<span class="nc bnc" id="L155" title="All 2 branches missed.">        if (results.isEmpty()) {</span>
+<span class="nc" id="L156">            tvSearchStatus.setText(&quot;No leagues found. Try a different search.&quot;);</span>
+<span class="nc" id="L157">            return;</span>
+        }
+
+<span class="nc bnc" id="L160" title="All 2 branches missed.">        tvSearchStatus.setText(results.size() == 1 ? &quot;1 league found&quot; : results.size() + &quot; leagues found&quot;);</span>
+<span class="nc bnc" id="L161" title="All 2 branches missed.">        for (League league : results) {</span>
+<span class="nc" id="L162">            resultsList.addView(createLeagueCard(league));</span>
+<span class="nc" id="L163">        }</span>
+<span class="nc" id="L164">    }</span>
+
+    private MaterialCardView createLeagueCard(League league) {
+<span class="nc" id="L167">        MaterialCardView card = new MaterialCardView(this);</span>
+<span class="nc" id="L168">        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(</span>
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+<span class="nc" id="L172">        cardParams.topMargin = dp(10);</span>
+<span class="nc" id="L173">        card.setLayoutParams(cardParams);</span>
+<span class="nc" id="L174">        card.setRadius(dp(8));</span>
+<span class="nc" id="L175">        card.setCardElevation(dp(2));</span>
+<span class="nc" id="L176">        card.setStrokeWidth(dp(1));</span>
+<span class="nc" id="L177">        card.setClickable(true);</span>
+<span class="nc" id="L178">        card.setFocusable(true);</span>
+<span class="nc" id="L179">        card.setOnClickListener(v -&gt; openLeague(league));</span>
+
+<span class="nc" id="L181">        LinearLayout content = new LinearLayout(this);</span>
+<span class="nc" id="L182">        content.setOrientation(LinearLayout.VERTICAL);</span>
+<span class="nc" id="L183">        content.setPadding(dp(16), dp(16), dp(16), dp(16));</span>
+
+<span class="nc" id="L185">        TextView tvTitle = new TextView(this);</span>
+<span class="nc" id="L186">        tvTitle.setText(displayLeagueName(league));</span>
+<span class="nc" id="L187">        tvTitle.setTextSize(18);</span>
+<span class="nc" id="L188">        tvTitle.setTextColor(getColorFromAttr(com.google.android.material.R.attr.colorOnSurface));</span>
+<span class="nc" id="L189">        tvTitle.setTypeface(tvTitle.getTypeface(), android.graphics.Typeface.BOLD);</span>
+<span class="nc" id="L190">        content.addView(tvTitle);</span>
+
+<span class="nc" id="L192">        TextView tvSubtitle = new TextView(this);</span>
+<span class="nc" id="L193">        tvSubtitle.setText(leagueSubtitle(league));</span>
+<span class="nc" id="L194">        tvSubtitle.setTextSize(14);</span>
+<span class="nc" id="L195">        tvSubtitle.setTextColor(getColorFromAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));</span>
+<span class="nc" id="L196">        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(</span>
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+<span class="nc" id="L200">        subtitleParams.topMargin = dp(6);</span>
+<span class="nc" id="L201">        tvSubtitle.setLayoutParams(subtitleParams);</span>
+<span class="nc" id="L202">        content.addView(tvSubtitle);</span>
+
+<span class="nc" id="L204">        card.addView(content);</span>
+<span class="nc" id="L205">        return card;</span>
+    }
+
+    private void openLeague(@Nullable League league) {
+<span class="nc bnc" id="L209" title="All 4 branches missed.">        if (league == null || league.id == null) {</span>
+<span class="nc" id="L210">            tvSearchStatus.setText(&quot;League data is missing. Please search again.&quot;);</span>
+<span class="nc" id="L211">            return;</span>
+        }
+
+<span class="nc" id="L214">        Intent intent = new Intent(this, LeagueActivity.class);</span>
+<span class="nc" id="L215">        intent.putExtra(&quot;LEAGUE_ID&quot;, league.id);</span>
+<span class="nc" id="L216">        startActivity(intent);</span>
+<span class="nc" id="L217">    }</span>
+
+    private String displayLeagueName(League league) {
+<span class="nc bnc" id="L220" title="All 6 branches missed.">        return league != null &amp;&amp; league.name != null &amp;&amp; !league.name.trim().isEmpty()</span>
+<span class="nc" id="L221">                ? league.name</span>
+<span class="nc" id="L222">                : &quot;League&quot;;</span>
+    }
+
+    private String leagueSubtitle(League league) {
+<span class="nc bnc" id="L226" title="All 2 branches missed.">        if (league == null) {</span>
+<span class="nc" id="L227">            return &quot;League details unavailable&quot;;</span>
+        }
+
+<span class="nc bnc" id="L230" title="All 4 branches missed.">        String sport = league.sport != null &amp;&amp; !league.sport.trim().isEmpty() ? league.sport : &quot;Sport unavailable&quot;;</span>
+<span class="nc bnc" id="L231" title="All 4 branches missed.">        String state = league.state != null &amp;&amp; !league.state.trim().isEmpty() ? league.state : &quot;Location unavailable&quot;;</span>
+<span class="nc" id="L232">        return sport + &quot; - &quot; + state + &quot; &quot; + league.zipcode;</span>
+    }
+
+    private String friendlyConnectionMessage(int statusCode) {
+<span class="pc bpc" id="L236" title="1 of 2 branches missed.">        if (statusCode == -1) {</span>
+<span class="nc" id="L237">            return &quot;Can't connect to Big Leagues. Check your connection and try again.&quot;;</span>
+        }
+<span class="pc bpc" id="L239" title="1 of 2 branches missed.">        if (statusCode == 401) {</span>
+<span class="nc" id="L240">            return &quot;Your session expired. Please sign in again.&quot;;</span>
+        }
+<span class="pc bpc" id="L242" title="1 of 2 branches missed.">        if (statusCode == 403) {</span>
+<span class="nc" id="L243">            return &quot;You do not have permission to search leagues yet.&quot;;</span>
+        }
+<span class="fc" id="L245">        return &quot;Can't search leagues right now. Please try again.&quot;;</span>
+    }
+
+    private int getColorFromAttr(int attr) {
+<span class="nc" id="L249">        android.util.TypedValue value = new android.util.TypedValue();</span>
+<span class="nc" id="L250">        getTheme().resolveAttribute(attr, value, true);</span>
+<span class="nc" id="L251">        return value.data;</span>
+    }
+
+    private int dp(int value) {
+<span class="nc" id="L255">        return (int) (value * getResources().getDisplayMetrics().density);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

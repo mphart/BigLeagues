@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LeagueRulesActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.league.ui</a> &gt; <span class="el_source">LeagueRulesActivity.java</span></div><h1>LeagueRulesActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.league.ui;
+
+import android.app.AlertDialog;
+import android.os.Bundle;
+import android.text.InputType;
+import android.text.TextUtils;
+import android.util.Log;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import com.bigleagues.base.BaseAuthenticatedActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.bigleagues.R;
+import com.bigleagues.data.PermissionBits;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.league.RuleService;
+import com.bigleagues.league.adapter.LeagueRulesAdapter;
+import com.bigleagues.league.model.LeagueRule;
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Screen for showing the full list of rules for a specific league.
+ */
+<span class="fc" id="L34">public class LeagueRulesActivity extends BaseAuthenticatedActivity {</span>
+
+    public static final String EXTRA_LEAGUE_ID = &quot;LEAGUE_ID&quot;;
+    public static final String EXTRA_LEAGUE_NAME = &quot;LEAGUE_NAME&quot;;
+
+    private TextView tvSubtitle;
+    private TextView tvSummary;
+    private TextView tvEmpty;
+    private RecyclerView rvRules;
+    private MaterialButton btnAddRule;
+    private LeagueRulesAdapter rulesAdapter;
+    private RuleService ruleService;
+    private SessionManager sessionManager;
+<span class="fc" id="L47">    private final List&lt;LeagueRule&gt; currentRules = new ArrayList&lt;&gt;();</span>
+
+    private long leagueId;
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+<span class="fc" id="L53">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L54">        setContentView(R.layout.activity_league_rules);</span>
+<span class="fc" id="L55">        sessionManager = new SessionManager(this);</span>
+
+<span class="fc" id="L57">        leagueId = getIntent().getLongExtra(EXTRA_LEAGUE_ID, -1);</span>
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">        if (leagueId == -1) {</span>
+<span class="nc" id="L59">            Toast.makeText(this, &quot;League context missing&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L60">            finish();</span>
+<span class="nc" id="L61">            return;</span>
+        }
+
+<span class="fc" id="L64">        String leagueName = getIntent().getStringExtra(EXTRA_LEAGUE_NAME);</span>
+
+<span class="fc" id="L66">        MaterialToolbar toolbar = findViewById(R.id.toolbar);</span>
+<span class="pc" id="L67">        toolbar.setNavigationOnClickListener(v -&gt; finish());</span>
+
+<span class="fc" id="L69">        tvSubtitle = findViewById(R.id.tvRulesSubtitle);</span>
+<span class="fc" id="L70">        tvSummary = findViewById(R.id.tvRulesSummary);</span>
+<span class="fc" id="L71">        tvEmpty = findViewById(R.id.tvRulesEmpty);</span>
+<span class="fc" id="L72">        rvRules = findViewById(R.id.rvRulesList);</span>
+<span class="fc" id="L73">        btnAddRule = findViewById(R.id.btnAddRule);</span>
+
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">        tvSubtitle.setText(!TextUtils.isEmpty(leagueName) ? leagueName : getString(R.string.league_rules_title));</span>
+
+<span class="fc" id="L77">        boolean canModifyRules = sessionManager.hasPermission(PermissionBits.Role.MODIFY_LEAGUE_RULES);</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">        btnAddRule.setVisibility(canModifyRules ? View.VISIBLE : View.GONE);</span>
+
+<span class="fc" id="L80">        rulesAdapter = new LeagueRulesAdapter(new LeagueRulesAdapter.Listener() {</span>
+            @Override
+            public void onEdit(@NonNull LeagueRule rule) {
+<span class="nc" id="L83">                showRuleDialog(rule.rule, &quot;Edit rule&quot;, input -&gt; updateRule(rule, input));</span>
+<span class="nc" id="L84">            }</span>
+
+            @Override
+            public void onDelete(@NonNull LeagueRule rule) {
+<span class="nc" id="L88">                confirmDelete(rule);</span>
+<span class="nc" id="L89">            }</span>
+        }, canModifyRules);
+<span class="fc" id="L91">        rvRules.setLayoutManager(new LinearLayoutManager(this));</span>
+<span class="fc" id="L92">        rvRules.setAdapter(rulesAdapter);</span>
+
+<span class="fc" id="L94">        btnAddRule.setOnClickListener(v -&gt;</span>
+<span class="pc" id="L95">                showRuleDialog(&quot;&quot;, &quot;Add rule&quot;, input -&gt; createRule(input)));</span>
+
+<span class="fc" id="L97">        ruleService = new RuleService(this);</span>
+<span class="fc" id="L98">        loadRules();</span>
+<span class="fc" id="L99">    }</span>
+
+    private void loadRules() {
+<span class="fc" id="L102">        ruleService.getLeagueRules(leagueId, new RuleService.Callback&lt;List&lt;LeagueRule&gt;&gt;() {</span>
+            @Override
+            public void onSuccess(List&lt;LeagueRule&gt; data) {
+<span class="nc" id="L105">                updateRules(data);</span>
+<span class="nc" id="L106">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="fc" id="L110">                Log.e(&quot;RULES_LIST&quot;, &quot;Failed to load rules: &quot; + statusCode + &quot; &quot; + message);</span>
+<span class="fc" id="L111">                updateRules(new ArrayList&lt;&gt;());</span>
+<span class="fc" id="L112">                Toast.makeText(LeagueRulesActivity.this, &quot;Unable to load rules&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="fc" id="L113">            }</span>
+        });
+<span class="fc" id="L115">    }</span>
+
+    private void updateRules(List&lt;LeagueRule&gt; rules) {
+<span class="fc" id="L118">        currentRules.clear();</span>
+<span class="pc bpc" id="L119" title="1 of 2 branches missed.">        if (rules != null) {</span>
+<span class="fc" id="L120">            currentRules.addAll(rules);</span>
+        }
+
+<span class="fc" id="L123">        rulesAdapter.submitList(new ArrayList&lt;&gt;(currentRules));</span>
+<span class="pc bpc" id="L124" title="1 of 2 branches missed.">        boolean hasRules = !currentRules.isEmpty();</span>
+<span class="pc bpc" id="L125" title="3 of 4 branches missed.">        tvSummary.setText(hasRules ? (currentRules.size() + &quot; rule&quot; + (currentRules.size() == 1 ? &quot;&quot; : &quot;s&quot;)) : &quot;No rules yet&quot;);</span>
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">        tvEmpty.setVisibility(hasRules ? View.GONE : View.VISIBLE);</span>
+<span class="fc" id="L127">    }</span>
+
+    private void createRule(String text) {
+<span class="nc" id="L130">        ruleService.createLeagueRule(leagueId, text, new RuleService.Callback&lt;LeagueRule&gt;() {</span>
+            @Override
+            public void onSuccess(LeagueRule data) {
+<span class="nc" id="L133">                Toast.makeText(LeagueRulesActivity.this, &quot;Rule added&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L134">                loadRules();</span>
+<span class="nc" id="L135">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L139">                Toast.makeText(LeagueRulesActivity.this, &quot;Unable to add rule&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L140">            }</span>
+        });
+<span class="nc" id="L142">    }</span>
+
+    private void updateRule(LeagueRule rule, String text) {
+<span class="nc" id="L145">        ruleService.updateLeagueRule(leagueId, rule.id, text, new RuleService.Callback&lt;LeagueRule&gt;() {</span>
+            @Override
+            public void onSuccess(LeagueRule data) {
+<span class="nc" id="L148">                Toast.makeText(LeagueRulesActivity.this, &quot;Rule updated&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L149">                loadRules();</span>
+<span class="nc" id="L150">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L154">                Log.e(&quot;RULE_UPDATE&quot;, &quot;Failed to update rule: &quot; + statusCode + &quot; &quot; + message);</span>
+<span class="nc" id="L155">                Toast.makeText(LeagueRulesActivity.this, &quot;Unable to update rule&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L156">            }</span>
+        });
+<span class="nc" id="L158">    }</span>
+
+    private void deleteRule(LeagueRule rule) {
+<span class="nc" id="L161">        ruleService.deleteLeagueRule(leagueId, rule.id, new RuleService.Callback&lt;Void&gt;() {</span>
+            @Override
+            public void onSuccess(Void data) {
+<span class="nc" id="L164">                Toast.makeText(LeagueRulesActivity.this, &quot;Rule removed&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L165">                loadRules();</span>
+<span class="nc" id="L166">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L170">                Toast.makeText(LeagueRulesActivity.this, &quot;Unable to delete rule&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L171">            }</span>
+        });
+<span class="nc" id="L173">    }</span>
+
+    private void confirmDelete(LeagueRule rule) {
+<span class="nc" id="L176">        new AlertDialog.Builder(this)</span>
+<span class="nc" id="L177">                .setTitle(&quot;Delete rule&quot;)</span>
+<span class="nc" id="L178">                .setMessage(&quot;Are you sure you want to delete this rule?&quot;)</span>
+<span class="nc" id="L179">                .setNegativeButton(&quot;Cancel&quot;, null)</span>
+<span class="nc" id="L180">                .setPositiveButton(&quot;Delete&quot;, (dialog, which) -&gt; deleteRule(rule))</span>
+<span class="nc" id="L181">                .show();</span>
+<span class="nc" id="L182">    }</span>
+
+    private void showRuleDialog(String initialText, String title, RuleInputCallback callback) {
+<span class="fc" id="L185">        EditText input = new EditText(this);</span>
+<span class="fc" id="L186">        input.setText(initialText);</span>
+<span class="fc" id="L187">        input.setHint(&quot;Rule text&quot;);</span>
+<span class="fc" id="L188">        input.setMinLines(2);</span>
+<span class="fc" id="L189">        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);</span>
+
+<span class="fc" id="L191">        new AlertDialog.Builder(this)</span>
+<span class="fc" id="L192">                .setTitle(title)</span>
+<span class="fc" id="L193">                .setView(input)</span>
+<span class="fc" id="L194">                .setPositiveButton(&quot;Save&quot;, (dialog, which) -&gt; {</span>
+<span class="nc" id="L195">                    String text = input.getText().toString().trim();</span>
+<span class="nc bnc" id="L196" title="All 2 branches missed.">                    if (TextUtils.isEmpty(text)) {</span>
+<span class="nc" id="L197">                        Toast.makeText(LeagueRulesActivity.this, &quot;Rule cannot be empty&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L198">                        return;</span>
+                    }
+<span class="nc" id="L200">                    callback.onSubmit(text);</span>
+<span class="nc" id="L201">                })</span>
+<span class="fc" id="L202">                .setNegativeButton(&quot;Cancel&quot;, null)</span>
+<span class="fc" id="L203">                .show();</span>
+<span class="fc" id="L204">    }</span>
+
+    private interface RuleInputCallback {
+        void onSubmit(String ruleText);
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

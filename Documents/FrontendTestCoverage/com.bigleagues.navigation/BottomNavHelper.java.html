@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BottomNavHelper.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.navigation</a> &gt; <span class="el_source">BottomNavHelper.java</span></div><h1>BottomNavHelper.java</h1><pre class="source lang-java linenums">package com.bigleagues.navigation;
+
+import android.app.Activity;
+import android.content.Intent;
+
+import com.bigleagues.HomeActivity;
+import com.bigleagues.R;
+import com.bigleagues.ai.ui.AiChatActivity;
+import com.bigleagues.chat.ui.ChatsActivity;
+import com.bigleagues.profile.ViewUserActivity;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+
+public final class BottomNavHelper {
+    public static final int TAB_NONE = 0;
+<span class="fc" id="L15">    public static final int TAB_HOME = R.id.nav_home;</span>
+<span class="fc" id="L16">    public static final int TAB_CHATS = R.id.nav_chats;</span>
+<span class="fc" id="L17">    public static final int TAB_AI = R.id.nav_ai;</span>
+<span class="fc" id="L18">    public static final int TAB_PROFILE = R.id.nav_profile;</span>
+
+    private BottomNavHelper() {
+    }
+
+    public static void setup(Activity activity, int selectedItemId) {
+<span class="fc" id="L24">        BottomNavigationView nav = activity.findViewById(R.id.bottomNavigation);</span>
+<span class="pc bpc" id="L25" title="1 of 2 branches missed.">        if (nav == null) {</span>
+<span class="nc" id="L26">            return;</span>
+        }
+
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        if (selectedItemId == TAB_NONE) {</span>
+<span class="fc" id="L30">            clearSelection(nav);</span>
+        } else {
+<span class="fc" id="L32">            nav.setSelectedItemId(selectedItemId);</span>
+        }
+
+<span class="fc" id="L35">        nav.setOnItemSelectedListener(item -&gt; {</span>
+<span class="nc" id="L36">            int itemId = item.getItemId();</span>
+
+<span class="nc bnc" id="L38" title="All 2 branches missed.">            if (itemId == TAB_HOME) {</span>
+<span class="nc" id="L39">                openIfNeeded(activity, HomeActivity.class);</span>
+<span class="nc" id="L40">                return true;</span>
+            }
+
+<span class="nc bnc" id="L43" title="All 2 branches missed.">            if (itemId == TAB_PROFILE) {</span>
+<span class="nc" id="L44">                openIfNeeded(activity, ViewUserActivity.class);</span>
+<span class="nc" id="L45">                return true;</span>
+            }
+
+<span class="nc bnc" id="L48" title="All 2 branches missed.">            if (itemId == TAB_AI) {</span>
+<span class="nc" id="L49">                Intent intent = new Intent(activity, AiChatActivity.class);</span>
+<span class="nc" id="L50">                intent.putExtra(&quot;startVoice&quot;, true);</span>
+<span class="nc" id="L51">                activity.startActivity(intent);</span>
+<span class="nc" id="L52">                return false;</span>
+            }
+
+<span class="nc bnc" id="L55" title="All 2 branches missed.">            if (itemId == TAB_CHATS) {</span>
+<span class="nc" id="L56">                openIfNeeded(activity, ChatsActivity.class);</span>
+<span class="nc" id="L57">                return true;</span>
+            }
+
+<span class="nc" id="L60">            return false;</span>
+        });
+<span class="fc" id="L62">    }</span>
+
+    private static void clearSelection(BottomNavigationView nav) {
+<span class="fc" id="L65">        nav.getMenu().setGroupCheckable(0, true, false);</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        for (int i = 0; i &lt; nav.getMenu().size(); i++) {</span>
+<span class="fc" id="L67">            nav.getMenu().getItem(i).setChecked(false);</span>
+        }
+<span class="fc" id="L69">        nav.getMenu().setGroupCheckable(0, true, true);</span>
+<span class="fc" id="L70">    }</span>
+
+    private static void openIfNeeded(Activity activity, Class&lt;?&gt; target) {
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        if (target.isInstance(activity)) {</span>
+<span class="nc" id="L74">            return;</span>
+        }
+
+<span class="nc" id="L77">        Intent intent = new Intent(activity, target);</span>
+<span class="nc" id="L78">        intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);</span>
+<span class="nc" id="L79">        activity.startActivity(intent);</span>
+<span class="nc" id="L80">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CreateLeagueActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.league.ui</a> &gt; <span class="el_source">CreateLeagueActivity.java</span></div><h1>CreateLeagueActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.league.ui;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.Log;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.Toast;
+
+import com.bigleagues.base.BaseAuthenticatedActivity;
+
+import com.bigleagues.R;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.league.LeagueService;
+import com.bigleagues.league.model.League;
+
+/**
+ * Activity for creating a new sports league.
+ * Users can provide the league name, sport, state, and zipcode.
+ * The current user becomes the commissioner of the newly created league.
+ */
+<span class="fc" id="L25">public class CreateLeagueActivity extends BaseAuthenticatedActivity {</span>
+    private EditText nameEdt, sportEdt, zipcodeEdt;
+    private Spinner stateSpinner;
+    private Button submitBtn, cancelBtn;
+    private SessionManager sessionManager;
+
+    /** Simple state list for the state selection spinner. */
+<span class="fc" id="L32">    String[] states = {</span>
+            &quot;Select a state&quot;,
+            &quot;Alabama&quot;, &quot;Alaska&quot;, &quot;Arizona&quot;, &quot;Arkansas&quot;, &quot;California&quot;,
+            &quot;Colorado&quot;, &quot;Connecticut&quot;, &quot;Delaware&quot;, &quot;Florida&quot;, &quot;Georgia&quot;,
+            &quot;Hawaii&quot;, &quot;Idaho&quot;, &quot;Illinois&quot;, &quot;Indiana&quot;, &quot;Iowa&quot;,
+            &quot;Kansas&quot;, &quot;Kentucky&quot;, &quot;Louisiana&quot;, &quot;Maine&quot;, &quot;Maryland&quot;,
+            &quot;Massachusetts&quot;, &quot;Michigan&quot;, &quot;Minnesota&quot;, &quot;Mississippi&quot;, &quot;Missouri&quot;,
+            &quot;Montana&quot;, &quot;Nebraska&quot;, &quot;Nevada&quot;, &quot;New Hampshire&quot;, &quot;New Jersey&quot;,
+            &quot;New Mexico&quot;, &quot;New York&quot;, &quot;North Carolina&quot;, &quot;North Dakota&quot;, &quot;Ohio&quot;,
+            &quot;Oklahoma&quot;, &quot;Oregon&quot;, &quot;Pennsylvania&quot;, &quot;Rhode Island&quot;, &quot;South Carolina&quot;,
+            &quot;South Dakota&quot;, &quot;Tennessee&quot;, &quot;Texas&quot;, &quot;Utah&quot;, &quot;Vermont&quot;,
+            &quot;Virginia&quot;, &quot;Washington&quot;, &quot;West Virginia&quot;, &quot;Wisconsin&quot;, &quot;Wyoming&quot;
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L48">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L49">        setContentView(R.layout.activity_create_league);</span>
+
+<span class="fc" id="L51">        sessionManager = new SessionManager(this);</span>
+
+<span class="fc" id="L53">        nameEdt = findViewById(R.id.name_edt);</span>
+<span class="fc" id="L54">        sportEdt = findViewById(R.id.sport_edt);</span>
+<span class="fc" id="L55">        zipcodeEdt = findViewById(R.id.cleague_zipcode_edt);</span>
+<span class="fc" id="L56">        stateSpinner = findViewById(R.id.cleague_state_drop);</span>
+<span class="fc" id="L57">        submitBtn = findViewById(R.id.btn_submit);</span>
+<span class="fc" id="L58">        cancelBtn = findViewById(R.id.btn_cancel);</span>
+
+<span class="fc" id="L60">        setupSpinner();</span>
+
+<span class="fc" id="L62">        submitBtn.setOnClickListener(v -&gt; submitLeague());</span>
+<span class="fc" id="L63">        cancelBtn.setOnClickListener(v -&gt; finish());</span>
+<span class="fc" id="L64">    }</span>
+
+    /**
+     * Initializes the state selection spinner with the list of US states.
+     */
+    private void setupSpinner() {
+<span class="fc" id="L70">        ArrayAdapter&lt;String&gt; stateAdapter =</span>
+                new ArrayAdapter&lt;&gt;(
+                        this,
+                        android.R.layout.simple_spinner_item,
+                        states
+                );
+<span class="fc" id="L76">        stateAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);</span>
+<span class="fc" id="L77">        stateSpinner.setAdapter(stateAdapter);</span>
+<span class="fc" id="L78">    }</span>
+
+    /**
+     * Validates user input and sends a POST request to create the new league.
+     * On success, navigates to the {@link LeagueActivity} for the new league.
+     */
+    private void submitLeague() {
+<span class="fc" id="L85">        String name = nameEdt.getText().toString().trim();</span>
+<span class="fc" id="L86">        String sport = sportEdt.getText().toString().trim();</span>
+<span class="fc" id="L87">        String zipcode = zipcodeEdt.getText().toString().trim();</span>
+<span class="fc" id="L88">        String state = stateSpinner.getSelectedItem().toString();</span>
+
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (TextUtils.isEmpty(name)) {</span>
+<span class="fc" id="L91">            nameEdt.setError(&quot;Enter a league name&quot;);</span>
+<span class="fc" id="L92">            nameEdt.requestFocus();</span>
+<span class="fc" id="L93">            return;</span>
+        }
+
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (TextUtils.isEmpty(sport)) {</span>
+<span class="fc" id="L97">            sportEdt.setError(&quot;Enter a sport&quot;);</span>
+<span class="fc" id="L98">            sportEdt.requestFocus();</span>
+<span class="fc" id="L99">            return;</span>
+        }
+
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (!zipcode.matches(&quot;\\d{5}&quot;)) {</span>
+<span class="fc" id="L103">            zipcodeEdt.setError(&quot;Enter a 5-digit zipcode&quot;);</span>
+<span class="fc" id="L104">            zipcodeEdt.requestFocus();</span>
+<span class="fc" id="L105">            return;</span>
+        }
+
+<span class="pc bpc" id="L108" title="1 of 2 branches missed.">        if (state.equals(&quot;Select a state&quot;)) {</span>
+<span class="fc" id="L109">            Toast.makeText(this, &quot;Please select a state&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="fc" id="L110">            return;</span>
+        }
+
+<span class="nc" id="L113">        Long userId = sessionManager.getUserId();</span>
+
+<span class="nc" id="L115">        League l = new League(</span>
+                name,
+                sport,
+                state,
+<span class="nc" id="L119">                Integer.parseInt(zipcode),</span>
+                userId
+        );
+
+<span class="nc" id="L123">        LeagueService service = new LeagueService(this);</span>
+<span class="nc" id="L124">        service.createLeague(l, new LeagueService.Callback&lt;Long&gt;() {</span>
+            @Override
+            public void onSuccess(Long data) {
+<span class="nc" id="L127">                Toast.makeText(CreateLeagueActivity.this, &quot;League created!&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L128">                Log.d(&quot;CREATE&quot;, &quot;onSuccess: &quot; + data.toString());</span>
+<span class="nc" id="L129">                Intent intent = new Intent(CreateLeagueActivity.this, LeagueActivity.class);</span>
+<span class="nc" id="L130">                intent.putExtra(&quot;LEAGUE_ID&quot;, data);</span>
+<span class="nc" id="L131">                startActivity(intent);</span>
+<span class="nc" id="L132">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L136">                Toast.makeText(CreateLeagueActivity.this, message, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L137">                Log.d(&quot;CREATE&quot;, &quot;onError: &quot; + message);</span>
+<span class="nc" id="L138">            }</span>
+        });
+<span class="nc" id="L140">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

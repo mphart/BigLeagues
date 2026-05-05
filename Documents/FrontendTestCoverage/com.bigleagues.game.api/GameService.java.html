@@ -1,0 +1,376 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.game.api</a> &gt; <span class="el_source">GameService.java</span></div><h1>GameService.java</h1><pre class="source lang-java linenums">package com.bigleagues.game.api;
+
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.os.Build;
+import android.util.Log;
+
+import androidx.annotation.RequiresApi;
+
+import com.android.volley.AuthFailureError;
+import com.android.volley.Request;
+import com.android.volley.VolleyError;
+import com.android.volley.toolbox.JsonArrayRequest;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.data.StatusCode;
+import com.bigleagues.data.VolleySingleton;
+import com.bigleagues.game.model.Game;
+import com.bigleagues.game.model.GameStream;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.nio.charset.StandardCharsets;
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class GameService {
+
+    public interface Callback&lt;T&gt; {
+        void onSuccess(T data);
+        void onError(int statusCode, String message);
+    }
+
+    private Context ctx;
+    private SessionManager session;
+
+<span class="fc" id="L45">    public GameService(Context ctx){</span>
+<span class="fc" id="L46">        this.ctx = ctx.getApplicationContext();</span>
+<span class="fc" id="L47">        this.session = new SessionManager(this.ctx);</span>
+<span class="fc" id="L48">    }</span>
+
+    private Map&lt;String, String&gt; authHeaders() throws AuthFailureError {
+<span class="fc" id="L51">        String token = session.getAccessToken();</span>
+
+<span class="pc bpc" id="L53" title="2 of 4 branches missed.">        if (token == null || token.isEmpty()) {</span>
+<span class="nc" id="L54">            throw new AuthFailureError(&quot;Missing token, please sign in&quot;);</span>
+        }
+
+<span class="fc" id="L57">        Map&lt;String, String&gt; headers = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L58">        headers.put(&quot;Authorization&quot;, &quot;Bearer &quot; + token);</span>
+<span class="fc" id="L59">        headers.put(&quot;Content-Type&quot;, &quot;application/json&quot;);</span>
+
+<span class="fc" id="L61">        return headers;</span>
+    }
+
+    private String parseError(VolleyError error) {
+
+<span class="pc bpc" id="L66" title="2 of 4 branches missed.">        if (error.networkResponse != null &amp;&amp; error.networkResponse.data != null) {</span>
+<span class="fc" id="L67">            return new String(error.networkResponse.data, StandardCharsets.UTF_8);</span>
+        }
+
+<span class="nc bnc" id="L70" title="All 2 branches missed.">        if (error.getMessage() != null) {</span>
+<span class="nc" id="L71">            return error.getMessage();</span>
+        }
+
+<span class="nc" id="L74">        return &quot;Unknown error&quot;;</span>
+    }
+
+    @SuppressLint(&quot;DefaultLocale&quot;)
+    private String buildIsoUtc(String date, String time) {
+<span class="nc" id="L79">        return date + &quot;T&quot; + time + &quot;Z&quot;;</span>
+//        LocalDate parsedDate = null;
+//        if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {
+//            parsedDate = LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE);
+//            DateTimeFormatter timeParser = DateTimeFormatter.ofPattern(&quot;HH:mm&quot;);
+//            LocalTime parsedTime = LocalTime.parse(time, timeParser);
+//            return String.format(
+//                    &quot;%sT%02d:%02d:00.000Z&quot;,
+//                    parsedDate,
+//                    parsedTime.getHour(),
+//                    parsedTime.getMinute()
+//            );
+//        } else {
+//           return null;
+//        }
+    }
+
+    public void getGameArray(long leagueID, Callback&lt;List&lt;Game&gt;&gt; cb){
+<span class="fc" id="L97">        JsonArrayRequest jsonArrReq = new JsonArrayRequest(</span>
+                Request.Method.GET, // HTTP method (GET request)
+<span class="fc" id="L99">                ApiEndpoints.GET_GAMES_ARRAY.concat(&quot;&quot;+leagueID), // API URL</span>
+                null, // Request body
+                response -&gt; {
+<span class="nc" id="L102">                    List&lt;Game&gt; games = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L103" title="All 2 branches missed.">                    for(int i = 0; i &lt; response.length(); i++){</span>
+                        JSONObject json;
+                        try {
+<span class="nc" id="L106">                            json = response.getJSONObject(i);</span>
+<span class="nc" id="L107">                            Game g = new Game(</span>
+<span class="nc" id="L108">                                    json.getLong(&quot;id&quot;),</span>
+<span class="nc" id="L109">                                    json.getLong(&quot;leagueID&quot;),</span>
+<span class="nc" id="L110">                                    json.getLong(&quot;team1ID&quot;),</span>
+<span class="nc" id="L111">                                    json.getLong(&quot;team2ID&quot;),</span>
+<span class="nc" id="L112">                                    json.getString(&quot;location&quot;),</span>
+                                    &quot;&quot;,
+                                    &quot;&quot;,
+<span class="nc" id="L115">                                    json.getString(&quot;status&quot;),</span>
+                                    0
+                            );
+<span class="nc" id="L118">                            games.add(g);</span>
+<span class="nc" id="L119">                        } catch (JSONException e) {</span>
+<span class="nc" id="L120">                            cb.onError(StatusCode.JSON_EXCEPTION.getCode(), &quot;JSON[] error&quot;);</span>
+<span class="nc" id="L121">                        }</span>
+                    }
+                    // Log the response for debugging purposes
+<span class="nc" id="L124">                    Log.d(&quot;Volley Response&quot;, response.toString());</span>
+<span class="nc" id="L125">                    cb.onSuccess(games);</span>
+<span class="nc" id="L126">                },</span>
+                error -&gt; {
+<span class="fc" id="L128">                    Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="fc" id="L129">                    cb.onError(</span>
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">                            error.networkResponse == null ? StatusCode.UNKNOWN.getCode() : error.networkResponse.statusCode,</span>
+<span class="fc" id="L131">                            parseError(error)</span>
+                    );
+<span class="fc" id="L133">                }) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="fc" id="L136">                return authHeaders();</span>
+            }
+        };
+
+        // Adding request to the Volley request queue
+<span class="fc" id="L141">        VolleySingleton.getInstance(ctx).addToRequestQueue(jsonArrReq);</span>
+<span class="fc" id="L142">    }</span>
+
+    public void getGameStreams(long gameID, Callback&lt;List&lt;GameStream&gt;&gt; cb) {
+<span class="nc" id="L145">        JsonArrayRequest jsonArrReq = new JsonArrayRequest(</span>
+                Request.Method.GET,
+<span class="nc" id="L147">                ApiEndpoints.getGameStreamsUrl(gameID),</span>
+                null,
+                response -&gt; {
+<span class="nc" id="L150">                    List&lt;GameStream&gt; streams = new ArrayList&lt;&gt;();</span>
+                    try {
+<span class="nc bnc" id="L152" title="All 2 branches missed.">                        for (int i = 0; i &lt; response.length(); i++) {</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">                            if (response.isNull(i)) {</span>
+<span class="nc" id="L154">                                continue;</span>
+                            }
+                            try {
+<span class="nc" id="L157">                                JSONObject json = response.getJSONObject(i);</span>
+<span class="nc" id="L158">                                long id = json.optLong(&quot;id&quot;, -1);</span>
+<span class="nc" id="L159">                                String rawId = json.optString(&quot;id&quot;, &quot;&quot;);</span>
+<span class="nc" id="L160">                                String sid = json.optString(&quot;streamId&quot;, &quot;&quot;);</span>
+<span class="nc bnc" id="L161" title="All 2 branches missed.">                                if (sid.isEmpty()) {</span>
+<span class="nc" id="L162">                                    sid = json.optString(&quot;stream_id&quot;, &quot;&quot;);</span>
+                                }
+<span class="nc bnc" id="L164" title="All 2 branches missed.">                                if (sid.isEmpty()) {</span>
+<span class="nc" id="L165">                                    JSONObject streamObj = json.optJSONObject(&quot;stream&quot;);</span>
+<span class="nc bnc" id="L166" title="All 2 branches missed.">                                    if (streamObj != null) {</span>
+<span class="nc" id="L167">                                        sid = streamObj.optString(&quot;id&quot;, &quot;&quot;);</span>
+<span class="nc bnc" id="L168" title="All 2 branches missed.">                                        if (sid.isEmpty()) {</span>
+<span class="nc" id="L169">                                            sid = streamObj.optString(&quot;streamId&quot;, &quot;&quot;);</span>
+                                        }
+<span class="nc bnc" id="L171" title="All 2 branches missed.">                                        if (sid.isEmpty()) {</span>
+<span class="nc" id="L172">                                            sid = streamObj.optString(&quot;stream_id&quot;, &quot;&quot;);</span>
+                                        }
+<span class="nc bnc" id="L174" title="All 2 branches missed.">                                        if (id &lt; 0) {</span>
+<span class="nc" id="L175">                                            id = streamObj.optLong(&quot;id&quot;, -1);</span>
+                                        }
+                                    }
+                                }
+<span class="nc bnc" id="L179" title="All 4 branches missed.">                                if (sid.isEmpty() &amp;&amp; !rawId.isEmpty()) {</span>
+<span class="nc" id="L180">                                    sid = rawId;</span>
+                                }
+<span class="nc bnc" id="L182" title="All 4 branches missed.">                                if (sid.isEmpty() &amp;&amp; id &gt;= 0) {</span>
+<span class="nc" id="L183">                                    sid = String.valueOf(id);</span>
+                                }
+<span class="nc bnc" id="L185" title="All 2 branches missed.">                                if (!sid.isEmpty()) {</span>
+<span class="nc" id="L186">                                    streams.add(new GameStream(id, sid));</span>
+                                }
+<span class="nc" id="L188">                            } catch (JSONException notObject) {</span>
+                                try {
+<span class="nc" id="L190">                                    long id = response.getLong(i);</span>
+<span class="nc" id="L191">                                    streams.add(new GameStream(id, String.valueOf(id)));</span>
+<span class="nc" id="L192">                                } catch (JSONException e) {</span>
+<span class="nc" id="L193">                                    streams.add(new GameStream(-1, response.getString(i)));</span>
+<span class="nc" id="L194">                                }</span>
+<span class="nc" id="L195">                            }</span>
+                        }
+<span class="nc" id="L197">                    } catch (JSONException e) {</span>
+<span class="nc" id="L198">                        cb.onError(StatusCode.JSON_EXCEPTION.getCode(), &quot;JSON[] error&quot;);</span>
+<span class="nc" id="L199">                        return;</span>
+<span class="nc" id="L200">                    }</span>
+<span class="nc" id="L201">                    Log.d(&quot;Volley Response&quot;, response.toString());</span>
+<span class="nc" id="L202">                    cb.onSuccess(streams);</span>
+<span class="nc" id="L203">                },</span>
+                error -&gt; {
+<span class="nc" id="L205">                    Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L206">                    cb.onError(</span>
+<span class="nc bnc" id="L207" title="All 2 branches missed.">                            error.networkResponse == null ? StatusCode.UNKNOWN.getCode() : error.networkResponse.statusCode,</span>
+<span class="nc" id="L208">                            parseError(error)</span>
+                    );
+<span class="nc" id="L210">                }) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L213">                return authHeaders();</span>
+            }
+        };
+
+<span class="nc" id="L217">        VolleySingleton.getInstance(ctx).addToRequestQueue(jsonArrReq);</span>
+<span class="nc" id="L218">    }</span>
+
+    public void getGame(long gameID, Callback&lt;Game&gt; cb){
+<span class="nc" id="L221">        JsonObjectRequest req = new JsonObjectRequest(</span>
+                Request.Method.GET,
+<span class="nc" id="L223">                ApiEndpoints.GET_GAME_URL.concat(&quot;&quot;+gameID),</span>
+                null,
+                response -&gt; {
+                    // Log the response for debugging purposes
+<span class="nc" id="L227">                    Log.d(&quot;Volley Response&quot;, response.toString());</span>
+                    try{
+<span class="nc" id="L229">                        long id = response.getLong(&quot;id&quot;);</span>
+<span class="nc" id="L230">                        long leagueID = response.getLong(&quot;leagueID&quot;);</span>
+<span class="nc" id="L231">                        String location = response.getString(&quot;location&quot;);</span>
+<span class="nc" id="L232">                        long team1ID = response.getLong(&quot;team1ID&quot;);</span>
+<span class="nc" id="L233">                        long team2ID = response.getLong(&quot;team2ID&quot;);</span>
+<span class="nc" id="L234">                        String isodatetime = response.getString(&quot;time&quot;);</span>
+<span class="nc" id="L235">                        String date = isodatetime.split(&quot;T&quot;)[0];</span>
+<span class="nc" id="L236">                        String time = isodatetime.split(&quot;T&quot;)[1].substring(0,5);</span>
+<span class="nc" id="L237">                        String status = response.getString(&quot;status&quot;);</span>
+<span class="nc" id="L238">                        Game g = new Game(id, leagueID, team1ID, team2ID, location, date, time, status, 0);</span>
+<span class="nc" id="L239">                        cb.onSuccess(g);</span>
+<span class="nc" id="L240">                    } catch(JSONException e){</span>
+<span class="nc" id="L241">                        cb.onError(StatusCode.JSON_EXCEPTION.getCode(), &quot;JSON Exception&quot;);</span>
+<span class="nc" id="L242">                    }</span>
+<span class="nc" id="L243">                },</span>
+                error -&gt; {
+<span class="nc" id="L245">                    Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L246">                    cb.onError(</span>
+<span class="nc bnc" id="L247" title="All 2 branches missed.">                            error.networkResponse == null ? StatusCode.UNKNOWN.getCode() : error.networkResponse.statusCode,</span>
+<span class="nc" id="L248">                            parseError(error)</span>
+                    );
+<span class="nc" id="L250">                }</span>
+<span class="nc" id="L251">        ){</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L254">                return authHeaders();</span>
+            }
+        };
+
+        // Adding request to the Volley request queue
+<span class="nc" id="L259">        VolleySingleton.getInstance(ctx).addToRequestQueue(req);</span>
+<span class="nc" id="L260">    }</span>
+
+    @RequiresApi(api = Build.VERSION_CODES.O)
+    public void updateGame(long gameID, Game newGame, Callback&lt;Game&gt; cb){
+<span class="nc" id="L264">        JSONObject body = new JSONObject();</span>
+        try{
+<span class="nc" id="L266">            body.put(&quot;status&quot;, newGame.status);</span>
+<span class="nc" id="L267">            body.put(&quot;location&quot;, newGame.location);</span>
+<span class="nc" id="L268">            body.put(&quot;time&quot;, buildIsoUtc(newGame.date, newGame.time));</span>
+<span class="nc" id="L269">        } catch (DateTimeException e) {</span>
+<span class="nc" id="L270">            cb.onError(StatusCode.BAD_REQUEST.getCode(), &quot;Invalid date/time. Use YYYY-MM-DD and HH:mm.&quot;);</span>
+<span class="nc" id="L271">            return;</span>
+<span class="nc" id="L272">        } catch(JSONException e){</span>
+<span class="nc" id="L273">            cb.onError(StatusCode.JSON_EXCEPTION.getCode(), e.getMessage());</span>
+<span class="nc" id="L274">            return;</span>
+<span class="nc" id="L275">        }</span>
+
+<span class="nc" id="L277">        JsonObjectRequest req = new JsonObjectRequest(</span>
+                Request.Method.PUT,
+<span class="nc" id="L279">                ApiEndpoints.UPDATE_GAME_URL.concat(&quot;&quot;+gameID),</span>
+                body,
+                response -&gt; {
+<span class="nc" id="L282">                    Log.d(&quot;Volley Response&quot;, response.toString());</span>
+<span class="nc" id="L283">                    cb.onSuccess(null);</span>
+<span class="nc" id="L284">                },</span>
+                error -&gt; {
+<span class="nc" id="L286">                    Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L287">                    cb.onError(</span>
+<span class="nc bnc" id="L288" title="All 2 branches missed.">                            error.networkResponse == null ? StatusCode.UNKNOWN.getCode() : error.networkResponse.statusCode,</span>
+<span class="nc" id="L289">                            parseError(error)</span>
+                    );
+<span class="nc" id="L291">                }) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L294">                return authHeaders();</span>
+            }
+        };
+
+        // Adding request to the Volley request queue
+<span class="nc" id="L299">        VolleySingleton.getInstance(ctx).addToRequestQueue(req);</span>
+<span class="nc" id="L300">    }</span>
+
+    @RequiresApi(api = Build.VERSION_CODES.O)
+    public void createGame(long leagueID, Game g, Callback&lt;Long&gt; cb){
+<span class="nc" id="L304">        Log.d(&quot;Create Game Activity&quot;,&quot;Sending POST new game request&quot;);</span>
+<span class="nc" id="L305">        JSONObject body = new JSONObject();</span>
+        try {
+<span class="nc" id="L307">            body.put(&quot;leagueID&quot;, leagueID);</span>
+<span class="nc" id="L308">            body.put(&quot;team1ID&quot;, g.team1ID);</span>
+<span class="nc" id="L309">            body.put(&quot;team2ID&quot;, g.team2ID);</span>
+<span class="nc" id="L310">            body.put(&quot;location&quot;, g.location);</span>
+<span class="nc" id="L311">            body.put(&quot;time&quot;, buildIsoUtc(g.date, g.time)); // expects YYYY-MM-DDTHH:SSZ</span>
+<span class="nc" id="L312">        } catch (DateTimeException e) {</span>
+<span class="nc" id="L313">            cb.onError(StatusCode.BAD_REQUEST.getCode(), &quot;Invalid date/time. Use YYYY-MM-DD and HH:mm.&quot;);</span>
+<span class="nc" id="L314">            Log.e(&quot;GameService&quot;, e.getMessage());</span>
+<span class="nc" id="L315">            return;</span>
+<span class="nc" id="L316">        } catch (JSONException e) {</span>
+<span class="nc" id="L317">            cb.onError(StatusCode.JSON_EXCEPTION.getCode(), e.getMessage());</span>
+<span class="nc" id="L318">            Log.e(&quot;GameService&quot;, e.getMessage());</span>
+<span class="nc" id="L319">            return;</span>
+<span class="nc" id="L320">        }</span>
+
+<span class="nc" id="L322">        JsonObjectRequest req = new JsonObjectRequest(</span>
+                Request.Method.POST,
+                ApiEndpoints.POST_GAME_URL,
+                body,
+                response -&gt; {
+<span class="nc" id="L327">                    Log.d(&quot;Volley Response&quot;, response.toString());</span>
+<span class="nc" id="L328">                    cb.onSuccess(-1L);</span>
+<span class="nc" id="L329">                },</span>
+                error -&gt; {
+<span class="nc" id="L331">                    Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L332">                    cb.onError(</span>
+<span class="nc bnc" id="L333" title="All 2 branches missed.">                            error.networkResponse == null ? StatusCode.UNKNOWN.getCode() : error.networkResponse.statusCode,</span>
+<span class="nc" id="L334">                            parseError(error)</span>
+                    );
+<span class="nc" id="L336">                })</span>
+<span class="nc" id="L337">        {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L340">                return authHeaders();</span>
+            }
+        };
+
+        // Adding request to the Volley request queue
+<span class="nc" id="L345">        VolleySingleton.getInstance(ctx).addToRequestQueue(req);</span>
+<span class="nc" id="L346">    }</span>
+
+    public void deleteGame(long gameID, Callback&lt;Game&gt; cb){
+<span class="nc" id="L349">        JsonObjectRequest req = new JsonObjectRequest(</span>
+                Request.Method.DELETE,
+<span class="nc" id="L351">                ApiEndpoints.DELETE_GAME_URL.concat(&quot;&quot;+gameID),</span>
+                null,
+                response -&gt; {
+                        // Log the response for debugging purposes
+<span class="nc" id="L355">                        Log.d(&quot;Volley Response&quot;, response.toString());</span>
+<span class="nc" id="L356">                        cb.onSuccess(null);</span>
+<span class="nc" id="L357">                },</span>
+                error -&gt; {
+                        // Log the error details
+<span class="nc" id="L360">                        Log.e(&quot;Volley Error&quot;, error.toString());</span>
+<span class="nc" id="L361">                        cb.onError(</span>
+<span class="nc bnc" id="L362" title="All 2 branches missed.">                                error.networkResponse == null ? StatusCode.UNKNOWN.getCode() : error.networkResponse.statusCode,</span>
+<span class="nc" id="L363">                                parseError(error)</span>
+                        );
+<span class="nc" id="L365">                }) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L368">                return authHeaders();</span>
+            }
+        };
+
+        // Adding request to the Volley request queue
+<span class="nc" id="L373">        VolleySingleton.getInstance(ctx).addToRequestQueue(req);</span>
+<span class="nc" id="L374">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

@@ -1,0 +1,488 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LeagueService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.league</a> &gt; <span class="el_source">LeagueService.java</span></div><h1>LeagueService.java</h1><pre class="source lang-java linenums">package com.bigleagues.league;
+
+import android.content.Context;
+import android.net.Uri;
+import android.util.Log;
+
+import com.android.volley.AuthFailureError;
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonArrayRequest;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.android.volley.toolbox.StringRequest;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.data.VolleySingleton;
+import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.league.model.League;
+import com.bigleagues.league.model.User;
+import com.bigleagues.team.model.Team;
+import com.google.gson.Gson;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Service class for handling all league-related API requests.
+ * Provides methods for fetching, creating, updating, and deleting league information.
+ */
+public class LeagueService {
+
+    /**
+     * Generic callback interface for league API operations.
+     * @param &lt;T&gt; The type of data returned on success.
+     */
+    public interface Callback&lt;T&gt; {
+        /**
+         * Called when the API request is successful.
+         * @param data The result data from the request.
+         */
+        void onSuccess(T data);
+
+        /**
+         * Called when the API request fails.
+         * @param statusCode The HTTP status code of the error, or -1 for network errors.
+         * @param message A descriptive error message.
+         */
+        void onError(int statusCode, String message);
+    }
+
+    private final Context ctx;
+    private final SessionManager session;
+<span class="fc" id="L56">    private final Gson gson = new Gson();</span>
+
+    /**
+     * Constructs a new LeagueService.
+     * @param ctx The context used to access system services and app-specific storage.
+     */
+<span class="fc" id="L62">    public LeagueService(Context ctx) {</span>
+<span class="fc" id="L63">        this.ctx = ctx.getApplicationContext();</span>
+<span class="fc" id="L64">        this.session = new SessionManager(this.ctx);</span>
+<span class="fc" id="L65">    }</span>
+
+    /**
+     * Generates authentication headers including the Bearer token.
+     * @return A map containing the Authorization and Content-Type headers.
+     * @throws AuthFailureError If the access token is missing from the session.
+     */
+    private Map&lt;String, String&gt; authHeaders() throws AuthFailureError {
+<span class="fc" id="L73">        String token = session.getAccessToken();</span>
+
+<span class="pc bpc" id="L75" title="2 of 4 branches missed.">        if (token == null || token.isEmpty()) {</span>
+<span class="nc" id="L76">            throw new AuthFailureError(&quot;Missing token&quot;);</span>
+        }
+
+<span class="fc" id="L79">        Map&lt;String, String&gt; headers = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L80">        headers.put(&quot;Authorization&quot;, &quot;Bearer &quot; + token);</span>
+<span class="fc" id="L81">        headers.put(&quot;Content-Type&quot;, &quot;application/json&quot;);</span>
+
+<span class="fc" id="L83">        return headers;</span>
+    }
+
+    /**
+     * Converts a {@link League} object into a {@link JSONObject} for API requests.
+     * @param league The league object to convert.
+     * @return A JSON object containing league data.
+     * @throws JSONException If there is an error during JSON construction.
+     */
+    private JSONObject leagueWriteBody(League league) throws JSONException {
+<span class="nc" id="L93">        JSONObject body = new JSONObject();</span>
+
+<span class="nc" id="L95">        body.put(&quot;name&quot;, league.name);</span>
+<span class="nc" id="L96">        body.put(&quot;sport&quot;, league.sport);</span>
+<span class="nc" id="L97">        body.put(&quot;state&quot;, league.state);</span>
+<span class="nc" id="L98">        body.put(&quot;zipcode&quot;, league.zipcode);</span>
+
+<span class="nc" id="L100">        Long commissionerId = league.getCommissionerId();</span>
+<span class="nc bnc" id="L101" title="All 2 branches missed.">        if (commissionerId != null) {</span>
+<span class="nc" id="L102">            body.put(&quot;commissionerId&quot;, commissionerId);</span>
+        }
+
+<span class="nc bnc" id="L105" title="All 2 branches missed.">        if (league.location != null) body.put(&quot;location&quot;, league.location);</span>
+<span class="nc bnc" id="L106" title="All 2 branches missed.">        if (league.season != null) body.put(&quot;season&quot;, league.season);</span>
+<span class="nc bnc" id="L107" title="All 2 branches missed.">        if (league.teamCount != null) body.put(&quot;teamCount&quot;, league.teamCount);</span>
+<span class="nc bnc" id="L108" title="All 2 branches missed.">        if (league.memberCount != null) body.put(&quot;memberCount&quot;, league.memberCount);</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">        if (league.createdAt != null) body.put(&quot;createdAt&quot;, league.createdAt);</span>
+
+<span class="nc bnc" id="L111" title="All 2 branches missed.">        if (league.teamIds != null) {</span>
+<span class="nc" id="L112">            body.put(&quot;teamIds&quot;, new org.json.JSONArray(league.teamIds));</span>
+        }
+
+<span class="nc bnc" id="L115" title="All 2 branches missed.">        if (league.rules != null) {</span>
+<span class="nc" id="L116">            body.put(&quot;rules&quot;, new org.json.JSONArray(league.rules));</span>
+        }
+
+<span class="nc" id="L119">        return body;</span>
+    }
+
+    /* ---------------- GET LEAGUE ---------------- */
+
+    /**
+     * Fetches a league by its unique identifier.
+     * @param id The ID of the league to retrieve.
+     * @param cb Callback to handle success or error.
+     */
+    public void getLeague(long id, Callback&lt;League&gt; cb) {
+
+<span class="nc" id="L131">        String url = ApiEndpoints.leagueById(id);</span>
+
+<span class="nc" id="L133">        JsonObjectRequest request = new JsonObjectRequest(</span>
+                Request.Method.GET,
+                url,
+                null,
+                response -&gt; {
+<span class="nc" id="L138">                    League league = gson.fromJson(response.toString(), League.class);</span>
+<span class="nc bnc" id="L139" title="All 2 branches missed.">                    if (league != null) {</span>
+<span class="nc" id="L140">                        String commissionerUsername = response.optString(&quot;commissionerUsername&quot;, null);</span>
+<span class="nc bnc" id="L141" title="All 4 branches missed.">                        if (commissionerUsername != null &amp;&amp; !commissionerUsername.isEmpty()) {</span>
+<span class="nc bnc" id="L142" title="All 2 branches missed.">                            if (league.commissioner == null) {</span>
+<span class="nc" id="L143">                                league.commissioner = new User();</span>
+                            }
+<span class="nc" id="L145">                            league.commissioner.username = commissionerUsername;</span>
+                        }
+                    }
+<span class="nc" id="L148">                    Log.d(&quot;GET&quot;, &quot;Body: &quot; + response.toString());</span>
+<span class="nc bnc" id="L149" title="All 2 branches missed.">                    Log.d(&quot;GET&quot;, &quot;League: &quot; + (league != null ? league.toString() : &quot;null&quot;));</span>
+<span class="nc" id="L150">                    cb.onSuccess(league);</span>
+<span class="nc" id="L151">                },</span>
+<span class="nc" id="L152">                error -&gt; cb.onError(</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">                        error.networkResponse != null ? error.networkResponse.statusCode : -1,</span>
+<span class="nc" id="L154">                        parseError(error)</span>
+                )
+<span class="nc" id="L156">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L159">                return authHeaders();</span>
+            }
+        };
+
+<span class="nc" id="L163">        VolleySingleton.getInstance(ctx).addToRequestQueue(request);</span>
+<span class="nc" id="L164">    }</span>
+
+    /* ---------------- CREATE LEAGUE ---------------- */
+
+    /**
+     * Creates a new league.
+     * @param dto The league data to create.
+     * @param cb Callback to handle the response containing the new league ID.
+     */
+    public void createLeague(League dto, Callback&lt;Long&gt; cb) {
+<span class="nc" id="L174">        String url = ApiEndpoints.BASE_URL + ApiEndpoints.PORT + ApiEndpoints.LEAGUE;</span>
+<span class="nc" id="L175">        Log.d(&quot;CREATE&quot;, &quot;Url: &quot; + url);</span>
+
+        JSONObject body;
+        try {
+<span class="nc" id="L179">            body = leagueWriteBody(dto);</span>
+<span class="nc" id="L180">            Log.d(&quot;CREATE&quot;, &quot;Body: &quot; + body.toString());</span>
+<span class="nc" id="L181">        } catch (JSONException e) {</span>
+<span class="nc" id="L182">            cb.onError(-1, &quot;JSON error: &quot; + e.getMessage());</span>
+<span class="nc" id="L183">            return;</span>
+<span class="nc" id="L184">        }</span>
+
+<span class="nc" id="L186">        JsonObjectRequest request = new JsonObjectRequest(</span>
+                Request.Method.POST,
+                url,
+                body,
+                response -&gt; {
+<span class="nc" id="L191">                    Long id = response.optLong(&quot;id&quot;, -1);</span>
+
+<span class="nc bnc" id="L193" title="All 2 branches missed.">                    if (id == -1) {</span>
+<span class="nc" id="L194">                        cb.onError(-1, &quot;Missing league ID in response&quot;);</span>
+<span class="nc" id="L195">                        return;</span>
+                    }
+<span class="nc" id="L197">                    cb.onSuccess(id);</span>
+<span class="nc" id="L198">                },</span>
+<span class="nc" id="L199">                error -&gt; cb.onError(</span>
+<span class="nc bnc" id="L200" title="All 2 branches missed.">                        error.networkResponse != null ? error.networkResponse.statusCode : -1,</span>
+<span class="nc" id="L201">                        parseError(error)</span>
+                )
+<span class="nc" id="L203">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L206">                return authHeaders();</span>
+            }
+        };
+
+<span class="nc" id="L210">        VolleySingleton.getInstance(ctx).addToRequestQueue(request);</span>
+<span class="nc" id="L211">    }</span>
+
+    /* ---------------- LEAGUE MEMBERS ---------------- */
+
+    /**
+     * Searches leagues with the backend's optional zipcode, state, and sport filters.
+     * Backend route: GET /leagues?zipcode={zip}&amp;state={state}&amp;sport={sport}
+     * @param zipcode optional zipcode filter.
+     * @param state optional state abbreviation/name filter.
+     * @param sport optional sport filter.
+     * @param cb Callback to handle matching leagues.
+     */
+    public void searchLeagues(String zipcode, String state, String sport, Callback&lt;List&lt;League&gt;&gt; cb) {
+<span class="fc" id="L224">        Uri.Builder builder = Uri.parse(ApiEndpoints.leagues()).buildUpon();</span>
+<span class="pc bpc" id="L225" title="2 of 4 branches missed.">        if (zipcode != null &amp;&amp; !zipcode.trim().isEmpty()) {</span>
+<span class="nc" id="L226">            builder.appendQueryParameter(&quot;zipcode&quot;, zipcode.trim());</span>
+        }
+<span class="pc bpc" id="L228" title="2 of 4 branches missed.">        if (state != null &amp;&amp; !state.trim().isEmpty()) {</span>
+<span class="nc" id="L229">            builder.appendQueryParameter(&quot;state&quot;, state.trim());</span>
+        }
+<span class="pc bpc" id="L231" title="2 of 4 branches missed.">        if (sport != null &amp;&amp; !sport.trim().isEmpty()) {</span>
+<span class="nc" id="L232">            builder.appendQueryParameter(&quot;sport&quot;, sport.trim());</span>
+        }
+
+<span class="fc" id="L235">        JsonArrayRequest request = new JsonArrayRequest(</span>
+                Request.Method.GET,
+<span class="fc" id="L237">                builder.build().toString(),</span>
+                null,
+<span class="nc" id="L239">                response -&gt; cb.onSuccess(parseLeagueArray(response)),</span>
+<span class="fc" id="L240">                error -&gt; cb.onError(</span>
+<span class="pc bpc" id="L241" title="1 of 2 branches missed.">                        error.networkResponse != null ? error.networkResponse.statusCode : -1,</span>
+<span class="fc" id="L242">                        parseError(error)</span>
+                )
+<span class="fc" id="L244">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="fc" id="L247">                return authHeaders();</span>
+            }
+        };
+
+<span class="fc" id="L251">        VolleySingleton.getInstance(ctx).addToRequestQueue(request);</span>
+<span class="fc" id="L252">    }</span>
+
+    /**
+     * Fetches leagues the authenticated user belongs to.
+     * Backend route: GET /me/leagues
+     * @param cb Callback to handle the user's leagues.
+     */
+    public void getMyLeagues(Callback&lt;List&lt;League&gt;&gt; cb) {
+<span class="fc" id="L260">        JsonArrayRequest request = new JsonArrayRequest(</span>
+                Request.Method.GET,
+<span class="fc" id="L262">                ApiEndpoints.myLeagues(),</span>
+                null,
+<span class="nc" id="L264">                response -&gt; cb.onSuccess(parseLeagueArray(response)),</span>
+<span class="fc" id="L265">                error -&gt; cb.onError(</span>
+<span class="pc bpc" id="L266" title="1 of 2 branches missed.">                        error.networkResponse != null ? error.networkResponse.statusCode : -1,</span>
+<span class="fc" id="L267">                        parseError(error)</span>
+                )
+<span class="fc" id="L269">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="fc" id="L272">                return authHeaders();</span>
+            }
+        };
+
+<span class="fc" id="L276">        VolleySingleton.getInstance(ctx).addToRequestQueue(request);</span>
+<span class="fc" id="L277">    }</span>
+
+    /**
+     * Fetches all teams in a specific league.
+     * Backend route: GET /league/{leagueId}/teams
+     * @param leagueId League ID path parameter.
+     * @param cb Callback to handle the league's teams.
+     */
+    public void getLeagueTeams(long leagueId, Callback&lt;List&lt;Team&gt;&gt; cb) {
+<span class="nc" id="L286">        String url = ApiEndpoints.leagueTeams(leagueId);</span>
+<span class="nc" id="L287">        Log.d(&quot;LEAGUE_TEAMS&quot;, &quot;GET &quot; + url);</span>
+
+<span class="nc" id="L289">        JsonArrayRequest request = new JsonArrayRequest(</span>
+                Request.Method.GET,
+                url,
+                null,
+                response -&gt; {
+<span class="nc" id="L294">                    Log.d(&quot;LEAGUE_TEAMS&quot;, &quot;Raw response: &quot; + response.toString());</span>
+<span class="nc" id="L295">                    List&lt;Team&gt; teams = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L296" title="All 2 branches missed.">                    for (int i = 0; i &lt; response.length(); i++) {</span>
+<span class="nc" id="L297">                        JSONObject obj = response.optJSONObject(i);</span>
+<span class="nc bnc" id="L298" title="All 2 branches missed.">                        if (obj == null) {</span>
+<span class="nc" id="L299">                            Log.w(&quot;LEAGUE_TEAMS&quot;, &quot;Skipping non-object item at index &quot; + i);</span>
+<span class="nc" id="L300">                            continue;</span>
+                        }
+<span class="nc" id="L302">                        Team team = gson.fromJson(obj.toString(), Team.class);</span>
+<span class="nc bnc" id="L303" title="All 2 branches missed.">                        if (team != null) {</span>
+<span class="nc bnc" id="L304" title="All 2 branches missed.">                            int memberCount = team.members != null ? team.members.size() : 0;</span>
+<span class="nc" id="L305">                            Log.d(&quot;LEAGUE_TEAMS&quot;, &quot;Parsed team[&quot; + i + &quot;]: id=&quot; + team.id</span>
+                                    + &quot;, name=&quot; + team.name
+                                    + &quot;, sport=&quot; + team.sport
+                                    + &quot;, members=&quot; + memberCount
+<span class="nc" id="L309">                                    + &quot;, raw=&quot; + obj.toString());</span>
+<span class="nc" id="L310">                            teams.add(team);</span>
+<span class="nc" id="L311">                        } else {</span>
+<span class="nc" id="L312">                            Log.w(&quot;LEAGUE_TEAMS&quot;, &quot;Failed to parse team at index &quot; + i + &quot;: &quot; + obj.toString());</span>
+                        }
+                    }
+<span class="nc" id="L315">                    Log.d(&quot;LEAGUE_TEAMS&quot;, &quot;Parsed team count: &quot; + teams.size());</span>
+<span class="nc" id="L316">                    cb.onSuccess(teams);</span>
+<span class="nc" id="L317">                },</span>
+                error -&gt; {
+<span class="nc bnc" id="L319" title="All 2 branches missed.">                    int statusCode = error.networkResponse != null ? error.networkResponse.statusCode : -1;</span>
+<span class="nc" id="L320">                    String parsedError = parseError(error);</span>
+<span class="nc" id="L321">                    Log.e(&quot;LEAGUE_TEAMS&quot;, &quot;Request failed: status=&quot; + statusCode + &quot;, message=&quot; + parsedError);</span>
+<span class="nc" id="L322">                    cb.onError(statusCode, parsedError);</span>
+<span class="nc" id="L323">                }</span>
+<span class="nc" id="L324">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L327">                return authHeaders();</span>
+            }
+        };
+
+<span class="nc" id="L331">        VolleySingleton.getInstance(ctx).addToRequestQueue(request);</span>
+<span class="nc" id="L332">    }</span>
+
+    private List&lt;League&gt; parseLeagueArray(org.json.JSONArray response) {
+<span class="nc" id="L335">        List&lt;League&gt; leagues = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L336" title="All 2 branches missed.">        for (int i = 0; i &lt; response.length(); i++) {</span>
+<span class="nc" id="L337">            JSONObject obj = response.optJSONObject(i);</span>
+<span class="nc bnc" id="L338" title="All 2 branches missed.">            if (obj == null) {</span>
+<span class="nc" id="L339">                continue;</span>
+            }
+<span class="nc" id="L341">            League league = gson.fromJson(obj.toString(), League.class);</span>
+<span class="nc bnc" id="L342" title="All 2 branches missed.">            if (league != null) {</span>
+<span class="nc" id="L343">                String commissionerUsername = obj.optString(&quot;commissionerUsername&quot;, null);</span>
+<span class="nc bnc" id="L344" title="All 4 branches missed.">                if (commissionerUsername != null &amp;&amp; !commissionerUsername.isEmpty()) {</span>
+<span class="nc bnc" id="L345" title="All 2 branches missed.">                    if (league.commissioner == null) {</span>
+<span class="nc" id="L346">                        league.commissioner = new User();</span>
+                    }
+<span class="nc" id="L348">                    league.commissioner.username = commissionerUsername;</span>
+                }
+<span class="nc" id="L350">                leagues.add(league);</span>
+            }
+        }
+<span class="nc" id="L353">        return leagues;</span>
+    }
+
+    /**
+     * Adds a user as a member of a league.
+     * Backend route: POST /league/{leagueId}/member?userId={id}&amp;permission={permission}
+     * @param leagueId The league to join.
+     * @param userId The user ID joining the league.
+     * @param permission Permission bitmask expected by backend.
+     * @param cb Callback to handle completion.
+     */
+    public void addLeagueMember(long leagueId, long userId, Long permission, Callback&lt;Void&gt; cb) {
+<span class="nc" id="L365">        String baseUrl = ApiEndpoints.BASE_URL + ApiEndpoints.PORT + ApiEndpoints.LEAGUE + &quot;/&quot; + leagueId + &quot;/member&quot;;</span>
+<span class="nc" id="L366">        String url = Uri.parse(baseUrl).buildUpon()</span>
+<span class="nc" id="L367">                .appendQueryParameter(&quot;userId&quot;, String.valueOf(userId))</span>
+<span class="nc" id="L368">                .appendQueryParameter(&quot;permission&quot;, String.valueOf(permission))</span>
+<span class="nc" id="L369">                .build()</span>
+<span class="nc" id="L370">                .toString();</span>
+
+<span class="nc" id="L372">        StringRequest request = new StringRequest(</span>
+                Request.Method.POST,
+                url,
+<span class="nc" id="L375">                response -&gt; cb.onSuccess(null),</span>
+<span class="nc" id="L376">                error -&gt; cb.onError(</span>
+<span class="nc bnc" id="L377" title="All 2 branches missed.">                        error.networkResponse != null ? error.networkResponse.statusCode : -1,</span>
+<span class="nc" id="L378">                        parseError(error)</span>
+                )
+<span class="nc" id="L380">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L383">                return authHeaders();</span>
+            }
+        };
+
+<span class="nc" id="L387">        VolleySingleton.getInstance(ctx).addToRequestQueue(request);</span>
+<span class="nc" id="L388">    }</span>
+
+    /* ---------------- PUT LEAGUE ---------------- */
+
+    /**
+     * Updates an existing league.
+     * @param id The ID of the league to update.
+     * @param dto The new league data.
+     * @param cb Callback to handle the updated league data.
+     */
+    public void putLeague(long id, League dto, Callback&lt;League&gt; cb) {
+<span class="nc" id="L399">        String url = ApiEndpoints.leagueById(id);</span>
+
+        JSONObject body;
+        try {
+<span class="nc" id="L403">            body = leagueWriteBody(dto);</span>
+<span class="nc" id="L404">        } catch (JSONException e) {</span>
+<span class="nc" id="L405">            cb.onError(-1, &quot;JSON error: &quot; + e.getMessage());</span>
+<span class="nc" id="L406">            return;</span>
+<span class="nc" id="L407">        }</span>
+
+<span class="nc" id="L409">        JsonObjectRequest request = new JsonObjectRequest(</span>
+                Request.Method.PUT,
+                url,
+                body,
+                response -&gt; {
+<span class="nc" id="L414">                    League league = gson.fromJson(response.toString(), League.class);</span>
+<span class="nc" id="L415">                    cb.onSuccess(league);</span>
+<span class="nc" id="L416">                },</span>
+<span class="nc" id="L417">                error -&gt; cb.onError(</span>
+<span class="nc bnc" id="L418" title="All 2 branches missed.">                        error.networkResponse != null ? error.networkResponse.statusCode : -1,</span>
+<span class="nc" id="L419">                        parseError(error)</span>
+                )
+<span class="nc" id="L421">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L424">                return authHeaders();</span>
+            }
+        };
+
+<span class="nc" id="L428">        VolleySingleton.getInstance(ctx).addToRequestQueue(request);</span>
+<span class="nc" id="L429">    }</span>
+
+    /* ---------------- DELETE LEAGUE ---------------- */
+
+    /**
+     * Deletes a league by its ID.
+     * @param id The ID of the league to delete.
+     * @param cb Callback to handle the deleted league data or error.
+     */
+    public void deleteLeague(long id, Callback&lt;League&gt; cb) {
+
+<span class="nc" id="L440">        String url = ApiEndpoints.leagueById(id);</span>
+
+<span class="nc" id="L442">        JsonObjectRequest request = new JsonObjectRequest(</span>
+                Request.Method.DELETE,
+                url,
+                null,
+                response -&gt; {
+<span class="nc" id="L447">                    League league = gson.fromJson(response.toString(), League.class);</span>
+<span class="nc" id="L448">                    cb.onSuccess(league);</span>
+<span class="nc" id="L449">                },</span>
+<span class="nc" id="L450">                error -&gt; cb.onError(</span>
+<span class="nc bnc" id="L451" title="All 2 branches missed.">                        error.networkResponse != null ? error.networkResponse.statusCode : -1,</span>
+<span class="nc" id="L452">                        parseError(error)</span>
+                )
+<span class="nc" id="L454">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L457">                return authHeaders();</span>
+            }
+        };
+
+<span class="nc" id="L461">        VolleySingleton.getInstance(ctx).addToRequestQueue(request);</span>
+<span class="nc" id="L462">    }</span>
+
+    /* ---------------- ERROR PARSER ---------------- */
+
+    /**
+     * Utility method to extract a meaningful error message from Volley errors.
+     * @param error The VolleyError object.
+     * @return A string containing the error message or raw error body.
+     */
+    private String parseError(com.android.volley.VolleyError error) {
+
+<span class="pc bpc" id="L473" title="2 of 4 branches missed.">        if (error.networkResponse != null &amp;&amp; error.networkResponse.data != null) {</span>
+<span class="fc" id="L474">            return new String(error.networkResponse.data, StandardCharsets.UTF_8);</span>
+        }
+
+<span class="nc bnc" id="L477" title="All 2 branches missed.">        if (error.networkResponse != null) {</span>
+<span class="nc" id="L478">            return &quot;Request failed (HTTP &quot; + error.networkResponse.statusCode + &quot;)&quot;;</span>
+        }
+
+<span class="nc bnc" id="L481" title="All 2 branches missed.">        if (error.getMessage() != null) {</span>
+<span class="nc" id="L482">            return error.getMessage();</span>
+        }
+
+<span class="nc" id="L485">        return &quot;Unknown error&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ChatsActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.chat.ui</a> &gt; <span class="el_source">ChatsActivity.java</span></div><h1>ChatsActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.chat.ui;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.bigleagues.R;
+import com.bigleagues.league.LeagueService;
+import com.bigleagues.league.model.League;
+import com.bigleagues.navigation.BottomNavHelper;
+import com.bigleagues.team.TeamService;
+import com.bigleagues.team.model.Team;
+import com.google.android.material.card.MaterialCardView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+<span class="nc" id="L23">public class ChatsActivity extends AppCompatActivity {</span>
+    private TextView tvLeagueChatsStatus, tvTeamChatsStatus;
+    private LinearLayout leagueChatsList, teamChatsList;
+    private LeagueService leagueService;
+    private TeamService teamService;
+<span class="nc" id="L28">    private final List&lt;League&gt; leagues = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L29">    private final List&lt;Team&gt; teams = new ArrayList&lt;&gt;();</span>
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+<span class="nc" id="L33">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L34">        setContentView(R.layout.activity_chats);</span>
+
+<span class="nc" id="L36">        leagueService = new LeagueService(this);</span>
+<span class="nc" id="L37">        teamService = new TeamService(this);</span>
+
+<span class="nc" id="L39">        bindViews();</span>
+<span class="nc" id="L40">        loadChats();</span>
+<span class="nc" id="L41">        BottomNavHelper.setup(this, BottomNavHelper.TAB_CHATS);</span>
+<span class="nc" id="L42">    }</span>
+
+    private void bindViews() {
+<span class="nc" id="L45">        tvLeagueChatsStatus = findViewById(R.id.tvLeagueChatsStatus);</span>
+<span class="nc" id="L46">        tvTeamChatsStatus = findViewById(R.id.tvTeamChatsStatus);</span>
+<span class="nc" id="L47">        leagueChatsList = findViewById(R.id.leagueChatsList);</span>
+<span class="nc" id="L48">        teamChatsList = findViewById(R.id.teamChatsList);</span>
+<span class="nc" id="L49">    }</span>
+
+    private void loadChats() {
+<span class="nc" id="L52">        tvLeagueChatsStatus.setText(&quot;Loading league chats...&quot;);</span>
+<span class="nc" id="L53">        tvTeamChatsStatus.setText(&quot;Loading team chats...&quot;);</span>
+<span class="nc" id="L54">        loadLeagueChats();</span>
+<span class="nc" id="L55">        loadTeamChats();</span>
+<span class="nc" id="L56">    }</span>
+
+    private void loadLeagueChats() {
+<span class="nc" id="L59">        leagueService.getMyLeagues(new LeagueService.Callback&lt;List&lt;League&gt;&gt;() {</span>
+            @Override
+            public void onSuccess(List&lt;League&gt; data) {
+<span class="nc" id="L62">                leagues.clear();</span>
+<span class="nc bnc" id="L63" title="All 2 branches missed.">                if (data != null) {</span>
+<span class="nc" id="L64">                    leagues.addAll(data);</span>
+                }
+<span class="nc" id="L66">                renderLeagueChats();</span>
+<span class="nc" id="L67">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L71">                leagues.clear();</span>
+<span class="nc" id="L72">                leagueChatsList.removeAllViews();</span>
+<span class="nc" id="L73">                tvLeagueChatsStatus.setText(friendlyConnectionMessage(statusCode));</span>
+<span class="nc" id="L74">            }</span>
+        });
+<span class="nc" id="L76">    }</span>
+
+    private void loadTeamChats() {
+<span class="nc" id="L79">        teamService.getMyTeams(new TeamService.Callback&lt;List&lt;Team&gt;&gt;() {</span>
+            @Override
+            public void onSuccess(List&lt;Team&gt; data) {
+<span class="nc" id="L82">                teams.clear();</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">                if (data != null) {</span>
+<span class="nc" id="L84">                    teams.addAll(data);</span>
+                }
+<span class="nc" id="L86">                renderTeamChats();</span>
+<span class="nc" id="L87">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L91">                teams.clear();</span>
+<span class="nc" id="L92">                teamChatsList.removeAllViews();</span>
+<span class="nc" id="L93">                tvTeamChatsStatus.setText(friendlyConnectionMessage(statusCode));</span>
+<span class="nc" id="L94">            }</span>
+        });
+<span class="nc" id="L96">    }</span>
+
+    private void renderLeagueChats() {
+<span class="nc" id="L99">        leagueChatsList.removeAllViews();</span>
+<span class="nc bnc" id="L100" title="All 2 branches missed.">        if (leagues.isEmpty()) {</span>
+<span class="nc" id="L101">            tvLeagueChatsStatus.setText(&quot;No league chats yet.&quot;);</span>
+<span class="nc" id="L102">            return;</span>
+        }
+
+<span class="nc bnc" id="L105" title="All 2 branches missed.">        tvLeagueChatsStatus.setText(leagues.size() == 1 ? &quot;1 league chat&quot; : leagues.size() + &quot; league chats&quot;);</span>
+<span class="nc bnc" id="L106" title="All 2 branches missed.">        for (League league : leagues) {</span>
+<span class="nc" id="L107">            leagueChatsList.addView(createChatCard(</span>
+<span class="nc" id="L108">                    displayLeagueName(league),</span>
+<span class="nc" id="L109">                    leagueSubtitle(league),</span>
+<span class="nc" id="L110">                    v -&gt; openLeagueChat(league)</span>
+            ));
+<span class="nc" id="L112">        }</span>
+<span class="nc" id="L113">    }</span>
+
+    private void renderTeamChats() {
+<span class="nc" id="L116">        teamChatsList.removeAllViews();</span>
+<span class="nc bnc" id="L117" title="All 2 branches missed.">        if (teams.isEmpty()) {</span>
+<span class="nc" id="L118">            tvTeamChatsStatus.setText(&quot;No team chats yet.&quot;);</span>
+<span class="nc" id="L119">            return;</span>
+        }
+
+<span class="nc bnc" id="L122" title="All 2 branches missed.">        tvTeamChatsStatus.setText(teams.size() == 1 ? &quot;1 team chat&quot; : teams.size() + &quot; team chats&quot;);</span>
+<span class="nc bnc" id="L123" title="All 2 branches missed.">        for (Team team : teams) {</span>
+<span class="nc" id="L124">            teamChatsList.addView(createChatCard(</span>
+<span class="nc" id="L125">                    displayTeamName(team),</span>
+<span class="nc" id="L126">                    teamSubtitle(team),</span>
+<span class="nc" id="L127">                    v -&gt; openTeamChat(team)</span>
+            ));
+<span class="nc" id="L129">        }</span>
+<span class="nc" id="L130">    }</span>
+
+    private MaterialCardView createChatCard(String title, String subtitle, View.OnClickListener listener) {
+<span class="nc" id="L133">        MaterialCardView card = new MaterialCardView(this);</span>
+<span class="nc" id="L134">        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(</span>
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+<span class="nc" id="L138">        cardParams.topMargin = dp(10);</span>
+<span class="nc" id="L139">        card.setLayoutParams(cardParams);</span>
+<span class="nc" id="L140">        card.setRadius(dp(8));</span>
+<span class="nc" id="L141">        card.setCardElevation(dp(2));</span>
+<span class="nc" id="L142">        card.setStrokeWidth(dp(1));</span>
+<span class="nc" id="L143">        card.setClickable(true);</span>
+<span class="nc" id="L144">        card.setFocusable(true);</span>
+<span class="nc" id="L145">        card.setOnClickListener(listener);</span>
+
+<span class="nc" id="L147">        LinearLayout content = new LinearLayout(this);</span>
+<span class="nc" id="L148">        content.setOrientation(LinearLayout.VERTICAL);</span>
+<span class="nc" id="L149">        content.setPadding(dp(16), dp(16), dp(16), dp(16));</span>
+
+<span class="nc" id="L151">        TextView tvTitle = new TextView(this);</span>
+<span class="nc" id="L152">        tvTitle.setText(title);</span>
+<span class="nc" id="L153">        tvTitle.setTextSize(18);</span>
+<span class="nc" id="L154">        tvTitle.setTextColor(getColorFromAttr(com.google.android.material.R.attr.colorOnSurface));</span>
+<span class="nc" id="L155">        tvTitle.setTypeface(tvTitle.getTypeface(), android.graphics.Typeface.BOLD);</span>
+<span class="nc" id="L156">        content.addView(tvTitle);</span>
+
+<span class="nc" id="L158">        TextView tvSubtitle = new TextView(this);</span>
+<span class="nc" id="L159">        tvSubtitle.setText(subtitle);</span>
+<span class="nc" id="L160">        tvSubtitle.setTextSize(14);</span>
+<span class="nc" id="L161">        tvSubtitle.setTextColor(getColorFromAttr(com.google.android.material.R.attr.colorOnSurfaceVariant));</span>
+<span class="nc" id="L162">        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(</span>
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+<span class="nc" id="L166">        subtitleParams.topMargin = dp(6);</span>
+<span class="nc" id="L167">        tvSubtitle.setLayoutParams(subtitleParams);</span>
+<span class="nc" id="L168">        content.addView(tvSubtitle);</span>
+
+<span class="nc" id="L170">        card.addView(content);</span>
+<span class="nc" id="L171">        return card;</span>
+    }
+
+    private void openLeagueChat(@Nullable League league) {
+<span class="nc bnc" id="L175" title="All 4 branches missed.">        if (league == null || league.id == null) {</span>
+<span class="nc" id="L176">            tvLeagueChatsStatus.setText(&quot;League chat data is missing.&quot;);</span>
+<span class="nc" id="L177">            return;</span>
+        }
+
+<span class="nc" id="L180">        Intent intent = new Intent(this, ChatActivity.class);</span>
+<span class="nc" id="L181">        intent.putExtra(ChatActivity.EXTRA_CHAT_TYPE, &quot;LEAGUE&quot;);</span>
+<span class="nc" id="L182">        intent.putExtra(ChatActivity.EXTRA_ROOM_ID, league.id);</span>
+<span class="nc" id="L183">        intent.putExtra(ChatActivity.EXTRA_CHAT_NAME, displayLeagueName(league));</span>
+<span class="nc" id="L184">        startActivity(intent);</span>
+<span class="nc" id="L185">    }</span>
+
+    private void openTeamChat(@Nullable Team team) {
+<span class="nc bnc" id="L188" title="All 4 branches missed.">        if (team == null || team.id == null) {</span>
+<span class="nc" id="L189">            tvTeamChatsStatus.setText(&quot;Team chat data is missing.&quot;);</span>
+<span class="nc" id="L190">            return;</span>
+        }
+
+<span class="nc" id="L193">        Intent intent = new Intent(this, ChatActivity.class);</span>
+<span class="nc" id="L194">        intent.putExtra(ChatActivity.EXTRA_CHAT_TYPE, &quot;TEAM&quot;);</span>
+<span class="nc" id="L195">        intent.putExtra(ChatActivity.EXTRA_ROOM_ID, team.id);</span>
+<span class="nc" id="L196">        intent.putExtra(ChatActivity.EXTRA_CHAT_NAME, displayTeamName(team));</span>
+<span class="nc" id="L197">        startActivity(intent);</span>
+<span class="nc" id="L198">    }</span>
+
+    private String displayLeagueName(League league) {
+<span class="nc bnc" id="L201" title="All 6 branches missed.">        return league != null &amp;&amp; league.name != null &amp;&amp; !league.name.trim().isEmpty()</span>
+<span class="nc" id="L202">                ? league.name</span>
+<span class="nc" id="L203">                : &quot;League Chat&quot;;</span>
+    }
+
+    private String leagueSubtitle(League league) {
+<span class="nc bnc" id="L207" title="All 2 branches missed.">        if (league == null) {</span>
+<span class="nc" id="L208">            return &quot;League details unavailable&quot;;</span>
+        }
+
+<span class="nc bnc" id="L211" title="All 4 branches missed.">        String sport = league.sport != null &amp;&amp; !league.sport.trim().isEmpty() ? league.sport : &quot;Sport unavailable&quot;;</span>
+<span class="nc" id="L212">        return sport + &quot; - League room #&quot; + league.id;</span>
+    }
+
+    private String displayTeamName(Team team) {
+<span class="nc bnc" id="L216" title="All 6 branches missed.">        return team != null &amp;&amp; team.name != null &amp;&amp; !team.name.trim().isEmpty()</span>
+<span class="nc" id="L217">                ? team.name</span>
+<span class="nc" id="L218">                : &quot;Team Chat&quot;;</span>
+    }
+
+    private String teamSubtitle(Team team) {
+<span class="nc bnc" id="L222" title="All 2 branches missed.">        if (team == null) {</span>
+<span class="nc" id="L223">            return &quot;Team details unavailable&quot;;</span>
+        }
+
+<span class="nc bnc" id="L226" title="All 4 branches missed.">        String sport = team.sport != null &amp;&amp; !team.sport.trim().isEmpty() ? team.sport : &quot;Sport unavailable&quot;;</span>
+<span class="nc" id="L227">        return sport + &quot; - Team room #&quot; + team.id;</span>
+    }
+
+    private String friendlyConnectionMessage(int statusCode) {
+<span class="nc bnc" id="L231" title="All 2 branches missed.">        if (statusCode == -1) {</span>
+<span class="nc" id="L232">            return &quot;Can't connect to Big Leagues. Check your connection and try again.&quot;;</span>
+        }
+<span class="nc bnc" id="L234" title="All 2 branches missed.">        if (statusCode == 401) {</span>
+<span class="nc" id="L235">            return &quot;Your session expired. Please sign in again.&quot;;</span>
+        }
+<span class="nc bnc" id="L237" title="All 2 branches missed.">        if (statusCode == 403) {</span>
+<span class="nc" id="L238">            return &quot;You do not have permission to view this yet.&quot;;</span>
+        }
+<span class="nc" id="L240">        return &quot;Can't load chats right now. Please try again.&quot;;</span>
+    }
+
+    private int getColorFromAttr(int attr) {
+<span class="nc" id="L244">        android.util.TypedValue value = new android.util.TypedValue();</span>
+<span class="nc" id="L245">        getTheme().resolveAttribute(attr, value, true);</span>
+<span class="nc" id="L246">        return value.data;</span>
+    }
+
+    private int dp(int value) {
+<span class="nc" id="L250">        return (int) (value * getResources().getDisplayMetrics().density);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

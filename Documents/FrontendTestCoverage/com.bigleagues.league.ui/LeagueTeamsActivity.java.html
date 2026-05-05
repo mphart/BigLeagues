@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LeagueTeamsActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.league.ui</a> &gt; <span class="el_source">LeagueTeamsActivity.java</span></div><h1>LeagueTeamsActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.league.ui;
+
+import android.os.Bundle;
+import android.util.Log;
+import android.widget.TextView;
+import android.widget.Toast;
+import android.content.Intent;
+
+import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.bigleagues.R;
+import com.bigleagues.base.BaseAuthenticatedActivity;
+import com.bigleagues.league.LeagueService;
+import com.bigleagues.league.adapter.LeagueTeamsAdapter;
+import com.bigleagues.navigation.BottomNavHelper;
+import com.bigleagues.team.TeamService;
+import com.bigleagues.team.model.Team;
+import com.bigleagues.team.ui.TeamActivity;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+<span class="nc" id="L26">public class LeagueTeamsActivity extends BaseAuthenticatedActivity {</span>
+    public static final String EXTRA_LEAGUE_ID = &quot;LEAGUE_ID&quot;;
+    public static final String EXTRA_LEAGUE_NAME = &quot;LEAGUE_NAME&quot;;
+
+    private TextView tvTeamsTitle;
+    private TextView tvTeamsSubtitle;
+    private RecyclerView rvLeagueTeams;
+    private LeagueTeamsAdapter teamsAdapter;
+
+    private LeagueService leagueService;
+    private TeamService teamService;
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+<span class="nc" id="L40">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L41">        setContentView(R.layout.activity_league_teams);</span>
+
+<span class="nc" id="L43">        leagueService = new LeagueService(this);</span>
+<span class="nc" id="L44">        teamService = new TeamService(this);</span>
+
+<span class="nc" id="L46">        bindViews();</span>
+<span class="nc" id="L47">        setupList();</span>
+<span class="nc" id="L48">        BottomNavHelper.setup(this, BottomNavHelper.TAB_NONE);</span>
+
+<span class="nc" id="L50">        long leagueId = getIntent().getLongExtra(EXTRA_LEAGUE_ID, -1);</span>
+<span class="nc" id="L51">        String leagueName = getIntent().getStringExtra(EXTRA_LEAGUE_NAME);</span>
+<span class="nc bnc" id="L52" title="All 4 branches missed.">        tvTeamsTitle.setText((leagueName != null &amp;&amp; !leagueName.trim().isEmpty()) ? leagueName : &quot;League Teams&quot;);</span>
+<span class="nc" id="L53">        tvTeamsSubtitle.setText(&quot;Loading teams...&quot;);</span>
+
+<span class="nc bnc" id="L55" title="All 2 branches missed.">        if (leagueId &lt;= 0) {</span>
+<span class="nc" id="L56">            Toast.makeText(this, &quot;Missing league ID&quot;, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L57">            finish();</span>
+<span class="nc" id="L58">            return;</span>
+        }
+
+<span class="nc" id="L61">        loadTeamsForLeague(leagueId);</span>
+<span class="nc" id="L62">    }</span>
+
+    private void bindViews() {
+<span class="nc" id="L65">        tvTeamsTitle = findViewById(R.id.tvTeamsTitle);</span>
+<span class="nc" id="L66">        tvTeamsSubtitle = findViewById(R.id.tvTeamsSubtitle);</span>
+<span class="nc" id="L67">        rvLeagueTeams = findViewById(R.id.rvLeagueTeams);</span>
+<span class="nc" id="L68">    }</span>
+
+    private void setupList() {
+<span class="nc" id="L71">        teamsAdapter = new LeagueTeamsAdapter(this::openTeam);</span>
+<span class="nc" id="L72">        rvLeagueTeams.setLayoutManager(new LinearLayoutManager(this));</span>
+<span class="nc" id="L73">        rvLeagueTeams.setAdapter(teamsAdapter);</span>
+<span class="nc" id="L74">    }</span>
+
+    private void openTeam(Team team) {
+<span class="nc bnc" id="L77" title="All 2 branches missed.">        if (team == null) {</span>
+<span class="nc" id="L78">            Toast.makeText(this, &quot;Team unavailable&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L79">            return;</span>
+        }
+<span class="nc bnc" id="L81" title="All 6 branches missed.">        if (team.id == null &amp;&amp; (team.name == null || team.name.trim().isEmpty())) {</span>
+<span class="nc" id="L82">            Toast.makeText(this, &quot;Missing team details&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L83">            return;</span>
+        }
+
+<span class="nc" id="L86">        Intent intent = new Intent(this, TeamActivity.class);</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">        if (team.id != null) {</span>
+<span class="nc" id="L88">            intent.putExtra(TeamActivity.EXTRA_TEAM_ID, team.id);</span>
+        }
+<span class="nc bnc" id="L90" title="All 2 branches missed.">        if (team.name != null) {</span>
+<span class="nc" id="L91">            intent.putExtra(TeamActivity.EXTRA_TEAM_NAME, team.name);</span>
+        }
+<span class="nc" id="L93">        startActivity(intent);</span>
+<span class="nc" id="L94">    }</span>
+
+    private void loadTeamsForLeague(long leagueId) {
+<span class="nc" id="L97">        Log.d(&quot;LEAGUE_TEAMS_UI&quot;, &quot;Loading teams for leagueId=&quot; + leagueId);</span>
+<span class="nc" id="L98">        leagueService.getLeagueTeams(leagueId, new LeagueService.Callback&lt;List&lt;Team&gt;&gt;() {</span>
+            @Override
+            public void onSuccess(List&lt;Team&gt; teams) {
+<span class="nc bnc" id="L101" title="All 2 branches missed.">                Log.d(&quot;LEAGUE_TEAMS_UI&quot;, &quot;onSuccess teamCount=&quot; + (teams != null ? teams.size() : 0));</span>
+<span class="nc bnc" id="L102" title="All 4 branches missed.">                if (teams == null || teams.isEmpty()) {</span>
+<span class="nc" id="L103">                    teamsAdapter.submitList(null);</span>
+<span class="nc" id="L104">                    tvTeamsSubtitle.setText(&quot;No teams in this league yet&quot;);</span>
+<span class="nc" id="L105">                    return;</span>
+                }
+
+<span class="nc" id="L108">                enrichTeams(teams);</span>
+<span class="nc" id="L109">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L113">                Log.e(&quot;LEAGUE_TEAMS_UI&quot;, &quot;onError status=&quot; + statusCode + &quot;, message=&quot; + message);</span>
+<span class="nc" id="L114">                tvTeamsSubtitle.setText(&quot;Unable to load teams&quot;);</span>
+<span class="nc" id="L115">                Toast.makeText(LeagueTeamsActivity.this, message, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L116">            }</span>
+        });
+<span class="nc" id="L118">    }</span>
+
+    private void enrichTeams(List&lt;Team&gt; teams) {
+<span class="nc" id="L121">        List&lt;Team&gt; enriched = new ArrayList&lt;&gt;(teams);</span>
+<span class="nc" id="L122">        AtomicInteger completed = new AtomicInteger(0);</span>
+<span class="nc" id="L123">        int total = teams.size();</span>
+<span class="nc" id="L124">        AtomicInteger detailSuccess = new AtomicInteger(0);</span>
+
+<span class="nc bnc" id="L126" title="All 2 branches missed.">        for (int i = 0; i &lt; teams.size(); i++) {</span>
+<span class="nc" id="L127">            final int index = i;</span>
+<span class="nc" id="L128">            Team team = teams.get(i);</span>
+<span class="nc bnc" id="L129" title="All 2 branches missed.">            if (team == null) {</span>
+<span class="nc bnc" id="L130" title="All 2 branches missed.">                if (completed.incrementAndGet() == total) {</span>
+<span class="nc" id="L131">                    onEnrichmentComplete(enriched, detailSuccess.get());</span>
+                }
+                continue;
+            }
+
+<span class="nc bnc" id="L136" title="All 2 branches missed.">            if (team.id != null) {</span>
+<span class="nc" id="L137">                long teamId = team.id;</span>
+<span class="nc" id="L138">                teamService.getTeam(teamId, new TeamService.Callback&lt;Team&gt;() {</span>
+                    @Override
+                    public void onSuccess(Team fullTeam) {
+<span class="nc bnc" id="L141" title="All 2 branches missed.">                        Team merged = fullTeam != null ? mergeTeam(team, fullTeam) : team;</span>
+<span class="nc" id="L142">                        loadMembersForTeam(merged, index, enriched, completed, total, detailSuccess, &quot;id&quot;, String.valueOf(teamId));</span>
+<span class="nc" id="L143">                    }</span>
+
+                    @Override
+                    public void onError(int statusCode, String message) {
+<span class="nc" id="L147">                        Log.w(&quot;LEAGUE_TEAMS_UI&quot;, &quot;Enrich by id failed teamId=&quot; + teamId + &quot; status=&quot; + statusCode + &quot; message=&quot; + message);</span>
+<span class="nc bnc" id="L148" title="All 2 branches missed.">                        if (completed.incrementAndGet() == total) {</span>
+<span class="nc" id="L149">                            onEnrichmentComplete(enriched, detailSuccess.get());</span>
+                        }
+<span class="nc" id="L151">                    }</span>
+                });
+<span class="nc" id="L153">                continue;</span>
+            }
+
+<span class="nc bnc" id="L156" title="All 4 branches missed.">            if (team.name != null &amp;&amp; !team.name.trim().isEmpty()) {</span>
+<span class="nc" id="L157">                String teamName = team.name.trim();</span>
+<span class="nc" id="L158">                teamService.getTeamByName(teamName, new TeamService.Callback&lt;Team&gt;() {</span>
+                    @Override
+                    public void onSuccess(Team fullTeam) {
+<span class="nc bnc" id="L161" title="All 2 branches missed.">                        Team merged = fullTeam != null ? mergeTeam(team, fullTeam) : team;</span>
+<span class="nc" id="L162">                        loadMembersForTeam(merged, index, enriched, completed, total, detailSuccess, &quot;name&quot;, teamName);</span>
+<span class="nc" id="L163">                    }</span>
+
+                    @Override
+                    public void onError(int statusCode, String message) {
+<span class="nc" id="L167">                        Log.w(&quot;LEAGUE_TEAMS_UI&quot;, &quot;Enrich by name failed teamName=&quot; + teamName + &quot; status=&quot; + statusCode + &quot; message=&quot; + message);</span>
+<span class="nc bnc" id="L168" title="All 2 branches missed.">                        if (completed.incrementAndGet() == total) {</span>
+<span class="nc" id="L169">                            onEnrichmentComplete(enriched, detailSuccess.get());</span>
+                        }
+<span class="nc" id="L171">                    }</span>
+                });
+<span class="nc" id="L173">                continue;</span>
+            }
+
+<span class="nc bnc" id="L176" title="All 2 branches missed.">            if (completed.incrementAndGet() == total) {</span>
+<span class="nc" id="L177">                onEnrichmentComplete(enriched, detailSuccess.get());</span>
+            }
+        }
+<span class="nc" id="L180">    }</span>
+
+    private void loadMembersForTeam(
+            Team baseTeam,
+            int index,
+            List&lt;Team&gt; enriched,
+            AtomicInteger completed,
+            int total,
+            AtomicInteger detailSuccess,
+            String via,
+            String key
+    ) {
+<span class="nc bnc" id="L192" title="All 4 branches missed.">        if (baseTeam == null || baseTeam.id == null) {</span>
+<span class="nc" id="L193">            enriched.set(index, baseTeam);</span>
+<span class="nc bnc" id="L194" title="All 2 branches missed.">            if (baseTeam != null) {</span>
+<span class="nc" id="L195">                detailSuccess.incrementAndGet();</span>
+            }
+<span class="nc" id="L197">            Log.d(&quot;LEAGUE_TEAMS_UI&quot;, &quot;Enriched via &quot; + via + &quot; &quot; + key + &quot; (no team id for members endpoint)&quot;);</span>
+<span class="nc bnc" id="L198" title="All 2 branches missed.">            if (completed.incrementAndGet() == total) {</span>
+<span class="nc" id="L199">                onEnrichmentComplete(enriched, detailSuccess.get());</span>
+            }
+<span class="nc" id="L201">            return;</span>
+        }
+
+<span class="nc" id="L204">        long teamId = baseTeam.id;</span>
+<span class="nc" id="L205">        teamService.getTeamMembers(teamId, new TeamService.Callback&lt;List&lt;com.bigleagues.league.model.User&gt;&gt;() {</span>
+            @Override
+            public void onSuccess(List&lt;com.bigleagues.league.model.User&gt; users) {
+<span class="nc" id="L208">                baseTeam.members = users;</span>
+<span class="nc" id="L209">                enriched.set(index, baseTeam);</span>
+<span class="nc" id="L210">                detailSuccess.incrementAndGet();</span>
+<span class="nc bnc" id="L211" title="All 2 branches missed.">                Log.d(&quot;LEAGUE_TEAMS_UI&quot;, &quot;Enriched via &quot; + via + &quot; &quot; + key + &quot; with members count=&quot; + (users != null ? users.size() : 0));</span>
+<span class="nc bnc" id="L212" title="All 2 branches missed.">                if (completed.incrementAndGet() == total) {</span>
+<span class="nc" id="L213">                    onEnrichmentComplete(enriched, detailSuccess.get());</span>
+                }
+<span class="nc" id="L215">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L219">                enriched.set(index, baseTeam);</span>
+<span class="nc" id="L220">                detailSuccess.incrementAndGet();</span>
+<span class="nc" id="L221">                Log.w(&quot;LEAGUE_TEAMS_UI&quot;, &quot;Members fetch failed teamId=&quot; + teamId + &quot; status=&quot; + statusCode + &quot; message=&quot; + message);</span>
+<span class="nc bnc" id="L222" title="All 2 branches missed.">                if (completed.incrementAndGet() == total) {</span>
+<span class="nc" id="L223">                    onEnrichmentComplete(enriched, detailSuccess.get());</span>
+                }
+<span class="nc" id="L225">            }</span>
+        });
+<span class="nc" id="L227">    }</span>
+
+    private Team mergeTeam(Team base, Team detailed) {
+<span class="nc" id="L230">        Team merged = new Team(</span>
+<span class="nc bnc" id="L231" title="All 2 branches missed.">                detailed.id != null ? detailed.id : base.id,</span>
+<span class="nc bnc" id="L232" title="All 2 branches missed.">                detailed.name != null ? detailed.name : base.name,</span>
+<span class="nc bnc" id="L233" title="All 2 branches missed.">                detailed.sport != null ? detailed.sport : base.sport,</span>
+<span class="nc bnc" id="L234" title="All 2 branches missed.">                detailed.leagueId != null ? detailed.leagueId : base.leagueId</span>
+        );
+<span class="nc bnc" id="L236" title="All 2 branches missed.">        merged.members = detailed.members != null ? detailed.members : base.members;</span>
+<span class="nc" id="L237">        return merged;</span>
+    }
+
+    private void onEnrichmentComplete(List&lt;Team&gt; teams, int detailSuccessCount) {
+<span class="nc" id="L241">        teamsAdapter.submitList(teams);</span>
+<span class="nc" id="L242">        tvTeamsSubtitle.setText(teams.size() + &quot; team(s)&quot;);</span>
+<span class="nc" id="L243">        Log.d(&quot;LEAGUE_TEAMS_UI&quot;, &quot;Enrichment complete: teams=&quot; + teams.size() + &quot;, detailSuccess=&quot; + detailSuccessCount);</span>
+<span class="nc" id="L244">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

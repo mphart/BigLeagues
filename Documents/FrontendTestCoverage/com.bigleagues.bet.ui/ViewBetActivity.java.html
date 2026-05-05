@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ViewBetActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.bet.ui</a> &gt; <span class="el_source">ViewBetActivity.java</span></div><h1>ViewBetActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.bet.ui;
+
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.Button;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.bigleagues.R;
+import com.bigleagues.Service;
+import com.bigleagues.bet.BetAdapter;
+import com.bigleagues.bet.BettingService;
+import com.bigleagues.bet.model.Bet;
+import com.bigleagues.data.PermissionBits;
+import com.bigleagues.data.SessionManager;
+
+import java.util.ArrayList;
+import java.util.List;
+
+<span class="nc" id="L25">public class ViewBetActivity extends AppCompatActivity {</span>
+
+    private RecyclerView recyclerView;
+    private TextView emptyView;
+    private Button backButton;
+
+    private BettingService bettingService;
+<span class="nc" id="L32">    private final List&lt;Bet&gt; userBets = new ArrayList&lt;&gt;();</span>
+    private BetAdapter adapter;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L37">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L38">        setContentView(R.layout.activity_view_bets);</span>
+
+<span class="nc" id="L40">        SessionManager sessionManager = new SessionManager(this);</span>
+<span class="nc bnc" id="L41" title="All 2 branches missed.">        if (!sessionManager.hasPermission(PermissionBits.Role.BET)) {</span>
+<span class="nc" id="L42">            Toast.makeText(this, &quot;Betting is not available for this account&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L43">            finish();</span>
+<span class="nc" id="L44">            return;</span>
+        }
+
+<span class="nc" id="L47">        bettingService = new BettingService(this);</span>
+
+<span class="nc" id="L49">        bindViews();</span>
+<span class="nc" id="L50">        recyclerView.setLayoutManager(new LinearLayoutManager(this));</span>
+<span class="nc" id="L51">        adapter = new BetAdapter(userBets);</span>
+<span class="nc" id="L52">        recyclerView.setAdapter(adapter);</span>
+
+<span class="nc" id="L54">        backButton.setOnClickListener(v -&gt; finish());</span>
+
+<span class="nc" id="L56">        loadBets();</span>
+<span class="nc" id="L57">    }</span>
+
+    private void bindViews() {
+<span class="nc" id="L60">        recyclerView = findViewById(R.id.rvBets);</span>
+<span class="nc" id="L61">        emptyView = findViewById(R.id.tvEmptyState);</span>
+<span class="nc" id="L62">        backButton = findViewById(R.id.viewbetsBtnBack);</span>
+<span class="nc" id="L63">    }</span>
+
+    private void updateEmptyState() {
+<span class="nc" id="L66">        boolean empty = userBets.isEmpty();</span>
+<span class="nc bnc" id="L67" title="All 2 branches missed.">        emptyView.setVisibility(empty ? View.VISIBLE : View.GONE);</span>
+<span class="nc bnc" id="L68" title="All 2 branches missed.">        recyclerView.setVisibility(empty ? View.GONE : View.VISIBLE);</span>
+<span class="nc" id="L69">    }</span>
+
+    private void loadBets() {
+<span class="nc" id="L72">        bettingService.getUserBets(new Service.Callback&lt;List&lt;Bet&gt;&gt;() {</span>
+            @Override
+            public void onSuccess(List&lt;Bet&gt; data) {
+<span class="nc" id="L75">                userBets.clear();</span>
+<span class="nc bnc" id="L76" title="All 2 branches missed.">                if (data != null) {</span>
+<span class="nc" id="L77">                    userBets.addAll(data);</span>
+                }
+<span class="nc" id="L79">                adapter.notifyDataSetChanged();</span>
+<span class="nc" id="L80">                updateEmptyState();</span>
+<span class="nc" id="L81">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L85">                Log.d(&quot;Betting&quot;, &quot;getUserBets error: &quot; + message);</span>
+<span class="nc" id="L86">                Toast.makeText(ViewBetActivity.this,</span>
+<span class="nc bnc" id="L87" title="All 4 branches missed.">                        message != null &amp;&amp; !message.isEmpty() ? message : &quot;Could not load bets&quot;,</span>
+<span class="nc" id="L88">                        Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L89">                userBets.clear();</span>
+<span class="nc" id="L90">                adapter.notifyDataSetChanged();</span>
+<span class="nc" id="L91">                updateEmptyState();</span>
+<span class="nc" id="L92">            }</span>
+        });
+<span class="nc" id="L94">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

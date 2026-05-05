@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ViewStatsActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.game.ui</a> &gt; <span class="el_source">ViewStatsActivity.java</span></div><h1>ViewStatsActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.game.ui;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import com.bigleagues.base.BaseAuthenticatedActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.bigleagues.R;
+import com.bigleagues.data.PermissionBits;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.game.adapter.GameAdapter;
+import com.bigleagues.game.adapter.GameStatsAdapter;
+import com.bigleagues.game.api.GameService;
+import com.bigleagues.game.api.GameStatsService;
+import com.bigleagues.game.model.Game;
+import com.bigleagues.game.model.GameStat;
+
+import java.util.ArrayList;
+import java.util.List;
+
+<span class="nc" id="L31">public class ViewStatsActivity extends BaseAuthenticatedActivity {</span>
+
+    RecyclerView statsContainer;
+    Button backButton;
+    Button deleteButton;
+
+    GameService gameService;
+    GameStatsService statsService;
+    List&lt;GameStat&gt; gameStats;
+
+    long leagueID;
+    long gameID;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L46">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L47">        setContentView(R.layout.activity_view_stats);</span>
+
+<span class="nc" id="L49">        leagueID = getIntent().getLongExtra(&quot;LEAGUE_ID&quot;, -1);</span>
+<span class="nc" id="L50">        gameID = getIntent().getLongExtra(&quot;GAME_ID&quot;, -1);</span>
+<span class="nc" id="L51">        gameStats = new ArrayList&lt;GameStat&gt;();</span>
+
+        // Initializing UI components
+<span class="nc" id="L54">        bindViews();</span>
+
+<span class="nc" id="L56">        setOnClickListeners();</span>
+
+<span class="nc" id="L58">        gameService = new GameService(this);</span>
+<span class="nc" id="L59">        statsService = new GameStatsService(this);</span>
+<span class="nc" id="L60">        statsService.getGameStats(gameID, new GameStatsService.Callback&lt;List&lt;GameStat&gt;&gt;(){</span>
+            @Override
+            public void onSuccess(List&lt;GameStat&gt; data) {
+<span class="nc" id="L63">                gameStats = data;</span>
+
+<span class="nc" id="L65">                Log.d(&quot;ViewStatsActivity&quot;, &quot;Statlist: &quot;+ data.toString());</span>
+
+<span class="nc" id="L67">                statsContainer.setLayoutManager(new LinearLayoutManager(ViewStatsActivity.this));</span>
+<span class="nc" id="L68">                GameStatsAdapter adapter = new GameStatsAdapter(ViewStatsActivity.this, data);</span>
+<span class="nc" id="L69">                statsContainer.setAdapter(adapter);</span>
+<span class="nc" id="L70">            }</span>
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L73">                Toast.makeText(ViewStatsActivity.this, &quot;Failed to GET: &quot;+message, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L74">                Intent intent = new Intent(ViewStatsActivity.this, GamesActivity.class);</span>
+<span class="nc" id="L75">                intent.putExtra(&quot;LEAGUE_ID&quot;, leagueID);</span>
+<span class="nc" id="L76">                startActivity(intent);</span>
+<span class="nc" id="L77">            }</span>
+        });
+<span class="nc" id="L79">    }</span>
+
+    private void bindViews(){
+<span class="nc" id="L82">        statsContainer = findViewById(R.id.recyclerViewStats);</span>
+<span class="nc" id="L83">        backButton = findViewById(R.id.btnViewGameStatsBack);</span>
+<span class="nc" id="L84">        deleteButton = findViewById(R.id.btnViewGameStatsDelete);</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">        deleteButton.setVisibility(new SessionManager(this).hasPermission(PermissionBits.Role.DELETE_GAME) ? View.VISIBLE : View.GONE);</span>
+<span class="nc" id="L86">    }</span>
+
+    private void setOnClickListeners(){
+<span class="nc" id="L89">        backButton.setOnClickListener(new View.OnClickListener(){</span>
+            @Override
+            public void onClick(View view) {
+<span class="nc" id="L92">                Intent intent = new Intent(ViewStatsActivity.this, GamesActivity.class);</span>
+<span class="nc" id="L93">                intent.putExtra(&quot;LEAGUE_ID&quot;, leagueID);</span>
+<span class="nc" id="L94">                startActivity(intent);</span>
+<span class="nc" id="L95">            }</span>
+        });
+
+<span class="nc" id="L98">        deleteButton.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L99">            gameService.deleteGame(gameID, new GameService.Callback&lt;Game&gt;(){</span>
+                @Override
+                public void onSuccess(Game data) {
+<span class="nc" id="L102">                    Toast.makeText(ViewStatsActivity.this, &quot;Deleted&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L103">                }</span>
+                @Override
+                public void onError(int statusCode, String message) {
+<span class="nc" id="L106">                    Toast.makeText(ViewStatsActivity.this, &quot;Failed to DELETE: &quot;+message, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L107">                }</span>
+            });
+
+<span class="nc" id="L110">            Intent intent = new Intent(ViewStatsActivity.this, GamesActivity.class);</span>
+<span class="nc" id="L111">            intent.putExtra(&quot;LEAGUE_ID&quot;, leagueID);</span>
+<span class="nc" id="L112">            startActivity(intent);</span>
+<span class="nc" id="L113">        });</span>
+<span class="nc" id="L114">    }</span>
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

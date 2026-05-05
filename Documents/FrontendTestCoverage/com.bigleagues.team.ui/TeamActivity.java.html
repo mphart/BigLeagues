@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TeamActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.team.ui</a> &gt; <span class="el_source">TeamActivity.java</span></div><h1>TeamActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.team.ui;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.Log;
+import android.view.View;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.Nullable;
+import com.bigleagues.base.BaseAuthenticatedActivity;
+
+import com.bigleagues.R;
+import com.bigleagues.chat.ui.ChatActivity;
+import com.bigleagues.data.PermissionBits;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.navigation.BottomNavHelper;
+import com.bigleagues.team.TeamService;
+import com.bigleagues.team.model.Team;
+import com.google.android.material.button.MaterialButton;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Activity for displaying details about a specific team.
+ */
+<span class="fc" id="L29">public class TeamActivity extends BaseAuthenticatedActivity {</span>
+    public static final String EXTRA_TEAM_ID = &quot;TEAM_ID&quot;;
+    public static final String EXTRA_TEAM_NAME = &quot;TEAM_NAME&quot;;
+
+    private TextView tvTeamName, tvTeamSport, tvTeamLeague, tvTeamStatus, tvTeamMembers;
+    private MaterialButton btnJoinTeam, btnEditTeam, btnTeamChat;
+    private TeamService service;
+    private SessionManager sessionManager;
+    private Team currentTeam;
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+<span class="fc" id="L41">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L42">        setContentView(R.layout.activity_team);</span>
+
+<span class="fc" id="L44">        service = new TeamService(this);</span>
+<span class="fc" id="L45">        sessionManager = new SessionManager(this);</span>
+<span class="fc" id="L46">        bindViews();</span>
+<span class="fc" id="L47">        BottomNavHelper.setup(this, BottomNavHelper.TAB_NONE);</span>
+<span class="fc" id="L48">        setupPlaceholderClickListeners();</span>
+
+<span class="fc" id="L50">        long teamId = getIntent().getLongExtra(EXTRA_TEAM_ID, -1);</span>
+<span class="fc" id="L51">        String teamName = getIntent().getStringExtra(EXTRA_TEAM_NAME);</span>
+<span class="pc bpc" id="L52" title="3 of 4 branches missed.">        if (teamId &lt;= 0 &amp;&amp; TextUtils.isEmpty(teamName)) {</span>
+<span class="nc" id="L53">            Toast.makeText(this, &quot;Missing team&quot;, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L54">            finish();</span>
+<span class="nc" id="L55">            return;</span>
+        }
+
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">        if (teamId &gt; 0) {</span>
+<span class="fc" id="L59">            loadTeam(teamId, teamName);</span>
+        } else {
+<span class="nc" id="L61">            loadTeamByName(teamName);</span>
+        }
+<span class="fc" id="L63">    }</span>
+
+    /**
+     * Binds UI components from the layout.
+     */
+    private void bindViews() {
+<span class="fc" id="L69">        tvTeamName = findViewById(R.id.tvTeamName);</span>
+<span class="fc" id="L70">        tvTeamSport = findViewById(R.id.tvTeamSport);</span>
+<span class="fc" id="L71">        tvTeamLeague = findViewById(R.id.tvTeamLeague);</span>
+<span class="fc" id="L72">        tvTeamStatus = findViewById(R.id.tvTeamStatus);</span>
+<span class="fc" id="L73">        tvTeamMembers = findViewById(R.id.tvTeamMembers);</span>
+<span class="fc" id="L74">        btnJoinTeam = findViewById(R.id.btnJoinTeam);</span>
+<span class="fc" id="L75">        btnEditTeam = findViewById(R.id.btnEditTeam);</span>
+<span class="fc" id="L76">        btnTeamChat = findViewById(R.id.btnTeamChat);</span>
+<span class="pc bpc" id="L77" title="1 of 2 branches missed.">        btnEditTeam.setVisibility(sessionManager.hasPermission(PermissionBits.Role.MODIFY_TEAM) ? View.VISIBLE : View.GONE);</span>
+<span class="fc" id="L78">    }</span>
+
+    /**
+     * Sets up click listeners that do not depend on loaded team data yet.
+     */
+    private void setupPlaceholderClickListeners() {
+<span class="fc" id="L84">        btnJoinTeam.setOnClickListener(v -&gt; {</span>
+<span class="pc bpc" id="L85" title="3 of 4 branches missed.">            if (currentTeam == null || currentTeam.id == null) {</span>
+<span class="fc" id="L86">                Toast.makeText(this, &quot;Team data is still loading&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="fc" id="L87">                return;</span>
+            }
+
+<span class="nc" id="L90">            long userId = sessionManager.getUserId();</span>
+<span class="nc bnc" id="L91" title="All 2 branches missed.">            if (userId &lt; 0) {</span>
+<span class="nc" id="L92">                Toast.makeText(this, &quot;Unable to join team: missing user session&quot;, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L93">                return;</span>
+            }
+
+<span class="nc" id="L96">            Long memberPermissions = PermissionBits.requires(PermissionBits.Role.VIEW_TEAM);</span>
+<span class="nc" id="L97">            service.addTeamMember(currentTeam.id, userId, memberPermissions, new TeamService.Callback&lt;Void&gt;() {</span>
+                @Override
+                public void onSuccess(Void data) {
+<span class="nc" id="L100">                    Toast.makeText(TeamActivity.this, &quot;Joined team&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L101">                    btnJoinTeam.setEnabled(false);</span>
+<span class="nc" id="L102">                    btnJoinTeam.setText(&quot;Joined&quot;);</span>
+<span class="nc" id="L103">                }</span>
+
+                @Override
+                public void onError(int statusCode, String message) {
+<span class="nc" id="L107">                    Toast.makeText(TeamActivity.this, message, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L108">                }</span>
+            });
+<span class="nc" id="L110">        });</span>
+
+<span class="fc" id="L112">        btnEditTeam.setOnClickListener(v -&gt; {</span>
+<span class="nc bnc" id="L113" title="All 4 branches missed.">            if (currentTeam == null || currentTeam.id == null) {</span>
+<span class="nc" id="L114">                Toast.makeText(this, &quot;Team data is still loading&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L115">                return;</span>
+            }
+
+<span class="nc" id="L118">            Intent intent = new Intent(TeamActivity.this, UpdateTeamActivity.class);</span>
+<span class="nc" id="L119">            intent.putExtra(UpdateTeamActivity.EXTRA_TEAM_ID, currentTeam.id);</span>
+<span class="nc" id="L120">            intent.putExtra(UpdateTeamActivity.EXTRA_TEAM_NAME, currentTeam.name);</span>
+<span class="nc" id="L121">            intent.putExtra(UpdateTeamActivity.EXTRA_TEAM_SPORT, currentTeam.sport);</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">            if (currentTeam.leagueId != null) {</span>
+<span class="nc" id="L123">                intent.putExtra(UpdateTeamActivity.EXTRA_LEAGUE_ID, currentTeam.leagueId);</span>
+            }
+<span class="nc" id="L125">            startActivity(intent);</span>
+<span class="nc" id="L126">        });</span>
+
+<span class="fc" id="L128">        btnTeamChat.setOnClickListener(v -&gt; {</span>
+<span class="nc bnc" id="L129" title="All 4 branches missed.">            if (currentTeam == null || currentTeam.id == null) {</span>
+<span class="nc" id="L130">                Toast.makeText(this, &quot;Team data is still loading&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L131">                return;</span>
+            }
+
+<span class="nc" id="L134">            Intent intent = new Intent(TeamActivity.this, ChatActivity.class);</span>
+<span class="nc" id="L135">            intent.putExtra(ChatActivity.EXTRA_CHAT_TYPE, &quot;TEAM&quot;);</span>
+<span class="nc" id="L136">            intent.putExtra(ChatActivity.EXTRA_ROOM_ID, currentTeam.id);</span>
+<span class="nc" id="L137">            intent.putExtra(ChatActivity.EXTRA_CHAT_NAME, currentTeam.name);</span>
+<span class="nc" id="L138">            startActivity(intent);</span>
+<span class="nc" id="L139">        });</span>
+<span class="fc" id="L140">    }</span>
+
+    /**
+     * Fetches team data by ID and updates the UI.
+     * @param teamId The backend team ID path value.
+     * @param fallbackName The team name to show while loading, if available.
+     */
+    private void loadTeam(long teamId, @Nullable String fallbackName) {
+<span class="pc bpc" id="L148" title="1 of 2 branches missed.">        renderLoading(!TextUtils.isEmpty(fallbackName) ? fallbackName : &quot;Team #&quot; + teamId);</span>
+
+<span class="fc" id="L150">        service.getTeam(teamId, new TeamService.Callback&lt;Team&gt;() {</span>
+            @Override
+            public void onSuccess(Team team) {
+<span class="nc" id="L153">                currentTeam = team;</span>
+<span class="nc" id="L154">                Log.d(&quot;TEAM&quot;, &quot;Loaded team: &quot; + team);</span>
+<span class="nc" id="L155">                renderTeam(team);</span>
+<span class="nc" id="L156">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="fc" id="L160">                Log.e(&quot;TEAM&quot;, &quot;Error &quot; + statusCode + &quot;: &quot; + message);</span>
+<span class="fc" id="L161">                tvTeamStatus.setText(&quot;Unable to load team&quot;);</span>
+<span class="fc" id="L162">                Toast.makeText(TeamActivity.this, message, Toast.LENGTH_LONG).show();</span>
+<span class="fc" id="L163">            }</span>
+        });
+<span class="fc" id="L165">    }</span>
+
+    /**
+     * Temporary compatibility path for older intents. The backend now supports
+     * team lookup by ID, so new callers should pass {@link #EXTRA_TEAM_ID}.
+     * @param teamName The legacy team name path value.
+     */
+    private void loadTeamByName(String teamName) {
+<span class="nc" id="L173">        renderLoading(teamName);</span>
+
+<span class="nc" id="L175">        service.getTeamByName(teamName, new TeamService.Callback&lt;Team&gt;() {</span>
+            @Override
+            public void onSuccess(Team team) {
+<span class="nc" id="L178">                currentTeam = team;</span>
+<span class="nc" id="L179">                Log.d(&quot;TEAM&quot;, &quot;Loaded team by legacy name: &quot; + team);</span>
+<span class="nc" id="L180">                renderTeam(team);</span>
+<span class="nc" id="L181">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L185">                Log.e(&quot;TEAM&quot;, &quot;Legacy name load failed &quot; + statusCode + &quot;: &quot; + message);</span>
+<span class="nc" id="L186">                tvTeamStatus.setText(&quot;Team lookup now requires a team ID&quot;);</span>
+<span class="nc" id="L187">                Toast.makeText(TeamActivity.this, &quot;Open teams from Home or enter a team ID.&quot;, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L188">            }</span>
+        });
+<span class="nc" id="L190">    }</span>
+
+    /**
+     * Shows a simple loading state while the request is in flight.
+     * @param teamName The team name passed into the activity.
+     */
+    private void renderLoading(String teamName) {
+<span class="fc" id="L197">        tvTeamName.setText(teamName);</span>
+<span class="fc" id="L198">        tvTeamSport.setText(&quot;Sport: Loading...&quot;);</span>
+<span class="fc" id="L199">        tvTeamLeague.setText(&quot;League: Loading...&quot;);</span>
+<span class="fc" id="L200">        tvTeamStatus.setText(&quot;Loading team...&quot;);</span>
+<span class="fc" id="L201">        tvTeamMembers.setText(&quot;Members: Loading...&quot;);</span>
+<span class="fc" id="L202">    }</span>
+
+    /**
+     * Populates the UI with the fetched team data.
+     * @param team The fetched team.
+     */
+    private void renderTeam(Team team) {
+<span class="nc bnc" id="L209" title="All 2 branches missed.">        tvTeamName.setText(team.name != null ? team.name : &quot;Team&quot;);</span>
+<span class="nc bnc" id="L210" title="All 2 branches missed.">        tvTeamSport.setText(&quot;Sport: &quot; + (team.sport != null ? team.sport : &quot;N/A&quot;));</span>
+<span class="nc bnc" id="L211" title="All 2 branches missed.">        tvTeamLeague.setText(&quot;League ID: &quot; + (team.leagueId != null ? team.leagueId : &quot;N/A&quot;));</span>
+<span class="nc bnc" id="L212" title="All 2 branches missed.">        tvTeamStatus.setText(&quot;Team ID: &quot; + (team.id != null ? team.id : &quot;N/A&quot;));</span>
+<span class="nc" id="L213">        loadTeamMembers(team);</span>
+<span class="nc" id="L214">    }</span>
+
+    private void loadTeamMembers(Team team) {
+<span class="nc bnc" id="L217" title="All 4 branches missed.">        if (team == null || team.id == null) {</span>
+<span class="nc" id="L218">            tvTeamMembers.setText(&quot;Members: Unavailable&quot;);</span>
+<span class="nc" id="L219">            return;</span>
+        }
+
+<span class="nc" id="L222">        service.getTeamMembers(team.id, new TeamService.Callback&lt;List&lt;com.bigleagues.league.model.User&gt;&gt;() {</span>
+            @Override
+            public void onSuccess(List&lt;com.bigleagues.league.model.User&gt; users) {
+<span class="nc" id="L225">                List&lt;String&gt; names = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L226" title="All 2 branches missed.">                if (users != null) {</span>
+<span class="nc bnc" id="L227" title="All 2 branches missed.">                    for (com.bigleagues.league.model.User user : users) {</span>
+<span class="nc bnc" id="L228" title="All 2 branches missed.">                        if (user == null) continue;</span>
+<span class="nc bnc" id="L229" title="All 4 branches missed.">                        if (user.username != null &amp;&amp; !user.username.trim().isEmpty()) {</span>
+<span class="nc" id="L230">                            names.add(user.username.trim());</span>
+<span class="nc bnc" id="L231" title="All 4 branches missed.">                        } else if (user.name != null &amp;&amp; !user.name.trim().isEmpty()) {</span>
+<span class="nc" id="L232">                            names.add(user.name.trim());</span>
+<span class="nc bnc" id="L233" title="All 2 branches missed.">                        } else if (user.id != null) {</span>
+<span class="nc" id="L234">                            names.add(&quot;User #&quot; + user.id);</span>
+                        }
+<span class="nc" id="L236">                    }</span>
+                }
+
+<span class="nc bnc" id="L239" title="All 2 branches missed.">                if (names.isEmpty()) {</span>
+<span class="nc" id="L240">                    tvTeamMembers.setText(&quot;Members: No members found&quot;);</span>
+                } else {
+<span class="nc" id="L242">                    tvTeamMembers.setText(&quot;Members: &quot; + android.text.TextUtils.join(&quot;, &quot;, names));</span>
+                }
+<span class="nc" id="L244">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L248">                Log.w(&quot;TEAM_MEMBERS_GET&quot;, &quot;Failed to load members for team &quot; + team.id + &quot; status=&quot; + statusCode + &quot; message=&quot; + message);</span>
+<span class="nc" id="L249">                tvTeamMembers.setText(&quot;Members: Unable to load&quot;);</span>
+<span class="nc" id="L250">            }</span>
+        });
+<span class="nc" id="L252">    }</span>
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

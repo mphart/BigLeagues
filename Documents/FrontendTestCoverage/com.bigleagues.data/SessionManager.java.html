@@ -1,0 +1,352 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SessionManager.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.data</a> &gt; <span class="el_source">SessionManager.java</span></div><h1>SessionManager.java</h1><pre class="source lang-java linenums">package com.bigleagues.data;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.util.Base64;
+import android.util.Log;
+
+import com.android.volley.AuthFailureError;
+import com.android.volley.Request;
+import com.android.volley.Response;
+import com.android.volley.VolleyError;
+import com.android.volley.toolbox.StringRequest;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Manager class for handling user session data using SharedPreferences.
+ * Stores and retrieves information like access tokens, usernames, and user IDs.
+ */
+public class SessionManager {
+    public interface RefreshCallback {
+        void onSuccess(String accessToken);
+        void onError(VolleyError error);
+    }
+
+    private static final String PREF_NAME = &quot;big_leagues_session&quot;;
+    private static final String KEY_IS_LOGGED_IN = &quot;is_logged_in&quot;;
+    private static final String KEY_ACCESS_TOKEN = &quot;access_token&quot;;
+    private static final String KEY_REFRESH_TOKEN = &quot;refresh_token&quot;;
+    private static final String KEY_USERNAME = &quot;username&quot;;
+    private static final String KEY_USER_ID = &quot;user_id&quot;;
+    private static final String KEY_PERMISSIONS = &quot;permissions&quot;;
+    private static final String TAG = &quot;SessionManager&quot;;
+    private final Context appContext;
+    private final SharedPreferences prefs;
+
+    /**
+     * Constructs a new SessionManager.
+     * @param context The application context to access SharedPreferences.
+     */
+<span class="fc" id="L46">    public SessionManager(Context context) {</span>
+<span class="fc" id="L47">        appContext = context.getApplicationContext();</span>
+<span class="fc" id="L48">        prefs = appContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);</span>
+<span class="fc" id="L49">    }</span>
+
+    /**
+     * Save session information. Fields are updated only if they are not null.
+     * @param accessToken The JWT access token.
+     * @param refreshToken The JWT refresh token.
+     * @param username The logged-in user's username.
+     * @param userId The logged-in user's unique ID.
+     */
+    public void saveSession(String accessToken, String refreshToken, String username, Long userId) {
+<span class="nc" id="L59">        saveSession(accessToken, refreshToken, username, userId, null);</span>
+<span class="nc" id="L60">    }</span>
+
+    /**
+     * Save session information. Fields are updated only if they are not null.
+     * @param accessToken The JWT access token.
+     * @param refreshToken The JWT refresh token.
+     * @param username The logged-in user's username.
+     * @param userId The logged-in user's unique ID.
+     * @param permissions The logged-in user's global permission bitmask.
+     */
+    public void saveSession(String accessToken, String refreshToken, String username, Long userId, Long permissions) {
+<span class="fc" id="L71">        SharedPreferences.Editor editor = prefs.edit();</span>
+<span class="fc" id="L72">        editor.putBoolean(KEY_IS_LOGGED_IN, true);</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        if (accessToken != null) {</span>
+<span class="fc" id="L74">            editor.putString(KEY_ACCESS_TOKEN, accessToken);</span>
+<span class="fc" id="L75">            Long tokenPermissions = parsePermissionsFromAccessToken(accessToken);</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">            if (tokenPermissions != null) {</span>
+<span class="nc" id="L77">                editor.putLong(KEY_PERMISSIONS, tokenPermissions);</span>
+            }
+        }
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (refreshToken != null) {</span>
+<span class="fc" id="L81">            editor.putString(KEY_REFRESH_TOKEN, refreshToken);</span>
+        }
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">        if (username != null) {</span>
+<span class="fc" id="L84">            editor.putString(KEY_USERNAME, username);</span>
+        }
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">        if (userId != null) {</span>
+<span class="fc" id="L87">            editor.putLong(KEY_USER_ID, userId);</span>
+        }
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">        if (permissions != null) {</span>
+<span class="fc" id="L90">            editor.putLong(KEY_PERMISSIONS, permissions);</span>
+        }
+<span class="fc" id="L92">        editor.apply();</span>
+<span class="fc" id="L93">    }</span>
+
+    /**
+     * Checks if a user is currently logged in.
+     * @return True if the user is logged in and has an access token, false otherwise.
+     */
+    public boolean isLoggedIn() {
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        return prefs.getBoolean(KEY_IS_LOGGED_IN, false)</span>
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">                &amp;&amp; getAccessToken() != null</span>
+<span class="pc bpc" id="L102" title="1 of 2 branches missed.">                &amp;&amp; !getAccessToken().isEmpty();</span>
+    }
+
+    /**
+     * Checks if a refresh token is available for requesting a new access token.
+     * @return True if the session contains a non-empty refresh token.
+     */
+    public boolean hasRefreshToken() {
+<span class="fc" id="L110">        String refreshToken = getRefreshToken();</span>
+<span class="pc bpc" id="L111" title="3 of 4 branches missed.">        return refreshToken != null &amp;&amp; !refreshToken.isEmpty();</span>
+    }
+
+    /**
+     * Replaces only the stored access token.
+     * @param accessToken The new access token.
+     */
+    public void saveAccessToken(String accessToken) {
+<span class="nc bnc" id="L119" title="All 4 branches missed.">        if (accessToken == null || accessToken.isEmpty()) {</span>
+<span class="nc" id="L120">            return;</span>
+        }
+<span class="nc" id="L122">        prefs.edit()</span>
+<span class="nc" id="L123">                .putBoolean(KEY_IS_LOGGED_IN, true)</span>
+<span class="nc" id="L124">                .putString(KEY_ACCESS_TOKEN, accessToken)</span>
+<span class="nc" id="L125">                .apply();</span>
+<span class="nc" id="L126">    }</span>
+
+    /** @return The stored access token, or null if not set. */
+    public String getAccessToken() {
+<span class="fc" id="L130">        return prefs.getString(KEY_ACCESS_TOKEN, null);</span>
+    }
+
+    /** @return The stored refresh token, or null if not set. */
+    public String getRefreshToken() {
+<span class="fc" id="L135">        return prefs.getString(KEY_REFRESH_TOKEN, null);</span>
+    }
+
+    /**
+     * Requests a new access token from the refresh-token endpoint.
+     * The request sends the refresh token in both the JSON body and Authorization
+     * header so it can match either backend contract when the endpoint lands.
+     * @param callback Callback invoked when refresh succeeds or fails.
+     */
+    public void refreshAccessToken(RefreshCallback callback) {
+<span class="nc" id="L145">        String refreshToken = getRefreshToken();</span>
+
+<span class="nc bnc" id="L147" title="All 4 branches missed.">        if (refreshToken == null || refreshToken.isEmpty()) {</span>
+<span class="nc bnc" id="L148" title="All 2 branches missed.">            if (callback != null) {</span>
+<span class="nc" id="L149">                callback.onError(new AuthFailureError(&quot;Missing refresh token&quot;));</span>
+            }
+<span class="nc" id="L151">            return;</span>
+        }
+
+<span class="nc" id="L154">        StringRequest request = new StringRequest(</span>
+                Request.Method.POST,
+                ApiEndpoints.AUTH_REFRESH_TOKEN_URL,
+<span class="nc" id="L157">                new Response.Listener&lt;String&gt;() {</span>
+                    @Override
+                    public void onResponse(String response) {
+<span class="nc" id="L160">                        String accessToken = parseAccessToken(response);</span>
+<span class="nc" id="L161">                        String nextRefreshToken = parseRefreshToken(response);</span>
+
+<span class="nc bnc" id="L163" title="All 4 branches missed.">                        if (accessToken == null || accessToken.isEmpty()) {</span>
+<span class="nc" id="L164">                            Log.w(TAG, &quot;Refresh response did not contain an access token&quot;);</span>
+<span class="nc bnc" id="L165" title="All 2 branches missed.">                            if (callback != null) {</span>
+<span class="nc" id="L166">                                callback.onError(new AuthFailureError(&quot;Missing access token in refresh response&quot;));</span>
+                            }
+<span class="nc" id="L168">                            return;</span>
+                        }
+
+<span class="nc" id="L171">                        saveSession(accessToken, nextRefreshToken, null, null);</span>
+<span class="nc bnc" id="L172" title="All 2 branches missed.">                        if (callback != null) {</span>
+<span class="nc" id="L173">                            callback.onSuccess(accessToken);</span>
+                        }
+<span class="nc" id="L175">                    }</span>
+                },
+<span class="nc" id="L177">                new Response.ErrorListener() {</span>
+                    @Override
+                    public void onErrorResponse(VolleyError error) {
+<span class="nc bnc" id="L180" title="All 2 branches missed.">                        if (callback != null) {</span>
+<span class="nc" id="L181">                            callback.onError(error);</span>
+                        }
+<span class="nc" id="L183">                    }</span>
+                }
+<span class="nc" id="L185">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L188">                Map&lt;String, String&gt; headers = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L189">                headers.put(&quot;Authorization&quot;, &quot;Bearer &quot; + refreshToken);</span>
+<span class="nc" id="L190">                headers.put(&quot;Content-Type&quot;, &quot;application/json&quot;);</span>
+<span class="nc" id="L191">                return headers;</span>
+            }
+
+            @Override
+            public byte[] getBody() throws AuthFailureError {
+<span class="nc" id="L196">                JSONObject body = new JSONObject();</span>
+                try {
+<span class="nc" id="L198">                    body.put(&quot;refreshToken&quot;, refreshToken);</span>
+<span class="nc" id="L199">                } catch (JSONException e) {</span>
+<span class="nc" id="L200">                    throw new AuthFailureError(&quot;Failed to build refresh request&quot;, e);</span>
+<span class="nc" id="L201">                }</span>
+<span class="nc" id="L202">                return body.toString().getBytes(StandardCharsets.UTF_8);</span>
+            }
+        };
+
+<span class="nc" id="L206">        VolleySingleton.getInstance(appContext).addToRequestQueue(request);</span>
+<span class="nc" id="L207">    }</span>
+
+    /** @return The stored username, or null if not set. */
+    public String getUsername() {
+<span class="fc" id="L211">        return prefs.getString(KEY_USERNAME, null);</span>
+    }
+
+    /** @return The stored user ID, or -1 if not set. */
+    public Long getUserId() {
+<span class="fc" id="L216">        return prefs.getLong(KEY_USER_ID, -1L);</span>
+    }
+
+    /** @return The stored permission bitmask, or 0 if not set. */
+    public Long getPermissions() {
+<span class="fc" id="L221">        return prefs.getLong(KEY_PERMISSIONS, 0L);</span>
+    }
+
+    /** @return True if the stored permissions include any requested role, or ADMIN. */
+    public boolean hasPermission(PermissionBits.Role... roles) {
+<span class="fc" id="L226">        long permissions = getPermissions();</span>
+<span class="fc" id="L227">        long admin = 1L &lt;&lt; PermissionBits.Role.ADMIN.ordinal();</span>
+<span class="fc bfc" id="L228" title="All 2 branches covered.">        if ((permissions &amp; admin) != 0) {</span>
+<span class="fc" id="L229">            return true;</span>
+        }
+
+<span class="fc" id="L232">        long required = PermissionBits.requires(roles);</span>
+<span class="fc bfc" id="L233" title="All 2 branches covered.">        return (permissions &amp; required) != 0;</span>
+    }
+
+    /**
+     * Clears all session data from SharedPreferences, effectively logging the user out.
+     */
+    public void clearSession() {
+<span class="fc" id="L240">        prefs.edit().clear().apply();</span>
+<span class="fc" id="L241">    }</span>
+
+    /** Extracts an access token from a JSON auth response. */
+    public static String parseAccessToken(JSONObject response) {
+<span class="pc bpc" id="L245" title="1 of 2 branches missed.">        if (response == null) {</span>
+<span class="nc" id="L246">            return null;</span>
+        }
+
+<span class="fc" id="L249">        String token = firstNonEmpty(</span>
+<span class="fc" id="L250">                response.optString(&quot;accessToken&quot;, null),</span>
+<span class="fc" id="L251">                response.optString(&quot;access_token&quot;, null),</span>
+<span class="fc" id="L252">                response.optString(&quot;token&quot;, null)</span>
+        );
+<span class="fc" id="L254">        Log.d(&quot;AUTH&quot;, &quot;accessToken is : &quot; + token);</span>
+<span class="fc" id="L255">        return token;</span>
+    }
+
+    /**
+     * Extracts an access token from either a JSON auth response or a legacy plain
+     * token response.
+     * @param response The raw response body.
+     * @return The access token, or null if none is present.
+     */
+    public static String parseAccessToken(String response) {
+<span class="pc bpc" id="L265" title="1 of 2 branches missed.">        if (response == null) {</span>
+<span class="nc" id="L266">            return null;</span>
+        }
+
+<span class="fc" id="L269">        String trimmed = response.trim();</span>
+<span class="fc bfc" id="L270" title="All 2 branches covered.">        if (trimmed.isEmpty()) {</span>
+<span class="fc" id="L271">            return null;</span>
+        }
+
+<span class="pc bpc" id="L274" title="1 of 2 branches missed.">        if (!trimmed.startsWith(&quot;{&quot;)) {</span>
+<span class="fc" id="L275">            return trimmed;</span>
+        }
+
+        try {
+<span class="nc" id="L279">            return parseAccessToken(new JSONObject(trimmed));</span>
+<span class="nc" id="L280">        } catch (JSONException e) {</span>
+<span class="nc" id="L281">            Log.w(TAG, &quot;Failed to parse access token response&quot;, e);</span>
+<span class="nc" id="L282">            return null;</span>
+        }
+    }
+
+    /**
+     * Extracts a refresh token from a JSON auth response.
+     * @param response The raw response body.
+     * @return The refresh token, or null if none is present.
+     */
+    public static String parseRefreshToken(String response) {
+<span class="pc bpc" id="L292" title="2 of 4 branches missed.">        if (response == null || !response.trim().startsWith(&quot;{&quot;)) {</span>
+<span class="fc" id="L293">            return null;</span>
+        }
+
+        try {
+<span class="nc" id="L297">            return parseRefreshToken(new JSONObject(response));</span>
+<span class="nc" id="L298">        } catch (JSONException e) {</span>
+<span class="nc" id="L299">            Log.w(TAG, &quot;Failed to parse refresh token response&quot;, e);</span>
+<span class="nc" id="L300">            return null;</span>
+        }
+    }
+
+    /**
+     * Extracts a refresh token from a JSON auth response.
+     * @param response The JSON response body.
+     * @return The refresh token, or null if none is present.
+     */
+    public static String parseRefreshToken(JSONObject response) {
+<span class="pc bpc" id="L310" title="1 of 2 branches missed.">        if (response == null) {</span>
+<span class="nc" id="L311">            return null;</span>
+        }
+
+<span class="fc" id="L314">        return firstNonEmpty(</span>
+<span class="fc" id="L315">                response.optString(&quot;refreshToken&quot;, null),</span>
+<span class="fc" id="L316">                response.optString(&quot;refresh_token&quot;, null)</span>
+        );
+    }
+
+    /** Extracts a permission bitmask from the access token's scope claim. */
+    public static Long parsePermissionsFromAccessToken(String accessToken) {
+<span class="pc bpc" id="L322" title="2 of 4 branches missed.">        if (accessToken == null || accessToken.trim().isEmpty()) {</span>
+<span class="nc" id="L323">            return null;</span>
+        }
+
+<span class="fc" id="L326">        String[] parts = accessToken.split(&quot;\\.&quot;);</span>
+<span class="pc bpc" id="L327" title="1 of 2 branches missed.">        if (parts.length &lt; 2) {</span>
+<span class="fc" id="L328">            return null;</span>
+        }
+
+        try {
+<span class="nc" id="L332">            byte[] payload = Base64.decode(parts[1], Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);</span>
+<span class="nc" id="L333">            JSONObject payloadJson = new JSONObject(new String(payload, StandardCharsets.UTF_8));</span>
+<span class="nc bnc" id="L334" title="All 2 branches missed.">            if (payloadJson.has(&quot;scope&quot;)) {</span>
+<span class="nc" id="L335">                return payloadJson.optLong(&quot;scope&quot;, 0L);</span>
+            }
+<span class="nc" id="L337">        } catch (IllegalArgumentException | JSONException e) {</span>
+<span class="nc" id="L338">            Log.w(TAG, &quot;Failed to parse permission scope from access token&quot;, e);</span>
+<span class="nc" id="L339">        }</span>
+<span class="nc" id="L340">        return null;</span>
+    }
+
+    private static String firstNonEmpty(String... values) {
+<span class="pc bpc" id="L344" title="1 of 2 branches missed.">        for (String value : values) {</span>
+<span class="pc bpc" id="L345" title="2 of 6 branches missed.">            if (value != null &amp;&amp; !value.isEmpty() &amp;&amp; !&quot;null&quot;.equalsIgnoreCase(value)) {</span>
+<span class="fc" id="L346">                return value;</span>
+            }
+        }
+<span class="nc" id="L349">        return null;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AiService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.ai</a> &gt; <span class="el_source">AiService.java</span></div><h1>AiService.java</h1><pre class="source lang-java linenums">package com.bigleagues.ai;
+
+import android.content.Context;
+import android.util.Log;
+
+import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.data.SessionManager;
+
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.net.SocketTimeoutException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+import okio.BufferedSource;
+
+public class AiService {
+    private static final String TAG = &quot;AiService&quot;;
+<span class="fc" id="L27">    private static final MediaType JSON = MediaType.parse(&quot;application/json; charset=utf-8&quot;);</span>
+
+    private final OkHttpClient client;
+    private final SessionManager sessionManager;
+    private final ExecutorService executor;
+
+<span class="fc" id="L33">    public AiService(Context context) {</span>
+<span class="fc" id="L34">        this.client = new OkHttpClient.Builder()</span>
+<span class="fc" id="L35">                .connectTimeout(20, TimeUnit.SECONDS)</span>
+<span class="fc" id="L36">                .readTimeout(0, TimeUnit.MILLISECONDS)</span>
+<span class="fc" id="L37">                .writeTimeout(30, TimeUnit.SECONDS)</span>
+<span class="fc" id="L38">                .build();</span>
+<span class="fc" id="L39">        this.sessionManager = new SessionManager(context);</span>
+<span class="fc" id="L40">        this.executor = Executors.newSingleThreadExecutor();</span>
+<span class="fc" id="L41">    }</span>
+
+    public String conversationId() {
+<span class="fc" id="L44">        Long userId = sessionManager.getUserId();</span>
+<span class="pc bpc" id="L45" title="2 of 4 branches missed.">        if (userId != null &amp;&amp; userId &gt; 0) {</span>
+<span class="fc" id="L46">            return &quot;ai-user-&quot; + userId;</span>
+        }
+
+<span class="nc" id="L49">        String username = sessionManager.getUsername();</span>
+<span class="nc bnc" id="L50" title="All 4 branches missed.">        if (username != null &amp;&amp; !username.trim().isEmpty()) {</span>
+<span class="nc" id="L51">            return &quot;ai-user-&quot; + username.trim().toLowerCase();</span>
+        }
+
+<span class="nc" id="L54">        return &quot;ai-anon&quot;;</span>
+    }
+
+    public void streamResponse(String userMessage, AiStreamListener listener) {
+<span class="nc bnc" id="L58" title="All 4 branches missed.">        if (userMessage == null || userMessage.trim().isEmpty()) {</span>
+<span class="nc" id="L59">            listener.onError(&quot;Message cannot be empty&quot;);</span>
+<span class="nc" id="L60">            return;</span>
+        }
+
+<span class="nc" id="L63">        executor.execute(() -&gt; {</span>
+            try {
+<span class="nc" id="L65">                String convoId = conversationId();</span>
+<span class="nc" id="L66">                String token = sessionManager.getAccessToken();</span>
+<span class="nc" id="L67">                JSONObject bodyJson = new JSONObject();</span>
+<span class="nc" id="L68">                bodyJson.put(&quot;conversationId&quot;, convoId);</span>
+<span class="nc" id="L69">                bodyJson.put(&quot;message&quot;, userMessage.trim());</span>
+
+<span class="nc" id="L71">                Log.d(TAG, &quot;POST &quot; + ApiEndpoints.AI_STREAM_URL + &quot; conversationId=&quot; + convoId);</span>
+<span class="nc" id="L72">                Request.Builder requestBuilder = new Request.Builder()</span>
+<span class="nc" id="L73">                        .url(ApiEndpoints.AI_STREAM_URL)</span>
+<span class="nc" id="L74">                        .post(RequestBody.create(bodyJson.toString(), JSON));</span>
+<span class="nc bnc" id="L75" title="All 4 branches missed.">                if (token != null &amp;&amp; !token.trim().isEmpty()) {</span>
+<span class="nc" id="L76">                    requestBuilder.header(&quot;Authorization&quot;, &quot;Bearer &quot; + token.trim());</span>
+                }
+
+<span class="nc" id="L79">                try (Response response = client.newCall(requestBuilder.build()).execute()) {</span>
+<span class="nc" id="L80">                    ResponseBody responseBody = response.body();</span>
+<span class="nc bnc" id="L81" title="All 4 branches missed.">                    if (!response.isSuccessful() || responseBody == null) {</span>
+<span class="nc" id="L82">                        handleHttpError(response, responseBody, listener);</span>
+<span class="nc" id="L83">                        return;</span>
+                    }
+
+<span class="nc bnc" id="L86" title="All 2 branches missed.">                    if (isJsonResponse(responseBody)) {</span>
+<span class="nc" id="L87">                        handleJsonResponse(responseBody.string(), listener, convoId);</span>
+                    } else {
+<span class="nc" id="L89">                        handleSseResponse(responseBody.source(), listener, convoId);</span>
+                    }
+<span class="nc bnc" id="L91" title="All 2 branches missed.">                }</span>
+<span class="nc" id="L92">            } catch (Exception e) {</span>
+<span class="nc" id="L93">                Log.e(TAG, &quot;AI response exception&quot;, e);</span>
+<span class="nc bnc" id="L94" title="All 2 branches missed.">                if (e instanceof SocketTimeoutException) {</span>
+<span class="nc" id="L95">                    listener.onError(&quot;The AI took too long to respond. Please try again.&quot;);</span>
+<span class="nc" id="L96">                    return;</span>
+                }
+<span class="nc" id="L98">                listener.onError(errorMessage(e));</span>
+<span class="nc" id="L99">            }</span>
+<span class="nc" id="L100">        });</span>
+<span class="nc" id="L101">    }</span>
+
+    public void resetConversation() {
+<span class="fc" id="L104">        executor.execute(() -&gt; {</span>
+<span class="fc" id="L105">            String convoId = conversationId();</span>
+<span class="fc" id="L106">            String resetUrl = ApiEndpoints.AI_RESET_URL + &quot;/&quot; + convoId;</span>
+<span class="fc" id="L107">            String token = sessionManager.getAccessToken();</span>
+<span class="fc" id="L108">            Log.d(TAG, &quot;DELETE &quot; + resetUrl);</span>
+<span class="fc" id="L109">            Request.Builder requestBuilder = new Request.Builder()</span>
+<span class="fc" id="L110">                    .url(resetUrl)</span>
+<span class="fc" id="L111">                    .delete();</span>
+<span class="pc bpc" id="L112" title="2 of 4 branches missed.">            if (token != null &amp;&amp; !token.trim().isEmpty()) {</span>
+<span class="fc" id="L113">                requestBuilder.header(&quot;Authorization&quot;, &quot;Bearer &quot; + token.trim());</span>
+            }
+
+<span class="fc" id="L116">            try (Response response = client.newCall(requestBuilder.build()).execute()) {</span>
+<span class="fc" id="L117">                Log.d(TAG, &quot;AI reset response code=&quot; + response.code());</span>
+<span class="nc" id="L118">            } catch (IOException e) {</span>
+<span class="nc" id="L119">                Log.e(TAG, &quot;AI reset failed&quot;, e);</span>
+<span class="fc" id="L120">            }</span>
+<span class="fc" id="L121">        });</span>
+<span class="fc" id="L122">    }</span>
+
+    private void handleHttpError(Response response, ResponseBody responseBody, AiStreamListener listener)
+            throws IOException {
+<span class="nc bnc" id="L126" title="All 2 branches missed.">        String errorBody = responseBody != null ? responseBody.string() : &quot;&quot;;</span>
+<span class="nc bnc" id="L127" title="All 2 branches missed.">        String bodyPreview = errorBody.length() &gt; 200 ? errorBody.substring(0, 200) : errorBody;</span>
+<span class="nc" id="L128">        Log.e(TAG, &quot;AI request failed: code=&quot; + response.code()</span>
+                + &quot; url=&quot; + ApiEndpoints.AI_STREAM_URL
+                + &quot; body=&quot; + bodyPreview);
+<span class="nc bnc" id="L131" title="All 2 branches missed.">        if (response.code() == 404) {</span>
+<span class="nc" id="L132">            listener.onError(&quot;Sorry, there is a problem right now.&quot;);</span>
+        } else {
+<span class="nc" id="L134">            listener.onError(&quot;AI request failed (HTTP &quot; + response.code() + &quot;)&quot;);</span>
+        }
+<span class="nc" id="L136">    }</span>
+
+    private boolean isJsonResponse(ResponseBody responseBody) {
+<span class="nc bnc" id="L139" title="All 2 branches missed.">        return responseBody.contentType() != null</span>
+<span class="nc bnc" id="L140" title="All 2 branches missed.">                &amp;&amp; responseBody.contentType().toString().toLowerCase().contains(&quot;application/json&quot;);</span>
+    }
+
+    private void handleJsonResponse(String rawBody, AiStreamListener listener, String convoId) throws Exception {
+<span class="nc" id="L144">        String message = parseJsonMessage(rawBody);</span>
+<span class="nc" id="L145">        Log.d(TAG, &quot;AI JSON completed: conversationId=&quot; + convoId</span>
+<span class="nc bnc" id="L146" title="All 2 branches missed.">                + &quot; chars=&quot; + (message == null ? 0 : message.length()));</span>
+
+<span class="nc bnc" id="L148" title="All 4 branches missed.">        if (message == null || message.trim().isEmpty()) {</span>
+<span class="nc" id="L149">            listener.onError(&quot;AI response did not include a message&quot;);</span>
+<span class="nc" id="L150">            return;</span>
+        }
+
+<span class="nc" id="L153">        listener.onToken(message);</span>
+<span class="nc" id="L154">        listener.onDone(message);</span>
+<span class="nc" id="L155">    }</span>
+
+    private String parseJsonMessage(String rawBody) throws Exception {
+<span class="nc bnc" id="L158" title="All 4 branches missed.">        if (rawBody == null || rawBody.trim().isEmpty()) {</span>
+<span class="nc" id="L159">            return null;</span>
+        }
+
+<span class="nc" id="L162">        JSONObject json = new JSONObject(rawBody);</span>
+<span class="nc" id="L163">        String error = json.optString(&quot;error&quot;, null);</span>
+<span class="nc bnc" id="L164" title="All 6 branches missed.">        if (error != null &amp;&amp; !error.trim().isEmpty() &amp;&amp; !&quot;null&quot;.equalsIgnoreCase(error)) {</span>
+<span class="nc" id="L165">            throw new IllegalStateException(error);</span>
+        }
+
+<span class="nc" id="L168">        return firstNonEmpty(</span>
+<span class="nc" id="L169">                json.optString(&quot;message&quot;, null),</span>
+<span class="nc" id="L170">                json.optString(&quot;response&quot;, null),</span>
+<span class="nc" id="L171">                json.optString(&quot;reply&quot;, null),</span>
+<span class="nc" id="L172">                json.optString(&quot;content&quot;, null),</span>
+<span class="nc" id="L173">                json.optString(&quot;text&quot;, null)</span>
+        );
+    }
+
+    private void handleSseResponse(BufferedSource source, AiStreamListener listener, String convoId)
+            throws IOException {
+<span class="nc" id="L179">        StringBuilder fullResponse = new StringBuilder();</span>
+<span class="nc" id="L180">        String currentEvent = &quot;message&quot;;</span>
+
+<span class="nc bnc" id="L182" title="All 2 branches missed.">        while (!source.exhausted()) {</span>
+<span class="nc" id="L183">            String line = source.readUtf8Line();</span>
+<span class="nc bnc" id="L184" title="All 2 branches missed.">            if (line == null) {</span>
+<span class="nc" id="L185">                break;</span>
+            }
+
+<span class="nc bnc" id="L188" title="All 2 branches missed.">            if (line.isEmpty()) {</span>
+<span class="nc" id="L189">                continue;</span>
+            }
+
+<span class="nc bnc" id="L192" title="All 2 branches missed.">            if (line.startsWith(&quot;event:&quot;)) {</span>
+<span class="nc" id="L193">                currentEvent = line.substring(6).trim();</span>
+<span class="nc bnc" id="L194" title="All 2 branches missed.">            } else if (line.startsWith(&quot;data:&quot;)) {</span>
+<span class="nc" id="L195">                String data = parseSseDataText(line);</span>
+
+<span class="nc bnc" id="L197" title="All 2 branches missed.">                if (&quot;token&quot;.equals(currentEvent)) {</span>
+<span class="nc" id="L198">                    fullResponse.append(data);</span>
+<span class="nc" id="L199">                    listener.onToken(fullResponse.toString());</span>
+<span class="nc bnc" id="L200" title="All 2 branches missed.">                } else if (&quot;done&quot;.equals(currentEvent)) {</span>
+<span class="nc" id="L201">                    Log.d(TAG, &quot;AI stream completed: conversationId=&quot; + convoId</span>
+<span class="nc" id="L202">                            + &quot; chars=&quot; + fullResponse.length());</span>
+<span class="nc" id="L203">                    listener.onDone(fullResponse.toString());</span>
+<span class="nc" id="L204">                    return;</span>
+<span class="nc bnc" id="L205" title="All 2 branches missed.">                } else if (&quot;error&quot;.equals(currentEvent)) {</span>
+<span class="nc" id="L206">                    Log.e(TAG, &quot;AI stream emitted error event: &quot; + data);</span>
+<span class="nc bnc" id="L207" title="All 2 branches missed.">                    listener.onError(data.isEmpty() ? &quot;AI unavailable&quot; : data);</span>
+<span class="nc" id="L208">                    return;</span>
+                }
+            }
+<span class="nc" id="L211">        }</span>
+
+<span class="nc" id="L213">        Log.d(TAG, &quot;AI stream ended without explicit done: conversationId=&quot; + convoId</span>
+<span class="nc" id="L214">                + &quot; chars=&quot; + fullResponse.length());</span>
+<span class="nc" id="L215">        listener.onDone(fullResponse.toString());</span>
+<span class="nc" id="L216">    }</span>
+
+    private String parseSseData(String line) {
+<span class="nc" id="L219">        String data = line.substring(5);</span>
+<span class="nc bnc" id="L220" title="All 2 branches missed.">        if (data.startsWith(&quot; &quot;)) {</span>
+<span class="nc" id="L221">            return data.substring(1);</span>
+        }
+<span class="nc" id="L223">        return data;</span>
+    }
+
+    private String parseSseDataText(String line) {
+<span class="nc" id="L227">        String data = parseSseData(line);</span>
+        try {
+<span class="nc" id="L229">            JSONObject json = new JSONObject(data);</span>
+<span class="nc" id="L230">            return firstNonEmpty(</span>
+<span class="nc" id="L231">                    json.optString(&quot;text&quot;, null),</span>
+<span class="nc" id="L232">                    json.optString(&quot;message&quot;, null),</span>
+<span class="nc" id="L233">                    json.optString(&quot;content&quot;, null)</span>
+            );
+<span class="nc" id="L235">        } catch (Exception ignored) {</span>
+<span class="nc" id="L236">            return data;</span>
+        }
+    }
+
+    private String firstNonEmpty(String... values) {
+<span class="nc bnc" id="L241" title="All 2 branches missed.">        for (String value : values) {</span>
+<span class="nc bnc" id="L242" title="All 6 branches missed.">            if (value != null &amp;&amp; !value.trim().isEmpty() &amp;&amp; !&quot;null&quot;.equalsIgnoreCase(value)) {</span>
+<span class="nc" id="L243">                return value;</span>
+            }
+        }
+<span class="nc" id="L246">        return null;</span>
+    }
+
+    private String errorMessage(Exception e) {
+<span class="nc" id="L250">        String message = e.getMessage();</span>
+<span class="nc bnc" id="L251" title="All 4 branches missed.">        if (message == null || message.trim().isEmpty()) {</span>
+<span class="nc" id="L252">            return &quot;Unable to reach AI service&quot;;</span>
+        }
+<span class="nc" id="L254">        return message;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

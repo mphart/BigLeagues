@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SignupActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.auth</a> &gt; <span class="el_source">SignupActivity.java</span></div><h1>SignupActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.auth;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.Toast;
+
+import com.android.volley.AuthFailureError;
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.data.PermissionBits;
+import com.bigleagues.R;
+import com.bigleagues.data.VolleySingleton;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Activity for user registration.
+ * Allows new users to create an account by providing their details such as username,
+ * email, name, location, and password.
+ */
+<span class="fc" id="L34">public class SignupActivity extends AppCompatActivity {</span>
+    // UI Components
+    private Button createAcBtn, loginAcBtn;
+    private EditText usernameText, emailText, fNameText, lNameText, zipcodeText, passText, repeatPassText;
+    private Spinner stateDrop;
+<span class="fc" id="L39">    private static final Long BASIC_PERMISSIONS = PermissionBits.requires(</span>
+            PermissionBits.Role.LIST_LEAGUES,
+            PermissionBits.Role.JOIN_LEAGUE,
+            PermissionBits.Role.CREATE_LEAGUE,
+            PermissionBits.Role.AI_CHAT,
+            PermissionBits.Role.VIEW_TEAM,
+            PermissionBits.Role.CREATE_TEAM,
+            PermissionBits.Role.VIEW_LEAGUE_RULES,
+            PermissionBits.Role.VIEW_REQUIRED_STATS
+    );
+
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L53">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L54">        setContentView(R.layout.activity_signup);</span>
+
+        // Initializing UI components
+<span class="fc" id="L57">        createAcBtn = findViewById(R.id.signup_create_btn);</span>
+<span class="fc" id="L58">        loginAcBtn = findViewById(R.id.signup_login_btn);</span>
+<span class="fc" id="L59">        usernameText = findViewById(R.id.signup_username_edt);</span>
+<span class="fc" id="L60">        emailText = findViewById(R.id.signup_email_edt);</span>
+<span class="fc" id="L61">        fNameText = findViewById(R.id.signup_fname_edt);</span>
+<span class="fc" id="L62">        lNameText = findViewById(R.id.signup_lname_edt);</span>
+<span class="fc" id="L63">        zipcodeText = findViewById(R.id.signup_zipcode_edt);</span>
+<span class="fc" id="L64">        passText = findViewById(R.id.signup_password_edt);</span>
+<span class="fc" id="L65">        repeatPassText = findViewById(R.id.signup_confirm_edt);</span>
+<span class="fc" id="L66">        stateDrop = findViewById(R.id.signup_state_drop);</span>
+
+<span class="fc" id="L68">        String[] states = {</span>
+                &quot;Select a state&quot;,
+                &quot;Alabama&quot;, &quot;Alaska&quot;, &quot;Arizona&quot;, &quot;Arkansas&quot;, &quot;California&quot;,
+                &quot;Colorado&quot;, &quot;Connecticut&quot;, &quot;Delaware&quot;, &quot;Florida&quot;, &quot;Georgia&quot;,
+                &quot;Hawaii&quot;, &quot;Idaho&quot;, &quot;Illinois&quot;, &quot;Indiana&quot;, &quot;Iowa&quot;,
+                &quot;Kansas&quot;, &quot;Kentucky&quot;, &quot;Louisiana&quot;, &quot;Maine&quot;, &quot;Maryland&quot;,
+                &quot;Massachusetts&quot;, &quot;Michigan&quot;, &quot;Minnesota&quot;, &quot;Mississippi&quot;, &quot;Missouri&quot;,
+                &quot;Montana&quot;, &quot;Nebraska&quot;, &quot;Nevada&quot;, &quot;New Hampshire&quot;, &quot;New Jersey&quot;,
+                &quot;New Mexico&quot;, &quot;New York&quot;, &quot;North Carolina&quot;, &quot;North Dakota&quot;, &quot;Ohio&quot;,
+                &quot;Oklahoma&quot;, &quot;Oregon&quot;, &quot;Pennsylvania&quot;, &quot;Rhode Island&quot;, &quot;South Carolina&quot;,
+                &quot;South Dakota&quot;, &quot;Tennessee&quot;, &quot;Texas&quot;, &quot;Utah&quot;, &quot;Vermont&quot;,
+                &quot;Virginia&quot;, &quot;Washington&quot;, &quot;West Virginia&quot;, &quot;Wisconsin&quot;, &quot;Wyoming&quot;
+        };
+<span class="fc" id="L81">        ArrayAdapter&lt;String&gt; stateAdapter =</span>
+                new ArrayAdapter&lt;&gt;(
+                        this,
+                        android.R.layout.simple_spinner_item,
+                        states
+                );
+<span class="fc" id="L87">        stateAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);</span>
+<span class="fc" id="L88">        stateDrop.setAdapter(stateAdapter);</span>
+
+<span class="fc" id="L90">        createAcBtn.setOnClickListener(new View.OnClickListener() {</span>
+            @Override
+            public void onClick(View v) {
+                // Input validation
+<span class="fc bfc" id="L94" title="All 2 branches covered.">                if(usernameText.getText().toString().trim().isEmpty() ||</span>
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">                   emailText.getText().toString().trim().isEmpty() ||</span>
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">                   fNameText.getText().toString().trim().isEmpty() ||</span>
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">                   lNameText.getText().toString().trim().isEmpty() ||</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">                   zipcodeText.getText().toString().trim().isEmpty() ||</span>
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">                   stateDrop.getSelectedItemPosition() == 0 ||</span>
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">                   passText.getText().toString().trim().isEmpty() ||</span>
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">                   repeatPassText.getText().toString().trim().isEmpty())</span>
+                {
+<span class="fc" id="L103">                    Toast.makeText(getApplicationContext(),</span>
+                            &quot;Complete all Fields&quot;,
+<span class="fc" id="L105">                            Toast.LENGTH_SHORT).show();</span>
+<span class="fc" id="L106">                    return;</span>
+                }
+<span class="fc bfc" id="L108" title="All 2 branches covered.">                if (!passText.getText().toString().trim().equals(repeatPassText.getText().toString().trim()))</span>
+                {
+<span class="fc" id="L110">                    Toast.makeText(getApplicationContext(),</span>
+                            &quot;Passwords must match&quot;,
+<span class="fc" id="L112">                            Toast.LENGTH_SHORT).show();</span>
+<span class="fc" id="L113">                    return;</span>
+                }
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">                if (!zipcodeText.getText().toString().trim().matches(&quot;\\d{5}&quot;)) {</span>
+<span class="fc" id="L116">                    Toast.makeText(getApplicationContext(),</span>
+                            &quot;Enter a valid 5-digit zipcode&quot;,
+<span class="fc" id="L118">                            Toast.LENGTH_SHORT).show();</span>
+<span class="fc" id="L119">                    return;</span>
+                }
+
+<span class="nc" id="L122">                sendSignup();</span>
+<span class="nc" id="L123">            }</span>
+        });
+
+<span class="fc" id="L126">        loginAcBtn.setOnClickListener(new View.OnClickListener() {</span>
+            @Override
+            public void onClick(View v) {
+                // Navigate back to Login
+<span class="fc" id="L130">                startActivity(new Intent(SignupActivity.this, LoginActivity.class));</span>
+<span class="fc" id="L131">            }</span>
+        });
+<span class="fc" id="L133">    }</span>
+
+    /**
+     * Collects user data from input fields and sends a POST request to the server to create a new account.
+     * Uses Volley for the network request.
+     */
+    private void sendSignup() {
+<span class="nc" id="L140">        JSONObject body = new JSONObject();</span>
+        try {
+<span class="nc" id="L142">            String first = fNameText.getText().toString().trim();</span>
+<span class="nc" id="L143">            String last = lNameText.getText().toString().trim();</span>
+<span class="nc" id="L144">            String fullName = (first + &quot; &quot; + last).trim();</span>
+
+<span class="nc" id="L146">            body.put(&quot;username&quot;, usernameText.getText().toString().trim());</span>
+<span class="nc" id="L147">            body.put(&quot;name&quot;, fullName);</span>
+<span class="nc" id="L148">            body.put(&quot;email&quot;, emailText.getText().toString().trim());</span>
+<span class="nc" id="L149">            body.put(&quot;state&quot;, stateDrop.getSelectedItem().toString());</span>
+<span class="nc" id="L150">            body.put(&quot;password&quot;, passText.getText().toString());</span>
+<span class="nc" id="L151">            body.put(&quot;permissions&quot;, BASIC_PERMISSIONS);</span>
+
+<span class="nc" id="L153">            int zipcode = Integer.parseInt(zipcodeText.getText().toString().trim());</span>
+<span class="nc" id="L154">            body.put(&quot;zipcode&quot;, zipcode);</span>
+
+<span class="nc" id="L156">        } catch (JSONException e) {</span>
+<span class="nc" id="L157">            e.printStackTrace();</span>
+<span class="nc" id="L158">            return;</span>
+<span class="nc" id="L159">        }</span>
+
+<span class="nc" id="L161">        JsonObjectRequest req = new JsonObjectRequest(</span>
+                Request.Method.POST,
+                ApiEndpoints.URL_SIGNUP,
+                body,
+                response -&gt; {
+                    // Navigate to LoginActivity on success
+<span class="nc" id="L167">                    startActivity(new Intent(SignupActivity.this, LoginActivity.class));</span>
+<span class="nc" id="L168">                    Toast.makeText(this, &quot;Signup success!&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L169">                    Log.d(&quot;VOLLEY_SUCCESS&quot;, response.toString());</span>
+<span class="nc" id="L170">                },</span>
+                error -&gt; {
+                    // Handle signup errors
+<span class="nc bnc" id="L173" title="All 2 branches missed.">                    if (error.networkResponse != null) {</span>
+<span class="nc" id="L174">                        int statusCode = error.networkResponse.statusCode;</span>
+<span class="nc" id="L175">                        Log.e(&quot;VOLLEY_ERROR&quot;, &quot;Status Code: &quot; + statusCode);</span>
+
+<span class="nc bnc" id="L177" title="All 2 branches missed.">                        if (error.networkResponse.data != null) {</span>
+<span class="nc" id="L178">                            String responseBody = new String(error.networkResponse.data);</span>
+<span class="nc" id="L179">                            Log.e(&quot;VOLLEY_ERROR&quot;, &quot;Response Body: &quot; + responseBody);</span>
+                        }
+<span class="nc" id="L181">                    } else {</span>
+<span class="nc" id="L182">                        Log.e(&quot;VOLLEY_ERROR&quot;, &quot;Network error: &quot; + error.toString());</span>
+                    }
+<span class="nc" id="L184">                })</span>
+<span class="nc" id="L185">            {</span>
+                @Override
+                public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L188">                    HashMap&lt;String, String&gt; headers = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L189">                    headers.put(&quot;Content-Type&quot;, &quot;application/json&quot;);</span>
+<span class="nc" id="L190">                    return headers;</span>
+                }
+            };
+
+        // Adding request to the Volley request queue
+<span class="nc" id="L195">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(req);</span>
+<span class="nc" id="L196">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

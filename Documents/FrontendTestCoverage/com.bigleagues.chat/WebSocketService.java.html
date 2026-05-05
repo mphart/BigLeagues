@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WebSocketService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.chat</a> &gt; <span class="el_source">WebSocketService.java</span></div><h1>WebSocketService.java</h1><pre class="source lang-java linenums">package com.bigleagues.chat;
+
+import android.app.Service;
+import android.content.Intent;
+import android.os.IBinder;
+import android.util.Log;
+
+import androidx.annotation.Nullable;
+
+import com.bigleagues.chat.model.Message;
+
+import org.java_websocket.client.WebSocketClient;
+import org.java_websocket.handshake.ServerHandshake;
+
+import java.net.URI;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * An Android Service that manages WebSocket connections for chat functionality.
+ * It handles connecting to, disconnecting from, and sending messages over multiple WebSocket connections,
+ * each identified by a unique key. Received messages are dispatched via {@link ChatManager}.
+ */
+<span class="fc" id="L25">public class WebSocketService extends Service {</span>
+
+    /** Action to initiate a WebSocket connection. */
+    public static final String ACTION_CONNECT = &quot;com.bigleagues.chat.CONNECT&quot;;
+    /** Action to close a WebSocket connection. */
+    public static final String ACTION_DISCONNECT = &quot;com.bigleagues.chat.DISCONNECT&quot;;
+    /** Action to send a message over an existing WebSocket connection. */
+    public static final String ACTION_SEND_MESSAGE = &quot;com.bigleagues.chat.SEND_MESSAGE&quot;;
+
+    /** Intent extra key for the unique identifier of the chat session. */
+    public static final String EXTRA_KEY = &quot;key&quot;;
+    /** Intent extra key for the WebSocket server URL. */
+    public static final String EXTRA_URL = &quot;url&quot;;
+    /** Intent extra key for the plain text message to be sent. */
+    public static final String EXTRA_MESSAGE = &quot;message&quot;;
+    /** Intent extra key for chat type context. */
+    public static final String EXTRA_CHAT_TYPE = &quot;chatType&quot;;
+    /** Intent extra key for room ID context. */
+    public static final String EXTRA_ROOM_ID = &quot;roomId&quot;;
+    /** Intent extra key for bearer token (without Bearer prefix). */
+    public static final String EXTRA_AUTH_TOKEN = &quot;authToken&quot;;
+
+<span class="fc" id="L47">    private final Map&lt;String, ConnectionContext&gt; sockets = new HashMap&lt;&gt;();</span>
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+<span class="pc bpc" id="L51" title="2 of 4 branches missed.">        if (intent == null || intent.getAction() == null) {</span>
+<span class="nc" id="L52">            return START_STICKY;</span>
+        }
+
+<span class="fc" id="L55">        String action = intent.getAction();</span>
+
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (ACTION_CONNECT.equals(action)) {</span>
+<span class="fc" id="L58">            String key = intent.getStringExtra(EXTRA_KEY);</span>
+<span class="fc" id="L59">            String url = intent.getStringExtra(EXTRA_URL);</span>
+<span class="fc" id="L60">            String chatType = intent.getStringExtra(EXTRA_CHAT_TYPE);</span>
+<span class="fc" id="L61">            long roomId = intent.getLongExtra(EXTRA_ROOM_ID, -1L);</span>
+<span class="fc" id="L62">            String token = intent.getStringExtra(EXTRA_AUTH_TOKEN);</span>
+<span class="fc" id="L63">            connectWebSocket(key, url, chatType, roomId, token);</span>
+
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">        } else if (ACTION_DISCONNECT.equals(action)) {</span>
+<span class="fc" id="L66">            String key = intent.getStringExtra(EXTRA_KEY);</span>
+<span class="fc" id="L67">            disconnectWebSocket(key);</span>
+
+<span class="pc bnc" id="L69" title="All 2 branches missed.">        } else if (ACTION_SEND_MESSAGE.equals(action)) {</span>
+<span class="nc" id="L70">            String key = intent.getStringExtra(EXTRA_KEY);</span>
+<span class="nc" id="L71">            String message = intent.getStringExtra(EXTRA_MESSAGE);</span>
+<span class="nc" id="L72">            sendMessage(key, message);</span>
+        }
+
+<span class="fc" id="L75">        return START_STICKY;</span>
+    }
+
+    @Override
+    public void onDestroy() {
+<span class="nc" id="L80">        super.onDestroy();</span>
+
+<span class="nc bnc" id="L82" title="All 2 branches missed.">        for (ConnectionContext context : sockets.values()) {</span>
+<span class="nc bnc" id="L83" title="All 4 branches missed.">            if (context != null &amp;&amp; context.client != null) {</span>
+<span class="nc" id="L84">                context.client.close();</span>
+            }
+<span class="nc" id="L86">        }</span>
+<span class="nc" id="L87">        sockets.clear();</span>
+<span class="nc" id="L88">    }</span>
+
+    @Nullable
+    @Override
+    public IBinder onBind(Intent intent) {
+<span class="nc" id="L93">        return null;</span>
+    }
+
+    /**
+     * Establishes a WebSocket connection for the given key and URL.
+     */
+    private void connectWebSocket(String key, String url, String chatType, long roomId, String token) {
+<span class="pc bpc" id="L100" title="4 of 8 branches missed.">        if (key == null || url == null || chatType == null || roomId &lt; 0) {</span>
+<span class="nc" id="L101">            Log.e(&quot;WebSocketService&quot;, &quot;Missing required connect fields&quot;);</span>
+<span class="nc" id="L102">            ChatManager.getInstance().dispatchConnectionStatus(key, false, &quot;Can't connect to chat&quot;);</span>
+<span class="nc" id="L103">            return;</span>
+        }
+
+<span class="fc" id="L106">        ConnectionContext existing = sockets.get(key);</span>
+<span class="pc bpc" id="L107" title="5 of 6 branches missed.">        if (existing != null &amp;&amp; existing.client != null &amp;&amp; existing.client.isOpen()) {</span>
+<span class="nc" id="L108">            Log.d(&quot;WebSocketService&quot;, &quot;Socket already connected for &quot; + key);</span>
+<span class="nc" id="L109">            ChatManager.getInstance().dispatchConnectionStatus(key, true, &quot;Connected&quot;);</span>
+<span class="nc" id="L110">            return;</span>
+        }
+
+        try {
+<span class="fc" id="L114">            URI serverUri = URI.create(url);</span>
+<span class="fc" id="L115">            String normalizedType = chatType.toUpperCase(Locale.US);</span>
+
+<span class="fc" id="L117">            Map&lt;String, String&gt; headers = new HashMap&lt;&gt;();</span>
+<span class="pc bpc" id="L118" title="2 of 4 branches missed.">            if (token != null &amp;&amp; !token.trim().isEmpty()) {</span>
+<span class="fc" id="L119">                headers.put(&quot;Authorization&quot;, &quot;Bearer &quot; + token.trim());</span>
+            }
+
+<span class="fc" id="L122">            WebSocketClient client = new WebSocketClient(serverUri, headers) {</span>
+                @Override
+                public void onOpen(ServerHandshake handshakedata) {
+<span class="fc" id="L125">                    Log.d(&quot;WebSocketService&quot;, &quot;Connected: &quot; + key);</span>
+<span class="fc" id="L126">                    ChatManager.getInstance().dispatchConnectionStatus(key, true, &quot;Connected&quot;);</span>
+<span class="fc" id="L127">                }</span>
+
+                @Override
+                public void onMessage(String rawMessage) {
+                    try {
+<span class="nc" id="L132">                        dispatchServerPayload(rawMessage, normalizedType, roomId);</span>
+<span class="nc" id="L133">                    } catch (Exception e) {</span>
+<span class="nc" id="L134">                        Log.e(&quot;WebSocketService&quot;, &quot;Error handling incoming message&quot;, e);</span>
+<span class="nc" id="L135">                    }</span>
+<span class="nc" id="L136">                }</span>
+
+                @Override
+                public void onClose(int code, String reason, boolean remote) {
+<span class="fc" id="L140">                    Log.d(&quot;WebSocketService&quot;, &quot;Closed: &quot; + key + &quot; reason=&quot; + reason);</span>
+<span class="fc" id="L141">                    sockets.remove(key);</span>
+<span class="fc" id="L142">                    ChatManager.getInstance().dispatchConnectionStatus(key, false, closeMessage(reason));</span>
+<span class="fc" id="L143">                }</span>
+
+                @Override
+                public void onError(Exception ex) {
+<span class="nc" id="L147">                    Log.e(&quot;WebSocketService&quot;, &quot;Error for &quot; + key, ex);</span>
+<span class="nc" id="L148">                    ChatManager.getInstance().dispatchConnectionStatus(key, false, &quot;Can't connect to chat&quot;);</span>
+<span class="nc" id="L149">                }</span>
+            };
+
+<span class="fc" id="L152">            sockets.put(key, new ConnectionContext(client));</span>
+<span class="fc" id="L153">            client.connect();</span>
+
+<span class="nc" id="L155">        } catch (Exception e) {</span>
+<span class="nc" id="L156">            Log.e(&quot;WebSocketService&quot;, &quot;connectWebSocket failed&quot;, e);</span>
+<span class="nc" id="L157">            ChatManager.getInstance().dispatchConnectionStatus(key, false, &quot;Can't connect to chat&quot;);</span>
+<span class="fc" id="L158">        }</span>
+<span class="fc" id="L159">    }</span>
+
+    private void dispatchServerPayload(String rawPayload, String chatType, long roomId) {
+<span class="nc bnc" id="L162" title="All 4 branches missed.">        if (rawPayload == null || rawPayload.trim().isEmpty()) {</span>
+<span class="nc" id="L163">            return;</span>
+        }
+
+<span class="nc" id="L166">        String[] lines = rawPayload.split(&quot;\\r?\\n&quot;);</span>
+<span class="nc bnc" id="L167" title="All 2 branches missed.">        for (String line : lines) {</span>
+<span class="nc" id="L168">            String trimmed = line.trim();</span>
+<span class="nc bnc" id="L169" title="All 2 branches missed.">            if (trimmed.isEmpty()) {</span>
+<span class="nc" id="L170">                continue;</span>
+            }
+<span class="nc" id="L172">            Message message = parseServerLine(trimmed, chatType, roomId);</span>
+<span class="nc" id="L173">            ChatManager.getInstance().dispatchMessage(message);</span>
+        }
+<span class="nc" id="L175">    }</span>
+
+    private Message parseServerLine(String raw, String chatType, long roomId) {
+<span class="nc" id="L178">        String username = &quot;System&quot;;</span>
+<span class="nc" id="L179">        String content = raw;</span>
+
+<span class="nc" id="L181">        int separator = raw.indexOf(&quot;: &quot;);</span>
+<span class="nc bnc" id="L182" title="All 2 branches missed.">        if (separator &gt; 0) {</span>
+<span class="nc" id="L183">            username = raw.substring(0, separator).trim();</span>
+<span class="nc" id="L184">            content = raw.substring(separator + 2).trim();</span>
+        }
+
+<span class="nc" id="L187">        return new Message(</span>
+                null,
+                chatType,
+<span class="nc" id="L190">                roomId,</span>
+                username,
+                content,
+                null,
+                null
+        );
+    }
+
+    /**
+     * Disconnects and removes the WebSocket connection associated with the given key.
+     */
+    private void disconnectWebSocket(String key) {
+<span class="fc" id="L202">        ConnectionContext context = sockets.get(key);</span>
+<span class="pc bpc" id="L203" title="3 of 4 branches missed.">        if (context != null &amp;&amp; context.client != null) {</span>
+<span class="nc" id="L204">            context.client.close();</span>
+<span class="nc" id="L205">            sockets.remove(key);</span>
+        }
+<span class="fc" id="L207">    }</span>
+
+    /**
+     * Sends a message over the WebSocket connection associated with the given key.
+     */
+    private void sendMessage(String key, String message) {
+<span class="nc bnc" id="L213" title="All 4 branches missed.">        if (key == null || message == null) {</span>
+<span class="nc" id="L214">            Log.e(&quot;WebSocketService&quot;, &quot;Missing key or message&quot;);</span>
+<span class="nc" id="L215">            return;</span>
+        }
+
+<span class="nc" id="L218">        ConnectionContext context = sockets.get(key);</span>
+<span class="nc bnc" id="L219" title="All 6 branches missed.">        if (context != null &amp;&amp; context.client != null &amp;&amp; context.client.isOpen()) {</span>
+<span class="nc" id="L220">            context.client.send(message);</span>
+        } else {
+<span class="nc" id="L222">            Log.w(&quot;WebSocketService&quot;, &quot;Socket not open for key=&quot; + key);</span>
+<span class="nc" id="L223">            ChatManager.getInstance().dispatchConnectionStatus(key, false, &quot;Can't connect to chat&quot;);</span>
+        }
+<span class="nc" id="L225">    }</span>
+
+    private String closeMessage(String reason) {
+<span class="pc bpc" id="L228" title="2 of 4 branches missed.">        if (reason != null &amp;&amp; reason.toLowerCase(Locale.US).contains(&quot;unauthorized&quot;)) {</span>
+<span class="fc" id="L229">            return &quot;Unauthorized or not a member&quot;;</span>
+        }
+<span class="nc" id="L231">        return &quot;Chat disconnected&quot;;</span>
+    }
+
+    private static class ConnectionContext {
+        final WebSocketClient client;
+
+<span class="fc" id="L237">        ConnectionContext(WebSocketClient client) {</span>
+<span class="fc" id="L238">            this.client = client;</span>
+<span class="fc" id="L239">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

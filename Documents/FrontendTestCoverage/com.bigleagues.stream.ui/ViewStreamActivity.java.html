@@ -1,0 +1,440 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ViewStreamActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.stream.ui</a> &gt; <span class="el_source">ViewStreamActivity.java</span></div><h1>ViewStreamActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.stream.ui;
+
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+import android.view.View;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.android.volley.AuthFailureError;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.bigleagues.R;
+import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.data.VolleySingleton;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import org.webrtc.AudioTrack;
+import org.webrtc.DataChannel;
+import org.webrtc.DefaultVideoDecoderFactory;
+import org.webrtc.DefaultVideoEncoderFactory;
+import org.webrtc.EglBase;
+import org.webrtc.IceCandidate;
+import org.webrtc.MediaConstraints;
+import org.webrtc.MediaStream;
+import org.webrtc.PeerConnection;
+import org.webrtc.PeerConnectionFactory;
+import org.webrtc.RtpTransceiver;
+import org.webrtc.SdpObserver;
+import org.webrtc.SessionDescription;
+import org.webrtc.SurfaceViewRenderer;
+import org.webrtc.VideoTrack;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.WebSocket;
+import okhttp3.WebSocketListener;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+<span class="fc" id="L49">public class ViewStreamActivity extends AppCompatActivity {</span>
+
+    public static final String EXTRA_LEAGUE_ID = &quot;LEAGUE_ID&quot;;
+    public static final String EXTRA_STREAM_ID = &quot;STREAM_ID&quot;;
+
+    // ─── Views ───────────────────────────────────────────────────────────────────
+    private SurfaceViewRenderer remoteRenderer;
+    private TextView statusText;
+    private View overlayLayout;
+
+    // ─── WebRTC ──────────────────────────────────────────────────────────────────
+    private EglBase eglBase;
+    private PeerConnectionFactory peerConnectionFactory;
+    private PeerConnection peerConnection;
+
+    // ─── Signaling ───────────────────────────────────────────────────────────────
+    private WebSocket signalingSocket;
+    private OkHttpClient client;
+
+    // ─── State ───────────────────────────────────────────────────────────────────
+<span class="fc" id="L69">    private long leagueId = -1;</span>
+<span class="fc" id="L70">    private String signalingToken = null;</span>
+<span class="fc" id="L71">    private String streamId = null;</span>
+    private SessionManager sessionManager;
+<span class="fc" id="L73">    private boolean isWebRtcInitialized = false;</span>
+<span class="fc" id="L74">    private boolean hasConnectStarted = false;</span>
+
+    // ─── Lifecycle ───────────────────────────────────────────────────────────────
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L80">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L81">        setContentView(R.layout.activity_view_stream);</span>
+
+<span class="fc" id="L83">        leagueId = getIntent().getLongExtra(EXTRA_LEAGUE_ID, -1);</span>
+
+<span class="fc" id="L85">        streamId = getIntent().getStringExtra(EXTRA_STREAM_ID);</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        if (streamId != null) {</span>
+<span class="fc" id="L87">            streamId = streamId.trim();</span>
+        }
+<span class="fc" id="L89">        sessionManager = new SessionManager(this);</span>
+
+<span class="fc" id="L91">        remoteRenderer = findViewById(R.id.remoteRenderer);</span>
+<span class="fc" id="L92">        statusText      = findViewById(R.id.statusText);</span>
+<span class="fc" id="L93">        overlayLayout   = findViewById(R.id.overlayLayout);</span>
+
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (leagueId &lt;= 0) {</span>
+<span class="fc" id="L96">            statusText.setText(&quot;Missing league context&quot;);</span>
+<span class="fc" id="L97">            overlayLayout.setVisibility(View.VISIBLE);</span>
+<span class="fc" id="L98">            return;</span>
+        }
+
+<span class="pc bpc" id="L101" title="2 of 4 branches missed.">        if (streamId == null || streamId.isEmpty()) {</span>
+<span class="nc" id="L102">            statusText.setText(&quot;Missing stream id&quot;);</span>
+<span class="nc" id="L103">            overlayLayout.setVisibility(View.VISIBLE);</span>
+<span class="nc" id="L104">            return;</span>
+        }
+
+<span class="fc" id="L107">        findViewById(R.id.connectButton).setOnClickListener(v -&gt; {</span>
+<span class="nc bnc" id="L108" title="All 2 branches missed.">            if (hasConnectStarted) {</span>
+<span class="nc" id="L109">                return;</span>
+            }
+<span class="nc" id="L111">            hasConnectStarted = true;</span>
+<span class="nc" id="L112">            statusText.setText(&quot;Connecting...&quot;);</span>
+<span class="nc" id="L113">            initWebRTC();</span>
+<span class="nc" id="L114">            connectSignaling();</span>
+<span class="nc" id="L115">        });</span>
+<span class="fc" id="L116">    }</span>
+
+    @Override
+    protected void onPause() {
+<span class="fc" id="L120">        super.onPause();</span>
+        // Video keeps rendering in background — pause audio only if needed
+<span class="fc" id="L122">    }</span>
+
+    @Override
+    protected void onDestroy() {
+<span class="fc" id="L126">        super.onDestroy();</span>
+<span class="fc" id="L127">        releaseResources();</span>
+<span class="fc" id="L128">    }</span>
+
+    // ─── WebRTC Init ─────────────────────────────────────────────────────────────
+
+    private void initWebRTC() {
+<span class="nc bnc" id="L133" title="All 2 branches missed.">        if (isWebRtcInitialized) {</span>
+<span class="nc" id="L134">            Log.w(&quot;WebRTC&quot;, &quot;initWebRTC skipped: renderer already initialized&quot;);</span>
+<span class="nc" id="L135">            return;</span>
+        }
+
+        try {
+            // 1. EGL context for the renderer
+<span class="nc" id="L140">            eglBase = EglBase.create();</span>
+<span class="nc" id="L141">            remoteRenderer.init(eglBase.getEglBaseContext(), null);</span>
+<span class="nc" id="L142">            remoteRenderer.setMirror(false); // remote feed — no mirror</span>
+<span class="nc" id="L143">            isWebRtcInitialized = true;</span>
+
+            // 2. Initialize the WebRTC engine
+<span class="nc" id="L146">            PeerConnectionFactory.initialize(</span>
+<span class="nc" id="L147">                    PeerConnectionFactory.InitializationOptions.builder(getApplicationContext())</span>
+<span class="nc" id="L148">                            .setEnableInternalTracer(true)</span>
+<span class="nc" id="L149">                            .createInitializationOptions()</span>
+            );
+
+            // 3. Build factory — viewer only decodes, but factory still needs encoder for SDP negotiation
+<span class="nc" id="L153">            peerConnectionFactory = PeerConnectionFactory.builder()</span>
+<span class="nc" id="L154">                    .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglBase.getEglBaseContext(), true, true))</span>
+<span class="nc" id="L155">                    .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBase.getEglBaseContext()))</span>
+<span class="nc" id="L156">                    .createPeerConnectionFactory();</span>
+
+            // 4. Create peer connection — no local tracks added, viewer only receives
+<span class="nc" id="L159">            createPeerConnection();</span>
+<span class="nc" id="L160">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L161">            hasConnectStarted = false;</span>
+<span class="nc" id="L162">            isWebRtcInitialized = false;</span>
+<span class="nc" id="L163">            throw e;</span>
+<span class="nc" id="L164">        }</span>
+<span class="nc" id="L165">    }</span>
+
+    private void createPeerConnection() {
+<span class="nc" id="L168">        PeerConnection.RTCConfiguration rtcConfig = new PeerConnection.RTCConfiguration(</span>
+<span class="nc" id="L169">                Collections.singletonList(</span>
+<span class="nc" id="L170">                        PeerConnection.IceServer.builder(&quot;stun:stun.l.google.com:19302&quot;)</span>
+<span class="nc" id="L171">                                .createIceServer()</span>
+                )
+        );
+<span class="nc" id="L174">        rtcConfig.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;</span>
+
+<span class="nc" id="L176">        peerConnection = peerConnectionFactory.createPeerConnection(rtcConfig, new PeerConnection.Observer() {</span>
+
+            @Override
+            public void onTrack(RtpTransceiver transceiver) {
+                // This is where the host's media arrives — render it
+<span class="nc bnc" id="L181" title="All 2 branches missed.">                if (transceiver.getReceiver().track() instanceof VideoTrack) {</span>
+<span class="nc" id="L182">                    VideoTrack remoteVideo = (VideoTrack) transceiver.getReceiver().track();</span>
+<span class="nc" id="L183">                    runOnUiThread(() -&gt; remoteVideo.addSink(remoteRenderer));</span>
+                }
+<span class="nc" id="L185">            }</span>
+
+            @Override
+            public void onIceCandidate(IceCandidate candidate) {
+                // Send our ICE candidate back to the host via signaling
+<span class="nc" id="L190">                sendSignalingMessage(&quot;ice_candidate&quot;, iceToJson(candidate));</span>
+<span class="nc" id="L191">            }</span>
+
+            @Override
+            public void onConnectionChange(PeerConnection.PeerConnectionState newState) {
+<span class="nc" id="L195">                Log.d(&quot;WebRTC&quot;, &quot;Connection state: &quot; + newState);</span>
+<span class="nc" id="L196">                runOnUiThread(() -&gt; {</span>
+<span class="nc bnc" id="L197" title="All 4 branches missed.">                    switch (newState) {</span>
+                        case CONNECTED:
+                            // Hide the overlay once media is flowing
+<span class="nc" id="L200">                            overlayLayout.setVisibility(View.GONE);</span>
+<span class="nc" id="L201">                            break;</span>
+                        case FAILED:
+<span class="nc" id="L203">                            statusText.setText(&quot;Connection failed. Tap to retry.&quot;);</span>
+<span class="nc" id="L204">                            overlayLayout.setVisibility(View.VISIBLE);</span>
+<span class="nc" id="L205">                            hasConnectStarted = false;</span>
+<span class="nc" id="L206">                            break;</span>
+                        case DISCONNECTED:
+<span class="nc" id="L208">                            statusText.setText(&quot;Stream ended.&quot;);</span>
+<span class="nc" id="L209">                            overlayLayout.setVisibility(View.VISIBLE);</span>
+<span class="nc" id="L210">                            hasConnectStarted = false;</span>
+                            break;
+                    }
+<span class="nc" id="L213">                });</span>
+<span class="nc" id="L214">            }</span>
+
+<span class="nc" id="L216">            @Override public void onSignalingChange(PeerConnection.SignalingState s) {}</span>
+<span class="nc" id="L217">            @Override public void onIceConnectionChange(PeerConnection.IceConnectionState s) {}</span>
+<span class="nc" id="L218">            @Override public void onIceConnectionReceivingChange(boolean b) {}</span>
+<span class="nc" id="L219">            @Override public void onIceGatheringChange(PeerConnection.IceGatheringState s) {}</span>
+<span class="nc" id="L220">            @Override public void onIceCandidatesRemoved(IceCandidate[] c) {}</span>
+<span class="nc" id="L221">            @Override public void onAddStream(MediaStream s) {}</span>
+<span class="nc" id="L222">            @Override public void onRemoveStream(MediaStream s) {}</span>
+<span class="nc" id="L223">            @Override public void onDataChannel(DataChannel d) {}</span>
+<span class="nc" id="L224">            @Override public void onRenegotiationNeeded() {}</span>
+        });
+<span class="nc" id="L226">    }</span>
+
+    // ─── Signaling ───────────────────────────────────────────────────────────────
+
+    private void connectSignaling() {
+<span class="nc" id="L231">        client = new OkHttpClient.Builder()</span>
+<span class="nc" id="L232">                .readTimeout(0, TimeUnit.MILLISECONDS)</span>
+<span class="nc" id="L233">                .build();</span>
+
+<span class="nc" id="L235">        JsonObjectRequest req = new JsonObjectRequest(</span>
+                com.android.volley.Request.Method.POST,
+<span class="nc" id="L237">                ApiEndpoints.getViewingTokenUrl(leagueId, streamId),</span>
+                null,
+                response -&gt; {
+<span class="nc" id="L240">                    String token = response.optString(&quot;signalingToken&quot;, &quot;&quot;);</span>
+<span class="nc bnc" id="L241" title="All 2 branches missed.">                    if (token.isEmpty()) {</span>
+<span class="nc" id="L242">                        token = response.optString(&quot;token&quot;, &quot;&quot;);</span>
+                    }
+
+<span class="nc bnc" id="L245" title="All 2 branches missed.">                    if (token.isEmpty()) {</span>
+<span class="nc" id="L246">                        Log.e(&quot;Signaling&quot;, &quot;Missing signaling token in response: &quot; + response);</span>
+<span class="nc" id="L247">                        runOnUiThread(() -&gt; {</span>
+<span class="nc" id="L248">                            statusText.setText(&quot;Failed to fetch stream token. Retrying...&quot;);</span>
+<span class="nc" id="L249">                            overlayLayout.setVisibility(View.VISIBLE);</span>
+<span class="nc" id="L250">                            hasConnectStarted = false;</span>
+<span class="nc" id="L251">                        });</span>
+<span class="nc" id="L252">                        new Handler(Looper.getMainLooper()).postDelayed(this::connectSignaling, 2000);</span>
+<span class="nc" id="L253">                        return;</span>
+                    }
+
+<span class="nc" id="L256">                    signalingToken = token;</span>
+<span class="nc" id="L257">                    initWebSocket();</span>
+<span class="nc" id="L258">                },</span>
+                error -&gt; {
+<span class="nc" id="L260">                    Log.e(&quot;Signaling&quot;, &quot;Token request failed: &quot; + error);</span>
+<span class="nc" id="L261">                    runOnUiThread(() -&gt; {</span>
+<span class="nc" id="L262">                        statusText.setText(&quot;Connection failed. Tap to retry.&quot;);</span>
+<span class="nc" id="L263">                        overlayLayout.setVisibility(View.VISIBLE);</span>
+<span class="nc" id="L264">                        hasConnectStarted = false;</span>
+<span class="nc" id="L265">                    });</span>
+<span class="nc" id="L266">                    new Handler(Looper.getMainLooper()).postDelayed(this::connectSignaling, 2000);</span>
+<span class="nc" id="L267">                }</span>
+<span class="nc" id="L268">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="nc" id="L271">                Map&lt;String, String&gt; headers = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L272">                headers.put(&quot;Authorization&quot;, &quot;Bearer &quot; + sessionManager.getAccessToken());</span>
+<span class="nc" id="L273">                headers.put(&quot;Content-Type&quot;, &quot;application/json&quot;);</span>
+<span class="nc" id="L274">                return headers;</span>
+            }
+        };
+
+<span class="nc" id="L278">        VolleySingleton.getInstance(this).addToRequestQueue(req);</span>
+<span class="nc" id="L279">    }</span>
+
+    private void initWebSocket() {
+<span class="nc bnc" id="L282" title="All 8 branches missed.">        if (streamId == null || streamId.isEmpty() || signalingToken == null || signalingToken.isEmpty()) {</span>
+<span class="nc" id="L283">            return;</span>
+        }
+
+<span class="nc" id="L286">        Request request = new Request.Builder()</span>
+<span class="nc" id="L287">                .url(ApiEndpoints.getStreamingUrl(leagueId, streamId, signalingToken))</span>
+<span class="nc" id="L288">                .build();</span>
+
+<span class="nc" id="L290">        signalingSocket = client.newWebSocket(request, new WebSocketListener() {</span>
+
+            @Override
+            public void onOpen(WebSocket ws, Response response) {
+<span class="nc" id="L294">                Log.d(&quot;Signaling&quot;, &quot;Connected to signaling server&quot;);</span>
+                // Let the server know we are a viewer joining this stream
+<span class="nc" id="L296">                sendSignalingMessage(&quot;join&quot;, &quot;{}&quot;);</span>
+<span class="nc" id="L297">            }</span>
+
+            @Override
+            public void onMessage(WebSocket ws, String text) {
+<span class="nc" id="L301">                handleSignalingMessage(text);</span>
+<span class="nc" id="L302">            }</span>
+
+            @Override
+            public void onFailure(WebSocket ws, Throwable t, Response response) {
+<span class="nc bnc" id="L306" title="All 2 branches missed.">                Log.e(&quot;Signaling&quot;, &quot;Error: &quot; + (t != null ? t.getMessage() : &quot;null&quot;));</span>
+<span class="nc" id="L307">                runOnUiThread(() -&gt; {</span>
+<span class="nc" id="L308">                    statusText.setText(&quot;Connection failed. Tap to retry.&quot;);</span>
+<span class="nc" id="L309">                    overlayLayout.setVisibility(View.VISIBLE);</span>
+<span class="nc" id="L310">                    hasConnectStarted = false;</span>
+<span class="nc" id="L311">                });</span>
+
+                // Re-fetch token before reconnect in case token expired.
+<span class="nc" id="L314">                new Handler(Looper.getMainLooper()).postDelayed(</span>
+<span class="nc" id="L315">                        () -&gt; connectSignaling(), 2000</span>
+                );
+<span class="nc" id="L317">            }</span>
+
+            @Override
+            public void onClosing(WebSocket ws, int code, String reason) {
+<span class="nc" id="L321">                ws.close(1000, null);</span>
+<span class="nc" id="L322">                Log.d(&quot;Signaling&quot;, &quot;Closing: &quot; + reason);</span>
+<span class="nc" id="L323">                runOnUiThread(() -&gt; statusText.setText(&quot;Stream ended.&quot;));</span>
+<span class="nc" id="L324">            }</span>
+        });
+<span class="nc" id="L326">    }</span>
+
+    private void handleSignalingMessage(String json) {
+        try {
+<span class="nc" id="L330">            JSONObject msg = new JSONObject(json);</span>
+<span class="nc" id="L331">            String type = msg.getString(&quot;type&quot;);</span>
+
+<span class="nc bnc" id="L333" title="All 4 branches missed.">            switch (type) {</span>
+                case &quot;offer&quot;:
+                    // Host sent us their SDP offer — set it as remote, then answer
+<span class="nc" id="L336">                    SessionDescription offer = new SessionDescription(</span>
+                            SessionDescription.Type.OFFER,
+<span class="nc" id="L338">                            msg.getString(&quot;sdp&quot;)</span>
+                    );
+<span class="nc" id="L340">                    handleOffer(offer);</span>
+<span class="nc" id="L341">                    break;</span>
+
+                case &quot;ice_candidate&quot;:
+                    // Host sent an ICE candidate — add it to our connection
+<span class="nc" id="L345">                    IceCandidate candidate = new IceCandidate(</span>
+<span class="nc" id="L346">                            msg.getString(&quot;sdpMid&quot;),</span>
+<span class="nc" id="L347">                            msg.getInt(&quot;sdpMLineIndex&quot;),</span>
+<span class="nc" id="L348">                            msg.getString(&quot;candidate&quot;)</span>
+                    );
+<span class="nc" id="L350">                    peerConnection.addIceCandidate(candidate);</span>
+<span class="nc" id="L351">                    break;</span>
+
+                case &quot;stream_ended&quot;:
+<span class="nc" id="L354">                    runOnUiThread(() -&gt; {</span>
+<span class="nc" id="L355">                        statusText.setText(&quot;Stream has ended.&quot;);</span>
+<span class="nc" id="L356">                        overlayLayout.setVisibility(View.VISIBLE);</span>
+<span class="nc" id="L357">                    });</span>
+                    break;
+            }
+<span class="nc" id="L360">        } catch (JSONException e) {</span>
+<span class="nc" id="L361">            Log.e(&quot;Signaling&quot;, &quot;Failed to parse message: &quot; + e.getMessage());</span>
+<span class="nc" id="L362">        }</span>
+<span class="nc" id="L363">    }</span>
+
+    private void handleOffer(SessionDescription offer) {
+        // Step 1 — set the host's offer as our remote description
+<span class="nc" id="L367">        peerConnection.setRemoteDescription(simpleSdpObserver(&quot;setRemoteDesc&quot;), offer);</span>
+
+        // Step 2 — create our answer
+<span class="nc" id="L370">        MediaConstraints constraints = new MediaConstraints();</span>
+<span class="nc" id="L371">        peerConnection.createAnswer(new SdpObserver() {</span>
+            @Override
+            public void onCreateSuccess(SessionDescription sdp) {
+                // Step 3 — set it locally
+<span class="nc" id="L375">                peerConnection.setLocalDescription(simpleSdpObserver(&quot;setLocalDesc&quot;), sdp);</span>
+                // Step 4 — send it back to the host
+<span class="nc" id="L377">                sendSignalingMessage(&quot;answer&quot;, sdpToJson(sdp));</span>
+<span class="nc" id="L378">            }</span>
+<span class="nc" id="L379">            @Override public void onSetSuccess() {}</span>
+<span class="nc" id="L380">            @Override public void onCreateFailure(String s) { Log.e(&quot;WebRTC&quot;, &quot;Answer failed: &quot; + s); }</span>
+<span class="nc" id="L381">            @Override public void onSetFailure(String s)    { Log.e(&quot;WebRTC&quot;, &quot;Set SDP failed: &quot; + s); }</span>
+        }, constraints);
+<span class="nc" id="L383">    }</span>
+
+    private void sendSignalingMessage(String type, String payload) {
+<span class="nc bnc" id="L386" title="All 2 branches missed.">        if (signalingSocket == null) return;</span>
+        try {
+<span class="nc" id="L388">            JSONObject msg = new JSONObject();</span>
+<span class="nc" id="L389">            msg.put(&quot;type&quot;, type);</span>
+<span class="nc" id="L390">            msg.put(&quot;data&quot;, payload);</span>
+<span class="nc" id="L391">            signalingSocket.send(msg.toString());</span>
+<span class="nc" id="L392">        } catch (JSONException e) {</span>
+<span class="nc" id="L393">            Log.e(&quot;Signaling&quot;, &quot;Failed to send: &quot; + e.getMessage());</span>
+<span class="nc" id="L394">        }</span>
+<span class="nc" id="L395">    }</span>
+
+    // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+    private SdpObserver simpleSdpObserver(String tag) {
+<span class="nc" id="L400">        return new SdpObserver() {</span>
+<span class="nc" id="L401">            @Override public void onCreateSuccess(SessionDescription s) {}</span>
+<span class="nc" id="L402">            @Override public void onSetSuccess() { Log.d(&quot;WebRTC&quot;, tag + &quot; success&quot;); }</span>
+<span class="nc" id="L403">            @Override public void onCreateFailure(String s) { Log.e(&quot;WebRTC&quot;, tag + &quot; create fail: &quot; + s); }</span>
+<span class="nc" id="L404">            @Override public void onSetFailure(String s)    { Log.e(&quot;WebRTC&quot;, tag + &quot; set fail: &quot; + s); }</span>
+        };
+    }
+
+    private String sdpToJson(SessionDescription sdp) {
+        try {
+<span class="fc" id="L410">            JSONObject obj = new JSONObject();</span>
+<span class="fc" id="L411">            obj.put(&quot;type&quot;, sdp.type.canonicalForm());</span>
+<span class="fc" id="L412">            obj.put(&quot;sdp&quot;, sdp.description);</span>
+<span class="fc" id="L413">            return obj.toString();</span>
+<span class="nc" id="L414">        } catch (JSONException e) { return &quot;{}&quot;; }</span>
+    }
+
+    private String iceToJson(IceCandidate candidate) {
+        try {
+<span class="fc" id="L419">            JSONObject obj = new JSONObject();</span>
+<span class="fc" id="L420">            obj.put(&quot;sdpMid&quot;, candidate.sdpMid);</span>
+<span class="fc" id="L421">            obj.put(&quot;sdpMLineIndex&quot;, candidate.sdpMLineIndex);</span>
+<span class="fc" id="L422">            obj.put(&quot;candidate&quot;, candidate.sdp);</span>
+<span class="fc" id="L423">            return obj.toString();</span>
+<span class="nc" id="L424">        } catch (JSONException e) { return &quot;{}&quot;; }</span>
+    }
+
+    // ─── Cleanup ─────────────────────────────────────────────────────────────────
+
+    private void releaseResources() {
+<span class="pc bpc" id="L430" title="1 of 2 branches missed.">        if (peerConnection != null)        peerConnection.close();</span>
+<span class="pc bpc" id="L431" title="1 of 2 branches missed.">        if (peerConnectionFactory != null) peerConnectionFactory.dispose();</span>
+<span class="pc bpc" id="L432" title="1 of 2 branches missed.">        if (remoteRenderer != null)        remoteRenderer.release();</span>
+<span class="pc bpc" id="L433" title="1 of 2 branches missed.">        if (eglBase != null)               eglBase.release();</span>
+<span class="pc bpc" id="L434" title="1 of 2 branches missed.">        if (signalingSocket != null)       signalingSocket.close(1000, &quot;Activity destroyed&quot;);</span>
+<span class="pc bpc" id="L435" title="1 of 2 branches missed.">        if (client != null)                client.dispatcher().executorService().shutdown();</span>
+<span class="fc" id="L436">        isWebRtcInitialized = false;</span>
+<span class="fc" id="L437">        hasConnectStarted = false;</span>
+<span class="fc" id="L438">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

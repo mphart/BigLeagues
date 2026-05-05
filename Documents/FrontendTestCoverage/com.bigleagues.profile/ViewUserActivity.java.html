@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ViewUserActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.profile</a> &gt; <span class="el_source">ViewUserActivity.java</span></div><h1>ViewUserActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.profile;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Button;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.android.volley.AuthFailureError;
+import com.android.volley.Request;
+import com.android.volley.toolbox.JsonObjectRequest;
+import com.bigleagues.AdminActivity;
+import com.bigleagues.WelcomeActivity;
+import com.bigleagues.R;
+import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.data.PermissionBits;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.data.VolleySingleton;
+import com.bigleagues.navigation.BottomNavHelper;
+
+import java.util.HashMap;
+import java.util.Map;
+
+<span class="fc" id="L27">public class ViewUserActivity extends AppCompatActivity {</span>
+    private SessionManager sessionManager;
+    private TextView tvUsername, tvUserId, tvEmail;
+    private Button btnEditProfile, btnAdminTools, btnLogout;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="fc" id="L34">        super.onCreate(savedInstanceState);</span>
+<span class="fc" id="L35">        setContentView(R.layout.activity_view_user);</span>
+
+<span class="fc" id="L37">        sessionManager = new SessionManager(this);</span>
+<span class="fc" id="L38">        bindViews();</span>
+<span class="fc" id="L39">        renderSessionProfile();</span>
+<span class="fc" id="L40">        loadUserProfile();</span>
+<span class="fc" id="L41">        setupClickListeners();</span>
+<span class="fc" id="L42">        applyPermissionVisibility();</span>
+<span class="fc" id="L43">        BottomNavHelper.setup(this, BottomNavHelper.TAB_PROFILE);</span>
+<span class="fc" id="L44">    }</span>
+
+    private void bindViews() {
+<span class="fc" id="L47">        tvUsername = findViewById(R.id.tvViewUsername);</span>
+<span class="fc" id="L48">        tvUserId = findViewById(R.id.tvViewUserId);</span>
+<span class="fc" id="L49">        tvEmail = findViewById(R.id.tvViewEmail);</span>
+<span class="fc" id="L50">        btnEditProfile = findViewById(R.id.btnEditProfile);</span>
+<span class="fc" id="L51">        btnAdminTools = findViewById(R.id.btnProfileAdminTools);</span>
+<span class="fc" id="L52">        btnLogout = findViewById(R.id.btnProfileLogout);</span>
+<span class="fc" id="L53">    }</span>
+
+    private void renderSessionProfile() {
+<span class="fc" id="L56">        String username = sessionManager.getUsername();</span>
+<span class="fc" id="L57">        Long userId = sessionManager.getUserId();</span>
+
+<span class="pc bpc" id="L59" title="2 of 4 branches missed.">        tvUsername.setText(username == null || username.isEmpty() ? &quot;Username unavailable&quot; : username);</span>
+<span class="pc bpc" id="L60" title="2 of 4 branches missed.">        tvUserId.setText(userId != null &amp;&amp; userId &gt;= 0 ? &quot;User ID: &quot; + userId : &quot;User ID unavailable&quot;);</span>
+<span class="fc" id="L61">        tvEmail.setText(&quot;Email unavailable&quot;);</span>
+<span class="fc" id="L62">    }</span>
+
+    private void loadUserProfile() {
+<span class="fc" id="L65">        JsonObjectRequest request = new JsonObjectRequest(</span>
+                Request.Method.GET,
+                ApiEndpoints.AUTH_USER_URL,
+                null,
+                response -&gt; {
+<span class="nc" id="L70">                    Long userId = response.optLong(&quot;id&quot;, -1L);</span>
+<span class="nc" id="L71">                    String username = response.optString(&quot;username&quot;, &quot;&quot;);</span>
+<span class="nc" id="L72">                    String email = response.optString(&quot;email&quot;, &quot;&quot;);</span>
+<span class="nc bnc" id="L73" title="All 2 branches missed.">                    Long permissions = response.has(&quot;permissions&quot;) ? response.optLong(&quot;permissions&quot;, 0L) : null;</span>
+
+<span class="nc bnc" id="L75" title="All 4 branches missed.">                    if (!username.isEmpty() || userId &gt;= 0) {</span>
+<span class="nc bnc" id="L76" title="All 4 branches missed.">                        sessionManager.saveSession(null, null, username.isEmpty() ? null : username, userId &gt;= 0 ? userId : null, permissions);</span>
+                    }
+<span class="nc" id="L78">                    applyPermissionVisibility();</span>
+
+<span class="nc bnc" id="L80" title="All 2 branches missed.">                    tvUsername.setText(username.isEmpty() ? &quot;Username unavailable&quot; : username);</span>
+<span class="nc bnc" id="L81" title="All 2 branches missed.">                    tvUserId.setText(userId &gt;= 0 ? &quot;User ID: &quot; + userId : &quot;User ID unavailable&quot;);</span>
+<span class="nc bnc" id="L82" title="All 2 branches missed.">                    tvEmail.setText(email.isEmpty() ? &quot;Email unavailable&quot; : email);</span>
+<span class="nc" id="L83">                },</span>
+<span class="fc" id="L84">                error -&gt; Toast.makeText(this, &quot;Unable to refresh profile&quot;, Toast.LENGTH_SHORT).show()</span>
+<span class="fc" id="L85">        ) {</span>
+            @Override
+            public Map&lt;String, String&gt; getHeaders() throws AuthFailureError {
+<span class="fc" id="L88">                HashMap&lt;String, String&gt; headers = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L89">                String token = sessionManager.getAccessToken();</span>
+<span class="pc bpc" id="L90" title="1 of 2 branches missed.">                if (token != null) {</span>
+<span class="fc" id="L91">                    headers.put(&quot;Authorization&quot;, &quot;Bearer &quot; + token);</span>
+                }
+<span class="fc" id="L93">                headers.put(&quot;Content-Type&quot;, &quot;application/json&quot;);</span>
+<span class="fc" id="L94">                return headers;</span>
+            }
+        };
+
+<span class="fc" id="L98">        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(request);</span>
+<span class="fc" id="L99">    }</span>
+
+    private void setupClickListeners() {
+<span class="pc" id="L102">        btnEditProfile.setOnClickListener(v -&gt; startActivity(new Intent(this, EditUserActivity.class)));</span>
+<span class="pc" id="L103">        btnAdminTools.setOnClickListener(v -&gt; startActivity(new Intent(this, AdminActivity.class)));</span>
+<span class="fc" id="L104">        btnLogout.setOnClickListener(v -&gt; {</span>
+<span class="fc" id="L105">            sessionManager.clearSession();</span>
+<span class="fc" id="L106">            Intent intent = new Intent(this, WelcomeActivity.class);</span>
+<span class="fc" id="L107">            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);</span>
+<span class="fc" id="L108">            startActivity(intent);</span>
+<span class="fc" id="L109">            finish();</span>
+<span class="fc" id="L110">        });</span>
+<span class="fc" id="L111">    }</span>
+
+    private void applyPermissionVisibility() {
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">        btnAdminTools.setVisibility(sessionManager.hasPermission(PermissionBits.Role.ADMIN) ? View.VISIBLE : View.GONE);</span>
+<span class="fc" id="L115">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LeagueTeamsAdapter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.league.adapter</a> &gt; <span class="el_source">LeagueTeamsAdapter.java</span></div><h1>LeagueTeamsAdapter.java</h1><pre class="source lang-java linenums">package com.bigleagues.league.adapter;
+
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+import android.util.Log;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.bigleagues.R;
+import com.bigleagues.league.model.User;
+import com.bigleagues.team.model.Team;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class LeagueTeamsAdapter extends RecyclerView.Adapter&lt;LeagueTeamsAdapter.TeamViewHolder&gt; {
+    public interface OnTeamClickListener {
+        void onTeamClick(Team team);
+    }
+
+<span class="nc" id="L24">    private final List&lt;Team&gt; teams = new ArrayList&lt;&gt;();</span>
+    private final OnTeamClickListener onTeamClickListener;
+
+<span class="nc" id="L27">    public LeagueTeamsAdapter(OnTeamClickListener onTeamClickListener) {</span>
+<span class="nc" id="L28">        this.onTeamClickListener = onTeamClickListener;</span>
+<span class="nc" id="L29">    }</span>
+
+    public void submitList(List&lt;Team&gt; data) {
+<span class="nc" id="L32">        teams.clear();</span>
+<span class="nc bnc" id="L33" title="All 2 branches missed.">        if (data != null) {</span>
+<span class="nc" id="L34">            teams.addAll(data);</span>
+        }
+<span class="nc" id="L36">        notifyDataSetChanged();</span>
+<span class="nc" id="L37">    }</span>
+
+    @NonNull
+    @Override
+    public TeamViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+<span class="nc" id="L42">        View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_league_team, parent, false);</span>
+<span class="nc" id="L43">        return new TeamViewHolder(view);</span>
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull TeamViewHolder holder, int position) {
+<span class="nc" id="L48">        Team team = teams.get(position);</span>
+<span class="nc bnc" id="L49" title="All 2 branches missed.">        holder.tvTeamName.setText(team.name != null ? team.name : &quot;Team&quot;);</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">        holder.tvTeamSport.setText(&quot;Sport: &quot; + (team.sport != null ? team.sport : &quot;N/A&quot;));</span>
+
+<span class="nc" id="L52">        List&lt;String&gt; memberNames = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L53" title="All 2 branches missed.">        if (team.members != null) {</span>
+<span class="nc bnc" id="L54" title="All 2 branches missed.">            for (User member : team.members) {</span>
+<span class="nc bnc" id="L55" title="All 2 branches missed.">                if (member == null) {</span>
+<span class="nc" id="L56">                    continue;</span>
+                }
+<span class="nc bnc" id="L58" title="All 4 branches missed.">                if (member.username != null &amp;&amp; !member.username.trim().isEmpty()) {</span>
+<span class="nc" id="L59">                    memberNames.add(member.username.trim());</span>
+<span class="nc bnc" id="L60" title="All 4 branches missed.">                } else if (member.name != null &amp;&amp; !member.name.trim().isEmpty()) {</span>
+<span class="nc" id="L61">                    memberNames.add(member.name.trim());</span>
+<span class="nc bnc" id="L62" title="All 2 branches missed.">                } else if (member.id != null) {</span>
+<span class="nc" id="L63">                    memberNames.add(&quot;User #&quot; + member.id);</span>
+                }
+<span class="nc" id="L65">            }</span>
+        }
+
+<span class="nc bnc" id="L68" title="All 2 branches missed.">        if (memberNames.isEmpty()) {</span>
+<span class="nc" id="L69">            holder.tvTeamMembers.setText(&quot;Members: No member details available&quot;);</span>
+        } else {
+<span class="nc" id="L71">            holder.tvTeamMembers.setText(&quot;Members: &quot; + android.text.TextUtils.join(&quot;, &quot;, memberNames));</span>
+        }
+
+<span class="nc" id="L74">        Log.d(&quot;LEAGUE_TEAMS_UI&quot;, &quot;Bind item pos=&quot; + position</span>
+                + &quot;, id=&quot; + team.id
+                + &quot;, name=&quot; + team.name
+                + &quot;, sport=&quot; + team.sport
+<span class="nc" id="L78">                + &quot;, membersShown=&quot; + memberNames.size());</span>
+
+<span class="nc" id="L80">        holder.itemView.setOnClickListener(v -&gt; {</span>
+<span class="nc bnc" id="L81" title="All 2 branches missed.">            if (onTeamClickListener != null) {</span>
+<span class="nc" id="L82">                onTeamClickListener.onTeamClick(team);</span>
+            }
+<span class="nc" id="L84">        });</span>
+<span class="nc" id="L85">    }</span>
+
+    @Override
+    public int getItemCount() {
+<span class="nc" id="L89">        return teams.size();</span>
+    }
+
+    static class TeamViewHolder extends RecyclerView.ViewHolder {
+        final TextView tvTeamName;
+        final TextView tvTeamSport;
+        final TextView tvTeamMembers;
+
+        TeamViewHolder(@NonNull View itemView) {
+<span class="nc" id="L98">            super(itemView);</span>
+<span class="nc" id="L99">            tvTeamName = itemView.findViewById(R.id.tvLeagueTeamName);</span>
+<span class="nc" id="L100">            tvTeamSport = itemView.findViewById(R.id.tvLeagueTeamSport);</span>
+<span class="nc" id="L101">            tvTeamMembers = itemView.findViewById(R.id.tvLeagueTeamMembers);</span>
+<span class="nc" id="L102">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

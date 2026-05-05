@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApiEndpoints.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.data</a> &gt; <span class="el_source">ApiEndpoints.java</span></div><h1>ApiEndpoints.java</h1><pre class="source lang-java linenums">package com.bigleagues.data;
+
+import android.net.Uri;
+
+/**
+ * These specify the endpoints for the app
+ */
+<span class="nc" id="L8">public class ApiEndpoints {</span>
+    public static final String MOCK_BASE_URL = &quot;http://10.0.2.2:&quot;; // emulator -&gt; localhost
+    public static final String BASE_URL = &quot;http://coms-3090-020.class.las.iastate.edu:&quot;;
+//    public static final String BASE_URL = &quot;http://bangab.vpn.iastate.edu:&quot;;  Brady computer
+    public static final String PORT = &quot;8080&quot;;
+    public static final String LEAGUE = &quot;/league&quot;;
+    public static final String TEAM = &quot;/team&quot;;
+    public static final String USER = &quot;/user&quot;;
+
+    public static final String AUTH_TOKEN_URL = BASE_URL + PORT + &quot;/auth/tok&quot;;
+    public static final String AUTH_REFRESH_TOKEN_URL = BASE_URL + PORT + &quot;/auth/refresh&quot;;
+    public static final String AUTH_USER_URL = BASE_URL + PORT + &quot;/user&quot;;
+
+    public static final String URL_SIGNUP = BASE_URL + PORT + &quot;/user&quot;;
+
+    // GAMES
+
+    public static final String GET_GAMES_ARRAY = BASE_URL + PORT + &quot;/games/league/&quot;;
+    public static final String GET_GAME_URL = BASE_URL + PORT + &quot;/games/&quot;;
+    public static final String UPDATE_GAME_URL = BASE_URL + PORT + &quot;/games/&quot;;
+    public static final String DELETE_GAME_URL = BASE_URL + PORT + &quot;/games/&quot;;
+    public static final String POST_GAME_URL = BASE_URL + PORT + &quot;/games&quot;;
+
+    // STATS
+
+    public static final String POST_STATS_URL = BASE_URL + PORT + &quot;/stats&quot;;
+    public static final String GET_GAME_STATS_URL = BASE_URL + PORT + &quot;/stats/game/&quot;;
+    public static final String GET_USER_STATS_URL = BASE_URL + PORT + &quot;/stats/users/&quot;;
+    public static final String UPDATE_STATS_URL = BASE_URL + PORT + &quot;/stats/&quot;;
+    public static final String DELETE_STATS_URL = BASE_URL + PORT + &quot;/stats/&quot;;
+
+    // BETTING
+
+    /** check users' balance */
+    public static final String GET_BALANCE_URL = BASE_URL + PORT + &quot;/betting/wallet&quot;;
+    /** Increase users' balance */
+    public static final String POST_WALLET_URL = BASE_URL + PORT + &quot;/betting/wallet/topup&quot;;
+    
+    /** get the betting lines for a game 
+     * Typical response: 
+     * {
+     *  &quot;gameId&quot;: 17,
+     *  &quot;team1Spread&quot;: -3.4,
+     * &quot;team1MoneyLine&quot;: -150,
+     * &quot;team2MoneyLine&quot;: 130,
+     * &quot;playerStatLines&quot;: {
+     *    &quot;42_points&quot;: 22.5
+     * }
+     * }
+    */
+    public static final String GET_BETTING_LINES_URL = BASE_URL + PORT + &quot;/betting/lines/&quot; /* + gameId */;
+    
+    /** place a bet */
+    public static final String POST_BET_URL = BASE_URL + PORT + &quot;/betting/bets&quot;;
+    /** see all bets a user has place */
+    public static final String GET_BETS_URL = BASE_URL + PORT + &quot;/betting/bets/me&quot;;
+    /** tell the backend to give the payouts to all betters for this game */
+    public static final String POST_SETTLE_BETS = BASE_URL + PORT + &quot;/betting/settle/&quot; /* + gameId */;
+
+    // WEBSOCKET
+
+    public static final String WS_URL = &quot;ws://coms-3090-020.class.las.iastate.edu:8080&quot;;
+    public static final String WS_MOCK = &quot;ws://grant.misc.iastate.edu:8080&quot;;
+    public static final String AI_STREAM_URL = BASE_URL + PORT + &quot;/api/ai/chat/stream&quot;;
+    public static final String AI_RESET_URL = BASE_URL + PORT + &quot;/api/ai/chat&quot;;
+
+    public static String leagueById(long id) {
+<span class="fc" id="L75">        return BASE_URL + PORT + LEAGUE + &quot;/&quot; + id;</span>
+    }
+    public static String leagues() {
+<span class="fc" id="L78">        return BASE_URL + PORT + &quot;/leagues&quot;;</span>
+    }
+    public static String myLeagues() {
+<span class="fc" id="L81">        return BASE_URL + PORT + &quot;/me/leagues&quot;;</span>
+    }
+    public static String mockLeagueById(long id) {
+<span class="nc" id="L84">        return MOCK_BASE_URL + PORT + LEAGUE+ &quot;/&quot; + id;</span>
+    }
+    public static String teamById(long id) {
+<span class="fc" id="L87">        return BASE_URL + PORT + TEAM + &quot;/&quot; + id;</span>
+    }
+    public static String myTeams() {
+<span class="fc" id="L90">        return BASE_URL + PORT + &quot;/me/teams&quot;;</span>
+    }
+    public static String teamByName(String teamName) {
+<span class="fc" id="L93">        return BASE_URL + PORT + TEAM + &quot;/&quot; + Uri.encode(teamName);</span>
+    }
+    public static String teamMembersById(long id){
+<span class="fc" id="L96">        return BASE_URL + PORT + TEAM + &quot;/&quot; + id + &quot;/members&quot;;</span>
+    }
+    public static String userById(long id) {
+<span class="fc" id="L99">        return BASE_URL + PORT + USER + &quot;/&quot; + id;</span>
+    }
+    public static String mockUserById(long id) {
+<span class="nc" id="L102">        return MOCK_BASE_URL + PORT + USER + &quot;/&quot; + id;</span>
+    }
+    public static String leagueRules(long leagueId) {
+<span class="fc" id="L105">        return BASE_URL + PORT + LEAGUE + &quot;/&quot; + leagueId + &quot;/rules&quot;;</span>
+    }
+    public static String leagueTeams(long leagueId) {
+<span class="fc" id="L108">        return BASE_URL + PORT + LEAGUE + &quot;/&quot; + leagueId + &quot;/teams&quot;;</span>
+    }
+    public static String leagueRule(long leagueId) {
+<span class="fc" id="L111">        return BASE_URL + PORT + LEAGUE + &quot;/&quot; + leagueId + &quot;/rule&quot;;</span>
+    }
+    public static String leagueRuleById(long leagueId, long ruleId) {
+<span class="fc" id="L114">        return BASE_URL + PORT + LEAGUE + &quot;/&quot; + leagueId + &quot;/rule/&quot; + ruleId;</span>
+    }
+<span class="nc" id="L116">    public static String getStreamingIdUrl(long lid){return BASE_URL + PORT + &quot;/league/&quot; + lid + &quot;/stream&quot;;}</span>
+<span class="nc" id="L117">    public static String getViewingTokenUrl(long lid, String sid){return BASE_URL + PORT + &quot;/league/&quot; + lid + &quot;/stream/&quot; + sid;}</span>
+<span class="nc" id="L118">    public static String getStreamingUrl(long lid, String sid, String token){return BASE_URL + PORT + &quot;/league/&quot; + lid + &quot;/stream/&quot; + sid + &quot;/data/&quot; + token;}</span>
+<span class="fc" id="L119">    public static String getGameStreamsUrl(long gid){return BASE_URL + PORT + &quot;/game/&quot; + gid + &quot;/streams&quot;;}</span>
+
+    /** stats that must be recorded in game_stats before the game can be closed */
+    public static String getGetRequiredStats(long gid){
+<span class="nc" id="L123">        return BASE_URL + PORT + &quot;/betting/bets/game/&quot; + gid + &quot;/required-stats&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>
