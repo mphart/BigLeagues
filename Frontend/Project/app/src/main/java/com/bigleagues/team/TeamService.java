@@ -35,10 +35,10 @@ public class TeamService {
     public static class TeamPlayer {
         public long id;
         public String username;
-        public String firstName;
-        public String lastName;
-        public String email;
-        public String permission;
+//        public String firstName;
+//        public String lastName;
+//        public String email;
+        public int permission;
     }
 
     /**
@@ -343,6 +343,7 @@ public class TeamService {
                         TeamPlayer player = gson.fromJson(json.toString(), TeamPlayer.class);
                         players.add(player);
                     }
+                    Log.d("Volley Response", response.toString());
                     Log.d("TEAM_PLAYERS_GET", "Fetched " + players.size() + " players for team " + teamId);
                     cb.onSuccess(players);
                 },
