@@ -74,7 +74,7 @@ public class SessionManager {
             editor.putString(KEY_ACCESS_TOKEN, accessToken);
             Long tokenPermissions = parsePermissionsFromAccessToken(accessToken);
             if (tokenPermissions != null) {
-                editor.putLong(KEY_PERMISSIONS, tokenPermissions);
+                editor.putLong(KEY_PERMISSIONS, withBasicPermissions(tokenPermissions));
             }
         }
         if (refreshToken != null) {
@@ -87,7 +87,7 @@ public class SessionManager {
             editor.putLong(KEY_USER_ID, userId);
         }
         if (permissions != null) {
-            editor.putLong(KEY_PERMISSIONS, permissions);
+            editor.putLong(KEY_PERMISSIONS, withBasicPermissions(permissions));
         }
         editor.apply();
     }
@@ -218,7 +218,10 @@ public class SessionManager {
 
     /** @return The stored permission bitmask, or 0 if not set. */
     public Long getPermissions() {
-        return prefs.getLong(KEY_PERMISSIONS, 0L);
+        if (!prefs.getBoolean(KEY_IS_LOGGED_IN, false)) {
+            return 0L;
+        }
+        return withBasicPermissions(prefs.getLong(KEY_PERMISSIONS, 0L));
     }
 
     /** @return True if the stored permissions include any requested role, or ADMIN. */
@@ -347,5 +350,9 @@ public class SessionManager {
             }
         }
         return null;
+    }
+
+    private static long withBasicPermissions(long permissions) {
+        return permissions | PermissionBits.BASIC_PERMISSIONS;
     }
 }

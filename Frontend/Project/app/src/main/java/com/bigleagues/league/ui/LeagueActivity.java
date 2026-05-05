@@ -19,6 +19,12 @@ import com.bigleagues.R;
 import com.bigleagues.chat.ui.ChatActivity;
 import com.bigleagues.data.PermissionBits;
 import com.bigleagues.data.SessionManager;
+import com.bigleagues.game.api.GameService;
+import com.bigleagues.game.model.Game;
+import com.bigleagues.game.ui.GameInfoActivity;
+import com.bigleagues.game.ui.GamesActivity;
+import com.bigleagues.game.ui.SubmitStatsActivity;
+import com.bigleagues.game.ui.ViewStatsActivity;
 import com.bigleagues.league.LeagueService;
 import com.bigleagues.league.RuleService;
 import com.bigleagues.league.adapter.RulesPreviewAdapter;
@@ -36,17 +42,19 @@ import java.util.List;
  * Users can access league chat, edit or delete the league (if permitted), and view teams/games.
  */
 public class LeagueActivity extends BaseAuthenticatedActivity {
-    private TextView tvLeagueName, tvSportTitle, tvLeagueMeta, tvLeagueStatus, tvRulesSummary;
+    private TextView tvLeagueName, tvSportTitle, tvLeagueMeta, tvLeagueStatus, tvRulesSummary, tvGameMatchup, tvGameDetails;
     private MaterialButton btnLeagueChat, btnViewTeams, btnViewRules, btnSeeAllRules, btnViewGame, btnJoinLeague;
     private RecyclerView rvRulesPreview;
     private RulesPreviewAdapter rulesAdapter;
     private Button btnDelete, btnEdit;
     private LeagueService service;
     private RuleService ruleService;
+    private GameService gameService;
     private SessionManager sessionManager;
     private List<String> leagueRules = new ArrayList<>();
     private boolean joinedLeagueInSession = false;
     private Long currentLeagueId;
+    private Game featuredGame;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -55,6 +63,7 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
 
         service = new LeagueService(this);
         ruleService = new RuleService(this);
+        gameService = new GameService(this);
         sessionManager = new SessionManager(this);
 
         bindViews();
@@ -108,6 +117,8 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
         btnJoinLeague = findViewById(R.id.btnJoinLeague);
         btnDelete = findViewById(R.id.btn_league_delete);
         btnEdit = findViewById(R.id.btn_league_edit);
+        tvGameMatchup = findViewById(R.id.tvGameMatchup);
+        tvGameDetails = findViewById(R.id.tvGameDetails);
 
         rvRulesPreview = findViewById(R.id.rvRulesPreview);
         btnSeeAllRules = findViewById(R.id.btnSeeAllRules);
@@ -153,6 +164,7 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
         updateJoinButtonState(joinedLeagueInSession);
 
         loadLeagueRules(league.id);
+        loadFeaturedGame(league.id);
     }
 
     @Override
@@ -160,6 +172,7 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
         super.onResume();
         if (currentLeagueId != null && currentLeagueId != -1) {
             loadLeagueRules(currentLeagueId);
+            loadFeaturedGame(currentLeagueId);
         }
     }
 
@@ -218,6 +231,88 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
         btnSeeAllRules.setEnabled(hasRules);
     }
 
+    private void loadFeaturedGame(Long leagueId) {
+        if (leagueId == null || leagueId <= 0) {
+            renderNoFeaturedGame();
+            return;
+        }
+
+        tvGameMatchup.setText("Loading games...");
+        tvGameDetails.setText("");
+        btnViewGame.setEnabled(false);
+
+        gameService.getGameArray(leagueId, new GameService.Callback<List<Game>>() {
+            @Override
+            public void onSuccess(List<Game> data) {
+                if (data == null || data.isEmpty()) {
+                    renderNoFeaturedGame();
+                    return;
+                }
+
+                featuredGame = chooseFeaturedGame(data);
+                renderFeaturedGame(featuredGame);
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                Log.e("LEAGUE_GAMES", "Failed to load games: " + statusCode + " " + message);
+                renderNoFeaturedGame();
+            }
+        });
+    }
+
+    private Game chooseFeaturedGame(List<Game> games) {
+        for (Game game : games) {
+            if (game != null && "IN_PROGRESS".equalsIgnoreCase(game.status)) {
+                return game;
+            }
+        }
+        for (Game game : games) {
+            if (game != null && "SCHEDULED".equalsIgnoreCase(game.status)) {
+                return game;
+            }
+        }
+        return games.get(0);
+    }
+
+    private void renderFeaturedGame(Game game) {
+        if (game == null) {
+            renderNoFeaturedGame();
+            return;
+        }
+
+        tvGameMatchup.setText("Team #" + game.team1ID + " vs Team #" + game.team2ID);
+        tvGameDetails.setText(buildGameDetails(game));
+        btnViewGame.setText("View Game");
+        btnViewGame.setEnabled(true);
+    }
+
+    private String buildGameDetails(Game game) {
+        String status = game.status != null && !game.status.isEmpty() ? game.status : "Status unavailable";
+        String location = game.location != null && !game.location.isEmpty() ? game.location : "Location unavailable";
+
+        String dateTime = "";
+        if (game.date != null && !game.date.isEmpty()) {
+            dateTime = game.date;
+        }
+        if (game.time != null && !game.time.isEmpty()) {
+            dateTime = dateTime.isEmpty() ? game.time : dateTime + " " + game.time;
+        }
+
+        if (dateTime.isEmpty()) {
+            return status + " - " + location;
+        }
+        return status + " - " + dateTime + " - " + location;
+    }
+
+    private void renderNoFeaturedGame() {
+        featuredGame = null;
+        tvGameMatchup.setText("No games scheduled");
+        tvGameDetails.setText("Create or view games for this league.");
+        btnViewGame.setText("View Games");
+        btnViewGame.setEnabled(currentLeagueId != null && currentLeagueId > 0);
+    }
+
     /**
      * Sets up click listeners for various buttons in the activity.
      * @param league The league object context for the actions.
@@ -227,11 +322,7 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
 
         btnViewTeams.setOnClickListener(v -> openTeams(league));
 
-        btnViewGame.setOnClickListener(v -> {
-            Toast.makeText(getApplicationContext(),
-                    "Games from league has not been implemented yet",
-                    Toast.LENGTH_SHORT).show();
-        });
+        btnViewGame.setOnClickListener(v -> openFeaturedGameOrList(league));
 
         btnJoinLeague.setOnClickListener(v -> joinLeague(league));
 
@@ -297,6 +388,37 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
         Intent intent = new Intent(this, LeagueTeamsActivity.class);
         intent.putExtra(LeagueTeamsActivity.EXTRA_LEAGUE_ID, league.id);
         intent.putExtra(LeagueTeamsActivity.EXTRA_LEAGUE_NAME, league.name);
+        startActivity(intent);
+    }
+
+    private void openFeaturedGameOrList(@Nullable League league) {
+        if (featuredGame == null) {
+            openGamesList(league);
+            return;
+        }
+
+        Intent intent;
+        if ("IN_PROGRESS".equalsIgnoreCase(featuredGame.status)) {
+            intent = new Intent(this, SubmitStatsActivity.class);
+        } else if ("COMPLETED".equalsIgnoreCase(featuredGame.status)) {
+            intent = new Intent(this, ViewStatsActivity.class);
+        } else {
+            intent = new Intent(this, GameInfoActivity.class);
+        }
+        intent.putExtra("GAME_ID", featuredGame.id);
+        intent.putExtra("LEAGUE_ID", featuredGame.leagueID);
+        startActivity(intent);
+    }
+
+    private void openGamesList(@Nullable League league) {
+        Long leagueId = league != null ? league.id : currentLeagueId;
+        if (leagueId == null || leagueId <= 0) {
+            Toast.makeText(this, "League data unavailable", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        Intent intent = new Intent(this, GamesActivity.class);
+        intent.putExtra("LEAGUE_ID", leagueId);
         startActivity(intent);
     }
 
