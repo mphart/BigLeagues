@@ -1,50 +1,71 @@
-
 package com.bigleagues.stream.ui;
-import android.net.Uri;
+
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.View;
+import android.widget.Button;
 import android.widget.TextView;
-import androidx.annotation.OptIn;
+
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.media3.common.C;
-import androidx.media3.common.MediaItem;
-import androidx.media3.common.util.UnstableApi;
-import androidx.media3.datasource.BaseDataSource;
-import androidx.media3.datasource.DataSource;
-import androidx.media3.datasource.DataSpec;
-import androidx.media3.exoplayer.ExoPlayer;
-import androidx.media3.exoplayer.source.ProgressiveMediaSource;
-import androidx.media3.ui.PlayerView;
 
 import com.bigleagues.R;
 import com.bigleagues.data.ApiEndpoints;
 
-import java.io.IOException;
-import java.io.PipedInputStream;
-import java.io.PipedOutputStream;
-import java.util.LinkedList;
-import java.util.concurrent.TimeUnit;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import org.webrtc.AudioTrack;
+import org.webrtc.DataChannel;
+import org.webrtc.DefaultVideoDecoderFactory;
+import org.webrtc.DefaultVideoEncoderFactory;
+import org.webrtc.EglBase;
+import org.webrtc.IceCandidate;
+import org.webrtc.MediaConstraints;
+import org.webrtc.MediaStream;
+import org.webrtc.PeerConnection;
+import org.webrtc.PeerConnectionFactory;
+import org.webrtc.RtpTransceiver;
+import org.webrtc.SdpObserver;
+import org.webrtc.SessionDescription;
+import org.webrtc.SurfaceViewRenderer;
+import org.webrtc.VideoTrack;
+
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
-import okio.ByteString;
+
+import java.util.Collections;
+import java.util.concurrent.TimeUnit;
 
 public class ViewStreamActivity extends AppCompatActivity {
+
     public static final String EXTRA_LEAGUE_ID = "LEAGUE_ID";
     public static final String EXTRA_STREAM_ID = "STREAM_ID";
 
-    private PlayerView playerView;
-    private ExoPlayer player;
-    private WebSocket webSocket;
+    // ─── Views ───────────────────────────────────────────────────────────────────
+    private SurfaceViewRenderer remoteRenderer;
+    private TextView statusText;
+    private View overlayLayout;
+
+    // ─── WebRTC ──────────────────────────────────────────────────────────────────
+    private EglBase eglBase;
+    private PeerConnectionFactory peerConnectionFactory;
+    private PeerConnection peerConnection;
+
+    // ─── Signaling ───────────────────────────────────────────────────────────────
+    private WebSocket signalingSocket;
     private OkHttpClient client;
-    private PipedOutputStream pipedOutputStream;
-    private final LinkedList<byte[]> pendingChunks = new LinkedList<>();
-    private boolean pipeReady = false;
+
+    // ─── State ───────────────────────────────────────────────────────────────────
     private long leagueId = -1;
-    private long streamId = -1;
+    private String signalingToken = null;
+    private String streamId = null;
+
+    // ─── Lifecycle ───────────────────────────────────────────────────────────────
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,193 +73,285 @@ public class ViewStreamActivity extends AppCompatActivity {
         setContentView(R.layout.activity_view_stream);
 
         leagueId = getIntent().getLongExtra(EXTRA_LEAGUE_ID, -1);
-        streamId = getIntent().getLongExtra(EXTRA_STREAM_ID, -1);
-        if (leagueId <= 0 || streamId <= 0) {
-            ((TextView) findViewById(R.id.statusText)).setText("Missing league/stream context");
-            findViewById(R.id.overlayLayout).setVisibility(View.VISIBLE);
+
+        streamId = getIntent().getStringExtra(EXTRA_STREAM_ID);
+        if (streamId != null) {
+            streamId = streamId.trim();
+        }
+
+        remoteRenderer = findViewById(R.id.remoteRenderer);
+        statusText      = findViewById(R.id.statusText);
+        overlayLayout   = findViewById(R.id.overlayLayout);
+
+        if (leagueId <= 0) {
+            statusText.setText("Missing league context");
+            overlayLayout.setVisibility(View.VISIBLE);
             return;
         }
 
-        playerView = findViewById(R.id.playerView);
+        if (streamId == null || streamId.isEmpty()) {
+            statusText.setText("Missing stream id");
+            overlayLayout.setVisibility(View.VISIBLE);
+            return;
+        }
 
         findViewById(R.id.connectButton).setOnClickListener(v -> {
-            ((TextView) findViewById(R.id.statusText)).setText("Connecting...");
-            connectToStream();
+            statusText.setText("Connecting...");
+            initWebRTC();
+            connectSignaling();
         });
     }
-
-    // ─── WebSocket ───────────────────────────────────────────────────────────────
-
-    private void connectToStream() {
-        client = new OkHttpClient.Builder()
-                .readTimeout(0, TimeUnit.MILLISECONDS)
-                .build();
-
-        Request request = new Request.Builder()
-                .url(ApiEndpoints.getStreamingUrl(leagueId, streamId))
-                .build();
-
-        webSocket = client.newWebSocket(request, new WebSocketListener() {
-
-            @Override
-            public void onOpen(WebSocket ws, Response response) {
-                Log.d("WS View", "Connected to stream");
-                runOnUiThread(() -> {
-                    findViewById(R.id.statusText).setVisibility(View.GONE);
-                    findViewById(R.id.overlayLayout).setVisibility(View.GONE);
-                    initPlayer();
-                });
-            }
-
-            @Override
-            public void onMessage(WebSocket ws, ByteString bytes) {
-                synchronized (pendingChunks) {
-                    if (pipeReady && pipedOutputStream != null) {
-                        writeToStream(bytes.toByteArray());
-                    } else {
-                        Log.d("WS View", "Pipe not ready, queuing chunk: " + bytes.size() + " bytes");
-                        pendingChunks.add(bytes.toByteArray());
-                    }
-                }
-            }
-
-            @Override
-            public void onFailure(WebSocket ws, Throwable t, Response response) {
-                Log.e("WS View", "Stream error: " + (t != null ? t.getMessage() : "null"));
-                runOnUiThread(() -> {
-                    ((TextView) findViewById(R.id.statusText)).setText("Connection failed. Tap to retry.");
-                    findViewById(R.id.statusText).setVisibility(View.VISIBLE);
-                    findViewById(R.id.overlayLayout).setVisibility(View.VISIBLE);
-                });
-            }
-
-            @Override
-            public void onClosing(WebSocket ws, int code, String reason) {
-                ws.close(1000, null);
-                Log.d("WS View", "Stream closing: " + reason);
-                runOnUiThread(() ->
-                        ((TextView) findViewById(R.id.statusText)).setText("Stream ended")
-                );
-            }
-        });
-    }
-
-    // ─── Pipe ────────────────────────────────────────────────────────────────────
-
-    private void writeToStream(byte[] data) {
-        try {
-            pipedOutputStream.write(data);
-            pipedOutputStream.flush();
-        } catch (IOException e) {
-            Log.e("WS View", "Failed to write bytes to pipe: " + e.getMessage());
-        }
-    }
-
-    // ─── Player ──────────────────────────────────────────────────────────────────
-
-    @OptIn(markerClass = UnstableApi.class)
-    private void initPlayer() {
-        try {
-            pipedOutputStream = new PipedOutputStream();
-            StreamDataSource dataSource = new StreamDataSource(pipedOutputStream);
-
-            DataSource.Factory dataSourceFactory = () -> dataSource;
-            ProgressiveMediaSource mediaSource = new ProgressiveMediaSource.Factory(dataSourceFactory)
-                    .createMediaSource(MediaItem.fromUri(Uri.parse("stream://live")));
-
-            player = new ExoPlayer.Builder(this).build();
-            playerView.setPlayer(player);
-            player.setMediaSource(mediaSource);
-            player.prepare();
-            player.play();
-
-            // NOTE: pipeReady is NO longer set here — it moves to StreamDataSource.open()
-
-        } catch (Exception e) {
-            Log.e("WS View", "Failed to init player: " + e.getMessage());
-        }
-    }
-
-    // ─── Lifecycle ───────────────────────────────────────────────────────────────
 
     @Override
     protected void onPause() {
         super.onPause();
-        if (player != null) player.pause();
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (player != null) player.play();
+        // Video keeps rendering in background — pause audio only if needed
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (webSocket != null) webSocket.close(1000, "Activity destroyed");
-        if (client != null) client.dispatcher().executorService().shutdown();
-        if (player != null) {
-            player.release();
-            player = null;
-        }
-        synchronized (pendingChunks) {
-            pipeReady = false;
-            pendingChunks.clear();
-        }
+        releaseResources();
+    }
+
+    // ─── WebRTC Init ─────────────────────────────────────────────────────────────
+
+    private void initWebRTC() {
+        // 1. EGL context for the renderer
+        eglBase = EglBase.create();
+        remoteRenderer.init(eglBase.getEglBaseContext(), null);
+        remoteRenderer.setMirror(false); // remote feed — no mirror
+
+        // 2. Initialize the WebRTC engine
+        PeerConnectionFactory.initialize(
+                PeerConnectionFactory.InitializationOptions.builder(getApplicationContext())
+                        .setEnableInternalTracer(true)
+                        .createInitializationOptions()
+        );
+
+        // 3. Build factory — viewer only decodes, but factory still needs encoder for SDP negotiation
+        peerConnectionFactory = PeerConnectionFactory.builder()
+                .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglBase.getEglBaseContext(), true, true))
+                .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBase.getEglBaseContext()))
+                .createPeerConnectionFactory();
+
+        // 4. Create peer connection — no local tracks added, viewer only receives
+        createPeerConnection();
+    }
+
+    private void createPeerConnection() {
+        PeerConnection.RTCConfiguration rtcConfig = new PeerConnection.RTCConfiguration(
+                Collections.singletonList(
+                        PeerConnection.IceServer.builder("stun:stun.l.google.com:19302")
+                                .createIceServer()
+                )
+        );
+        rtcConfig.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
+
+        peerConnection = peerConnectionFactory.createPeerConnection(rtcConfig, new PeerConnection.Observer() {
+
+            @Override
+            public void onTrack(RtpTransceiver transceiver) {
+                // This is where the host's media arrives — render it
+                if (transceiver.getReceiver().track() instanceof VideoTrack) {
+                    VideoTrack remoteVideo = (VideoTrack) transceiver.getReceiver().track();
+                    runOnUiThread(() -> remoteVideo.addSink(remoteRenderer));
+                }
+            }
+
+            @Override
+            public void onIceCandidate(IceCandidate candidate) {
+                // Send our ICE candidate back to the host via signaling
+                sendSignalingMessage("ice_candidate", iceToJson(candidate));
+            }
+
+            @Override
+            public void onConnectionChange(PeerConnection.PeerConnectionState newState) {
+                Log.d("WebRTC", "Connection state: " + newState);
+                runOnUiThread(() -> {
+                    switch (newState) {
+                        case CONNECTED:
+                            // Hide the overlay once media is flowing
+                            overlayLayout.setVisibility(View.GONE);
+                            break;
+                        case FAILED:
+                            statusText.setText("Connection failed. Tap to retry.");
+                            overlayLayout.setVisibility(View.VISIBLE);
+                            break;
+                        case DISCONNECTED:
+                            statusText.setText("Stream ended.");
+                            overlayLayout.setVisibility(View.VISIBLE);
+                            break;
+                    }
+                });
+            }
+
+            @Override public void onSignalingChange(PeerConnection.SignalingState s) {}
+            @Override public void onIceConnectionChange(PeerConnection.IceConnectionState s) {}
+            @Override public void onIceConnectionReceivingChange(boolean b) {}
+            @Override public void onIceGatheringChange(PeerConnection.IceGatheringState s) {}
+            @Override public void onIceCandidatesRemoved(IceCandidate[] c) {}
+            @Override public void onAddStream(MediaStream s) {}
+            @Override public void onRemoveStream(MediaStream s) {}
+            @Override public void onDataChannel(DataChannel d) {}
+            @Override public void onRenegotiationNeeded() {}
+        });
+    }
+
+    // ─── Signaling ───────────────────────────────────────────────────────────────
+
+    private void connectSignaling() {
+        client = new OkHttpClient.Builder()
+                .readTimeout(0, TimeUnit.MILLISECONDS)
+                .build();
+
+        Request request = new Request.Builder()
+                .url(ApiEndpoints.getViewingTokenUrl(leagueId, streamId))
+                .build();
+
+        signalingSocket = client.newWebSocket(request, new WebSocketListener() {
+
+            @Override
+            public void onOpen(WebSocket ws, Response response) {
+                Log.d("Signaling", "Connected to signaling server");
+                // Let the server know we are a viewer joining this stream
+                sendSignalingMessage("join", "{}");
+            }
+
+            @Override
+            public void onMessage(WebSocket ws, String text) {
+                handleSignalingMessage(text);
+            }
+
+            @Override
+            public void onFailure(WebSocket ws, Throwable t, Response response) {
+                Log.e("Signaling", "Error: " + (t != null ? t.getMessage() : "null"));
+                runOnUiThread(() -> {
+                    statusText.setText("Connection failed. Tap to retry.");
+                    overlayLayout.setVisibility(View.VISIBLE);
+                });
+                // Retry after 2 seconds
+                new Handler(Looper.getMainLooper()).postDelayed(
+                        () -> connectSignaling(), 2000
+                );
+            }
+
+            @Override
+            public void onClosing(WebSocket ws, int code, String reason) {
+                ws.close(1000, null);
+                Log.d("Signaling", "Closing: " + reason);
+                runOnUiThread(() -> statusText.setText("Stream ended."));
+            }
+        });
+    }
+
+    private void handleSignalingMessage(String json) {
         try {
-            if (pipedOutputStream != null) pipedOutputStream.close();
-        } catch (IOException e) {
-            Log.e("Viewer", "Error closing pipe: " + e.getMessage());
+            JSONObject msg = new JSONObject(json);
+            String type = msg.getString("type");
+
+            switch (type) {
+                case "offer":
+                    // Host sent us their SDP offer — set it as remote, then answer
+                    SessionDescription offer = new SessionDescription(
+                            SessionDescription.Type.OFFER,
+                            msg.getString("sdp")
+                    );
+                    handleOffer(offer);
+                    break;
+
+                case "ice_candidate":
+                    // Host sent an ICE candidate — add it to our connection
+                    IceCandidate candidate = new IceCandidate(
+                            msg.getString("sdpMid"),
+                            msg.getInt("sdpMLineIndex"),
+                            msg.getString("candidate")
+                    );
+                    peerConnection.addIceCandidate(candidate);
+                    break;
+
+                case "stream_ended":
+                    runOnUiThread(() -> {
+                        statusText.setText("Stream has ended.");
+                        overlayLayout.setVisibility(View.VISIBLE);
+                    });
+                    break;
+            }
+        } catch (JSONException e) {
+            Log.e("Signaling", "Failed to parse message: " + e.getMessage());
         }
     }
 
-    // ─── StreamDataSource ────────────────────────────────────────────────────────
+    private void handleOffer(SessionDescription offer) {
+        // Step 1 — set the host's offer as our remote description
+        peerConnection.setRemoteDescription(simpleSdpObserver("setRemoteDesc"), offer);
 
-    @UnstableApi
-    public class StreamDataSource extends BaseDataSource {
-
-        private PipedInputStream inputStream;
-        private final PipedOutputStream outputStream;
-
-        public StreamDataSource(PipedOutputStream outputStream) {
-            super(false);
-            this.outputStream = outputStream;
-        }
-
-        @Override
-        public long open(DataSpec dataSpec) throws IOException {
-            // Connect the pipe — this must happen before any writes
-            inputStream = new PipedInputStream(outputStream, 1024 * 1024);
-
-            // Now the pipe is truly connected, safe to write
-            synchronized (pendingChunks) {
-                pipeReady = true;
-                Log.d("WS View", "Pipe connected, draining " + pendingChunks.size() + " queued chunks");
-                for (byte[] chunk : pendingChunks) {
-                    writeToStream(chunk);
-                }
-                pendingChunks.clear();
+        // Step 2 — create our answer
+        MediaConstraints constraints = new MediaConstraints();
+        peerConnection.createAnswer(new SdpObserver() {
+            @Override
+            public void onCreateSuccess(SessionDescription sdp) {
+                // Step 3 — set it locally
+                peerConnection.setLocalDescription(simpleSdpObserver("setLocalDesc"), sdp);
+                // Step 4 — send it back to the host
+                sendSignalingMessage("answer", sdpToJson(sdp));
             }
+            @Override public void onSetSuccess() {}
+            @Override public void onCreateFailure(String s) { Log.e("WebRTC", "Answer failed: " + s); }
+            @Override public void onSetFailure(String s)    { Log.e("WebRTC", "Set SDP failed: " + s); }
+        }, constraints);
+    }
 
-            return C.LENGTH_UNSET;
+    private void sendSignalingMessage(String type, String payload) {
+        if (signalingSocket == null) return;
+        try {
+            JSONObject msg = new JSONObject();
+            msg.put("type", type);
+            msg.put("data", payload);
+            signalingSocket.send(msg.toString());
+        } catch (JSONException e) {
+            Log.e("Signaling", "Failed to send: " + e.getMessage());
         }
+    }
 
-        @Override
-        public int read(byte[] buffer, int offset, int length) throws IOException {
-            if (inputStream == null) return C.RESULT_END_OF_INPUT;
-            int bytesRead = inputStream.read(buffer, offset, length);
-            return bytesRead == -1 ? C.RESULT_END_OF_INPUT : bytesRead;
-        }
+    // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-        @Override
-        public Uri getUri() {
-            return Uri.parse("stream://live");
-        }
+    private SdpObserver simpleSdpObserver(String tag) {
+        return new SdpObserver() {
+            @Override public void onCreateSuccess(SessionDescription s) {}
+            @Override public void onSetSuccess() { Log.d("WebRTC", tag + " success"); }
+            @Override public void onCreateFailure(String s) { Log.e("WebRTC", tag + " create fail: " + s); }
+            @Override public void onSetFailure(String s)    { Log.e("WebRTC", tag + " set fail: " + s); }
+        };
+    }
 
-        @Override
-        public void close() throws IOException {
-            if (inputStream != null) inputStream.close();
-        }
+    private String sdpToJson(SessionDescription sdp) {
+        try {
+            JSONObject obj = new JSONObject();
+            obj.put("type", sdp.type.canonicalForm());
+            obj.put("sdp", sdp.description);
+            return obj.toString();
+        } catch (JSONException e) { return "{}"; }
+    }
+
+    private String iceToJson(IceCandidate candidate) {
+        try {
+            JSONObject obj = new JSONObject();
+            obj.put("sdpMid", candidate.sdpMid);
+            obj.put("sdpMLineIndex", candidate.sdpMLineIndex);
+            obj.put("candidate", candidate.sdp);
+            return obj.toString();
+        } catch (JSONException e) { return "{}"; }
+    }
+
+    // ─── Cleanup ─────────────────────────────────────────────────────────────────
+
+    private void releaseResources() {
+        if (peerConnection != null)        peerConnection.close();
+        if (peerConnectionFactory != null) peerConnectionFactory.dispose();
+        if (remoteRenderer != null)        remoteRenderer.release();
+        if (eglBase != null)               eglBase.release();
+        if (signalingSocket != null)       signalingSocket.close(1000, "Activity destroyed");
+        if (client != null)                client.dispatcher().executorService().shutdown();
     }
 }
