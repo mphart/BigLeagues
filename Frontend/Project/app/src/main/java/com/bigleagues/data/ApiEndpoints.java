@@ -57,7 +57,24 @@ public class ApiEndpoints {
     */
     public static final String GET_BETTING_LINES_URL = BASE_URL + PORT + "/betting/lines/" /* + gameId */;
     
-    /** place a bet */
+    /** place a bet
+     *  Example request body for a team bet:
+     *  {
+     *      "gameId": 42,
+     *      "betType": "TEAM_WIN",
+     *      "amount": 25,
+     *      "targetTeamId": 7
+     *  }
+     *  Example request body for a player bet:
+     *  {
+     *      "gameId": 42,
+     *      "betType": "PLAYER_STAT",
+     *      "amount": 25,
+     *      "targetPlayerId": 1337,
+     *      "statName": "points",
+     *      "statDirection": "OVER"
+     *  }
+     * */
     public static final String POST_BET_URL = BASE_URL + PORT + "/betting/bets";
     /** see all bets a user has place */
     public static final String GET_BETS_URL = BASE_URL + PORT + "/betting/bets/me";

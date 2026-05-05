@@ -36,7 +36,15 @@ public class BetAdapter extends RecyclerView.Adapter<BetAdapter.BetViewHolder> {
         holder.tvBetId.setText(String.format(Locale.US, "Bet #%d", b.getBetId()));
         holder.tvStatus.setText(b.getStatus() != null ? b.getStatus() : "-");
         holder.tvGameId.setText(String.valueOf(b.getGameId()));
-        holder.tvBetType.setText(b.getStatName() != null && !b.getStatName().isEmpty() ? b.getStatName() : "-");
+        if (b.getPlayerStatName() != null && !b.getPlayerStatName().isEmpty()) {
+            String dir = b.getPlayerStatDirection() != null ? b.getPlayerStatDirection() : "";
+            String betTypeText = dir.isEmpty()
+                    ? b.getPlayerStatName()
+                    : b.getPlayerStatName() + " " + dir;
+            holder.tvBetType.setText(betTypeText);
+        } else {
+            holder.tvBetType.setText(b.getStatName() != null && !b.getStatName().isEmpty() ? b.getStatName() : "-");
+        }
 
         if (b.getStatId() >= 0) {
             holder.layoutStatId.setVisibility(View.VISIBLE);

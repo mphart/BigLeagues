@@ -8,8 +8,11 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.ImageButton;
 import android.widget.TextView;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -57,13 +60,23 @@ public class PlaceBetActivity extends AppCompatActivity {
         final String betType;
         final long targetTeamId;
         final long targetPlayerId;
+        /** Backend payload for {@code betType=PLAYER_STAT} (e.g. "points"). */
+        final String playerStatName;
 
-        BetLineRow(String title, String detail, String betType, long targetTeamId, long targetPlayerId) {
+        BetLineRow(
+                String title,
+                String detail,
+                String betType,
+                long targetTeamId,
+                long targetPlayerId,
+                String playerStatName
+        ) {
             this.title = title;
             this.detail = detail;
             this.betType = betType;
             this.targetTeamId = targetTeamId;
             this.targetPlayerId = targetPlayerId;
+            this.playerStatName = playerStatName;
         }
     }
 
@@ -131,41 +144,41 @@ public class PlaceBetActivity extends AppCompatActivity {
 
     private List<BetLineRow> rowsFromBettingLine(BettingLine line) {
         List<BetLineRow> rows = new ArrayList<>();
-        if (line.getTeam1Spread() != null) {
+        if (line.getTeam1MoneyLine() != null && team1Id > 0) {
             rows.add(new BetLineRow(
-                    "Team 1 spread",
-                    formatSpread(line.getTeam1Spread()),
-                    "team1Spread",
-                    team1Id > 0 ? team1Id : -1,
-                    -1
+                    "Team 1 win",
+                    "Moneyline: " + formatAmericanOdds(line.getTeam1MoneyLine()),
+                    "TEAM_WIN",
+                    team1Id,
+                    -1,
+                    null
             ));
         }
-        if (line.getTeam1MoneyLine() != null) {
+        if (line.getTeam2MoneyLine() != null && team2Id > 0) {
             rows.add(new BetLineRow(
-                    "Team 1 moneyline",
-                    formatAmericanOdds(line.getTeam1MoneyLine()),
-                    "team1MoneyLine",
-                    team1Id > 0 ? team1Id : -1,
-                    -1
-            ));
-        }
-        if (line.getTeam2MoneyLine() != null) {
-            rows.add(new BetLineRow(
-                    "Team 2 moneyline",
-                    formatAmericanOdds(line.getTeam2MoneyLine()),
-                    "team2MoneyLine",
-                    team2Id > 0 ? team2Id : -1,
-                    -1
+                    "Team 2 win",
+                    "Moneyline: " + formatAmericanOdds(line.getTeam2MoneyLine()),
+                    "TEAM_WIN",
+                    team2Id,
+                    -1,
+                    null
             ));
         }
         for (Map.Entry<String, Double> e : line.getPlayerStatLines().entrySet()) {
-            long pid = parseLeadingPlayerId(e.getKey());
+            String key = e.getKey();
+            long pid = parseLeadingPlayerId(key);
+            String statName = parseStatNameFromKey(key);
+            if (pid <= 0 || statName == null || statName.trim().isEmpty()) {
+                continue;
+            }
+
             rows.add(new BetLineRow(
-                    e.getKey(),
+                    statName,
                     "Line: " + formatNumber(e.getValue()),
-                    e.getKey(),
+                    "PLAYER_STAT",
                     -1,
-                    pid
+                    pid,
+                    statName
             ));
         }
         return rows;
@@ -203,15 +216,62 @@ public class PlaceBetActivity extends AppCompatActivity {
         }
     }
 
+    /** Parses {@code "42_points"} style keys to {@code "points"}; otherwise {@code ""}. */
+    private static String parseStatNameFromKey(String key) {
+        if (key == null || key.isEmpty()) {
+            return "";
+        }
+        int us = key.indexOf('_');
+        if (us < 0 || us >= key.length() - 1) {
+            return "";
+        }
+        return key.substring(us + 1);
+    }
+
     private void promptWagerAndPlace(BetLineRow row) {
         final EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
         input.setHint("Amount");
 
+        boolean isPlayerBet = "PLAYER_STAT".equals(row.betType)
+                && row.playerStatName != null
+                && row.targetPlayerId > 0;
+
+        // Only used for player bets; default to OVER if user doesn't change it.
+        final String[] statDirection = new String[] {"OVER"};
+
         FrameLayout wrapper = new FrameLayout(this);
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
         wrapper.setPadding(pad, pad / 2, pad, 0);
-        wrapper.addView(input);
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.addView(input);
+
+        if (isPlayerBet) {
+            RadioGroup directionGroup = new RadioGroup(this);
+            directionGroup.setOrientation(RadioGroup.HORIZONTAL);
+
+            RadioButton overBtn = new RadioButton(this);
+            overBtn.setText("OVER");
+            overBtn.setId(View.generateViewId());
+
+            RadioButton underBtn = new RadioButton(this);
+            underBtn.setText("UNDER");
+            underBtn.setId(View.generateViewId());
+
+            directionGroup.addView(overBtn);
+            directionGroup.addView(underBtn);
+            directionGroup.check(overBtn.getId());
+
+            directionGroup.setOnCheckedChangeListener((group, checkedId) ->
+                    statDirection[0] = (checkedId == overBtn.getId()) ? "OVER" : "UNDER"
+            );
+
+            content.addView(directionGroup);
+        }
+
+        wrapper.addView(content);
 
         new AlertDialog.Builder(this)
                 .setTitle("Place bet")
@@ -235,24 +295,40 @@ public class PlaceBetActivity extends AppCompatActivity {
                         Toast.makeText(this, "Amount must be positive", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    submitBet(row, amount);
+                    submitBet(row, amount, statDirection[0]);
                 })
                 .show();
     }
 
-    private void submitBet(BetLineRow row, int amount) {
+    private void submitBet(BetLineRow row, int amount, String statDirection) {
         long tid = row.targetTeamId > 0 ? row.targetTeamId : -1;
         long pid = row.targetPlayerId > 0 ? row.targetPlayerId : -1;
-        Bet b = new Bet(
-                0,
-                row.betType,
-                -1,
-                amount,
-                "PENDING",
-                gameId,
-                tid,
-                pid
-        );
+        Bet b;
+        if ("PLAYER_STAT".equals(row.betType)) {
+            b = new Bet(
+                    0,
+                    row.betType,
+                    -1,
+                    amount,
+                    "PENDING",
+                    gameId,
+                    tid,
+                    pid,
+                    row.playerStatName,
+                    statDirection
+            );
+        } else {
+            b = new Bet(
+                    0,
+                    row.betType,
+                    -1,
+                    amount,
+                    "PENDING",
+                    gameId,
+                    tid,
+                    pid
+            );
+        }
         betService.createBet(b, new Service.Callback<Bet>() {
             @Override
             public void onSuccess(Bet data) {

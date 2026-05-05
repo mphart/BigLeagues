@@ -203,6 +203,16 @@ public class BettingService extends Service {
             body.put("amount", bet.getAmount());
             if(bet.getTeamId() > 0) body.put("targetTeamId", bet.getTeamId());
             if(bet.getPlayerId() > 0) body.put("targetPlayerId", bet.getPlayerId());
+
+            boolean isPlayerBet = "PLAYER_STAT".equals(bet.getStatName()) || bet.getPlayerStatName() != null;
+            if (isPlayerBet) {
+                if (bet.getPlayerStatName() != null) {
+                    body.put("statName", bet.getPlayerStatName());
+                }
+                if (bet.getPlayerStatDirection() != null) {
+                    body.put("statDirection", bet.getPlayerStatDirection());
+                }
+            }
         } catch(JSONException e){
             cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON Error in BettingService.createBet() - body");
             return;
@@ -216,16 +226,44 @@ public class BettingService extends Service {
                 response -> {
                     // Log the response for debugging purposes
                     Log.d("Volley Response", response.toString());
-                    Bet b = new Bet(
-                            response.optLong("betId", -1),
-                            response.optString("betType", bet.getStatName()),
-                            response.optLong("statId", -1),
-                            response.optInt("amount", bet.getAmount()),
-                            response.optString("status", "PENDING"),
-                            response.optLong("gameId", bet.getGameId()),
-                            response.optLong("targetTeamId", -1),
-                            response.optLong("targetPlayerId", -1)
-                    );
+
+                    String betType = response.optString("betType", bet.getStatName());
+                    long statId = response.optLong("statId", -1);
+                    int amount = response.optInt("amount", bet.getAmount());
+                    String status = response.optString("status", "PENDING");
+                    long gameId = response.optLong("gameId", bet.getGameId());
+                    long targetTeamId = response.optLong("targetTeamId", -1);
+                    long targetPlayerId = response.optLong("targetPlayerId", -1);
+
+                    String playerStatName = response.optString("statName", null);
+                    String playerStatDirection = response.optString("statDirection", null);
+
+                    Bet b;
+                    if ("PLAYER_STAT".equals(betType) || playerStatName != null || playerStatDirection != null) {
+                        b = new Bet(
+                                response.optLong("betId", -1),
+                                betType,
+                                statId,
+                                amount,
+                                status,
+                                gameId,
+                                targetTeamId,
+                                targetPlayerId,
+                                playerStatName,
+                                playerStatDirection
+                        );
+                    } else {
+                        b = new Bet(
+                                response.optLong("betId", -1),
+                                betType,
+                                statId,
+                                amount,
+                                status,
+                                gameId,
+                                targetTeamId,
+                                targetPlayerId
+                        );
+                    }
                     cb.onSuccess(b);
                 },
                 error -> {
@@ -257,16 +295,45 @@ public class BettingService extends Service {
                         JSONObject json;
                         try {
                             json = response.getJSONObject(i);
-                            Bet b = new Bet(
-                                    json.optLong("betId", -1),
-                                    json.optString("statname", json.optString("betType", "")),
-                                    json.optLong("statId", -1),
-                                    json.optInt("amount", 0),
-                                    json.optString("status", "PENDING"),
-                                    json.optLong("gameId", -1),
-                                    json.optLong("teamId", json.optLong("targetTeamId", -1)),
-                                    json.optLong("playerId", json.optLong("targetPlayerId", -1))
-                            );
+
+                            long betId = json.optLong("betId", -1);
+                            String betType = json.optString("betType", json.optString("statname", ""));
+                            long statId = json.optLong("statId", -1);
+                            int amount = json.optInt("amount", 0);
+                            String status = json.optString("status", "PENDING");
+                            long gameId = json.optLong("gameId", -1);
+                            long teamId = json.optLong("teamId", json.optLong("targetTeamId", -1));
+                            long playerId = json.optLong("playerId", json.optLong("targetPlayerId", -1));
+
+                            String playerStatName = json.optString("statName", null);
+                            String playerStatDirection = json.optString("statDirection", null);
+
+                            Bet b;
+                            if ("PLAYER_STAT".equals(betType) || playerStatName != null || playerStatDirection != null) {
+                                b = new Bet(
+                                        betId,
+                                        betType,
+                                        statId,
+                                        amount,
+                                        status,
+                                        gameId,
+                                        teamId,
+                                        playerId,
+                                        playerStatName,
+                                        playerStatDirection
+                                );
+                            } else {
+                                b = new Bet(
+                                        betId,
+                                        betType,
+                                        statId,
+                                        amount,
+                                        status,
+                                        gameId,
+                                        teamId,
+                                        playerId
+                                );
+                            }
                             bets.add(b);
                         } catch (JSONException e) {
                             cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON[] error");
