@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CreateGameActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.game.ui</a> &gt; <span class="el_source">CreateGameActivity.java</span></div><h1>CreateGameActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.game.ui;
+
+import android.content.Intent;
+import android.os.Build;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Toast;
+
+import androidx.annotation.RequiresApi;
+import com.bigleagues.base.BaseAuthenticatedActivity;
+
+import com.bigleagues.R;
+import com.bigleagues.game.api.GameService;
+import com.bigleagues.game.model.Game;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+
+<span class="nc" id="L24">public class CreateGameActivity extends BaseAuthenticatedActivity {</span>
+
+    EditText team1IDText, team2IDText, locationText, dateText, timeText;
+    Button submitBtn, cancelBtn;
+
+    private GameService api;
+<span class="nc" id="L30">    private long validatedTeam1Id = -1;</span>
+<span class="nc" id="L31">    private long validatedTeam2Id = -1;</span>
+<span class="nc" id="L32">    private String validatedLocation = &quot;&quot;;</span>
+<span class="nc" id="L33">    private String validatedDate = &quot;&quot;;</span>
+<span class="nc" id="L34">    private String validatedTime = &quot;&quot;;</span>
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+<span class="nc" id="L38">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L39">        setContentView(R.layout.activity_create_game);</span>
+<span class="nc" id="L40">        api = new GameService(this);</span>
+
+<span class="nc" id="L42">        long leagueID = getIntent().getLongExtra(&quot;LEAGUE_ID&quot;, -1);</span>
+<span class="nc bnc" id="L43" title="All 2 branches missed.">        if (leagueID &lt;= 0) {</span>
+<span class="nc" id="L44">            Toast.makeText(this, &quot;Missing league context for game creation&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L45">            finish();</span>
+<span class="nc" id="L46">            return;</span>
+        }
+
+<span class="nc" id="L49">        bindViews();</span>
+
+<span class="nc" id="L51">        setClickListeners();</span>
+<span class="nc" id="L52">    }</span>
+
+    private boolean validateForm(){
+<span class="nc" id="L55">        String team1 = team1IDText.getText().toString().trim();</span>
+<span class="nc" id="L56">        String team2 = team2IDText.getText().toString().trim();</span>
+<span class="nc" id="L57">        String location = locationText.getText().toString().trim();</span>
+<span class="nc" id="L58">        String date = dateText.getText().toString().trim();</span>
+<span class="nc" id="L59">        String time = timeText.getText().toString().trim();</span>
+
+<span class="nc bnc" id="L61" title="All 4 branches missed.">        if (TextUtils.isEmpty(team1) || TextUtils.isEmpty(team2) ||</span>
+<span class="nc bnc" id="L62" title="All 6 branches missed.">                TextUtils.isEmpty(location) || TextUtils.isEmpty(date) || TextUtils.isEmpty(time)) {</span>
+<span class="nc" id="L63">            Toast.makeText(this, &quot;All fields are required&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L64">            return false;</span>
+        }
+
+        try {
+<span class="nc" id="L68">            validatedTeam1Id = Long.parseLong(team1);</span>
+<span class="nc" id="L69">            validatedTeam2Id = Long.parseLong(team2);</span>
+<span class="nc" id="L70">        } catch (NumberFormatException e) {</span>
+<span class="nc" id="L71">            Toast.makeText(this, &quot;Team IDs must be numbers&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L72">            return false;</span>
+<span class="nc" id="L73">        }</span>
+
+<span class="nc bnc" id="L75" title="All 4 branches missed.">        if (validatedTeam1Id &lt;= 0 || validatedTeam2Id &lt;= 0) {</span>
+<span class="nc" id="L76">            Toast.makeText(this, &quot;Team IDs must be greater than 0&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L77">            return false;</span>
+        }
+
+<span class="nc bnc" id="L80" title="All 2 branches missed.">        if (validatedTeam1Id == validatedTeam2Id) {</span>
+<span class="nc" id="L81">            Toast.makeText(this, &quot;Team 1 and Team 2 must be different&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L82">            return false;</span>
+        }
+
+        // TODO  this code requires a later version of the SDK. Need to replace with older version
+//        try {
+//            if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {
+//                LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE);
+//            } else {
+//
+//            }
+//        } catch (DateTimeParseException e) {
+//            Toast.makeText(this, &quot;Date must be YYYY-MM-DD&quot;, Toast.LENGTH_SHORT).show();
+//            return false;
+//        }
+//
+//        try {
+//            DateTimeFormatter parser = DateTimeFormatter.ofPattern(&quot;H:mm&quot;);
+//            LocalTime parsed = LocalTime.parse(time, parser);
+//            validatedTime = String.format(&quot;%02d:%02d&quot;, parsed.getHour(), parsed.getMinute());
+//        } catch (DateTimeParseException e) {
+//            Toast.makeText(this, &quot;Time must be HH:mm (e.g. 08:00)&quot;, Toast.LENGTH_SHORT).show();
+//            return false;
+//        }
+//
+//        validatedLocation = location;
+//        validatedDate = date;
+<span class="nc" id="L108">        return true;</span>
+    }
+
+    private void bindViews(){
+<span class="nc" id="L112">        team1IDText = findViewById(R.id.team1ID_edt);</span>
+<span class="nc" id="L113">        team2IDText = findViewById(R.id.team2ID_edt);</span>
+<span class="nc" id="L114">        locationText = findViewById(R.id.location_edt);</span>
+<span class="nc" id="L115">        dateText = findViewById(R.id.date_edt);</span>
+<span class="nc" id="L116">        timeText = findViewById(R.id.time_edt);</span>
+<span class="nc" id="L117">        submitBtn = findViewById(R.id.btn_submit);</span>
+<span class="nc" id="L118">        cancelBtn = findViewById(R.id.btn_cancel);</span>
+<span class="nc" id="L119">    }</span>
+
+    private void setClickListeners(){
+<span class="nc" id="L122">        long leagueID = getIntent().getLongExtra(&quot;LEAGUE_ID&quot;, -1);</span>
+
+<span class="nc" id="L124">        cancelBtn.setOnClickListener(new View.OnClickListener(){</span>
+            @Override
+            public void onClick(View view) {
+<span class="nc" id="L127">                Intent intent = new Intent(CreateGameActivity.this, GamesActivity.class);</span>
+<span class="nc" id="L128">                intent.putExtra(&quot;LEAGUE_ID&quot;, leagueID);</span>
+<span class="nc" id="L129">                startActivity(intent);</span>
+<span class="nc" id="L130">            }</span>
+        });
+
+<span class="nc" id="L133">        submitBtn.setOnClickListener(new View.OnClickListener(){</span>
+
+            @Override
+            public void onClick(View view) {
+<span class="nc bnc" id="L137" title="All 2 branches missed.">                if(validateForm()){</span>
+<span class="nc" id="L138">                    Game g = new Game(</span>
+                            -1, // we don't know this yet
+                            leagueID,
+                            validatedTeam1Id,
+                            validatedTeam2Id,
+                            validatedLocation,
+                            validatedDate,
+                            validatedTime,
+                            &quot;SCHEDULED&quot;,
+                            0
+                    );
+<span class="nc bnc" id="L149" title="All 2 branches missed.">                    if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {</span>
+<span class="nc" id="L150">                        api.createGame(leagueID, g, new GameService.Callback&lt;Long&gt;() {</span>
+                            @Override
+                            public void onSuccess(Long data) {
+<span class="nc" id="L153">                                Toast.makeText(CreateGameActivity.this, &quot;Match Created&quot;, Toast.LENGTH_SHORT).show();</span>
+
+<span class="nc" id="L155">                                Intent intent = new Intent(CreateGameActivity.this, GamesActivity.class);</span>
+<span class="nc" id="L156">                                intent.putExtra(&quot;LEAGUE_ID&quot;, leagueID);</span>
+<span class="nc" id="L157">                                startActivity(intent);</span>
+<span class="nc" id="L158">                            }</span>
+                            @Override
+                            public void onError(int statusCode, String message) {
+<span class="nc" id="L161">                                Toast.makeText(CreateGameActivity.this, &quot;Create Game: &quot;+message, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L162">                            }</span>
+                        });
+                    }
+                }
+<span class="nc" id="L166">            }</span>
+        });
+<span class="nc" id="L168">    }</span>
+}
+
+
+
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

@@ -1,0 +1,438 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LeagueActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">com.bigleagues.league.ui</a> &gt; <span class="el_source">LeagueActivity.java</span></div><h1>LeagueActivity.java</h1><pre class="source lang-java linenums">package com.bigleagues.league.ui;
+
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.os.Bundle;
+import android.util.Log;
+import android.widget.Button;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.Nullable;
+import com.bigleagues.base.BaseAuthenticatedActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.bigleagues.HomeActivity;
+import com.bigleagues.R;
+import com.bigleagues.chat.ui.ChatActivity;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.league.LeagueService;
+import com.bigleagues.league.RuleService;
+import com.bigleagues.league.adapter.RulesPreviewAdapter;
+import com.bigleagues.league.model.League;
+import com.bigleagues.league.model.LeagueRule;
+import com.google.android.material.button.MaterialButton;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Activity for displaying the details of a specific league.
+ * It shows information like league name, sport, location, commissioner, and a preview of rules.
+ * Users can access league chat, edit or delete the league (if permitted), and view members/games.
+ */
+<span class="nc" id="L35">public class LeagueActivity extends BaseAuthenticatedActivity {</span>
+    private TextView tvLeagueName, tvSportTitle, tvLeagueMeta, tvLeagueStatus, tvRulesSummary;
+    private MaterialButton btnLeagueChat, btnViewMembers, btnViewRules, btnSeeAllRules, btnViewGame, btnJoinLeague;
+    private RecyclerView rvRulesPreview;
+    private RulesPreviewAdapter rulesAdapter;
+    private Button btnDelete, btnEdit;
+    private LeagueService service;
+    private RuleService ruleService;
+    private SessionManager sessionManager;
+<span class="nc" id="L44">    private List&lt;String&gt; leagueRules = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L45">    private boolean joinedLeagueInSession = false;</span>
+    private Long currentLeagueId;
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+<span class="nc" id="L50">        super.onCreate(savedInstanceState);</span>
+<span class="nc" id="L51">        setContentView(R.layout.activity_league);</span>
+
+<span class="nc" id="L53">        service = new LeagueService(this);</span>
+<span class="nc" id="L54">        ruleService = new RuleService(this);</span>
+<span class="nc" id="L55">        sessionManager = new SessionManager(this);</span>
+
+<span class="nc" id="L57">        bindViews();</span>
+<span class="nc" id="L58">        setupRulesPreview();</span>
+
+<span class="nc" id="L60">        Long leagueId = getIntent().getLongExtra(&quot;LEAGUE_ID&quot;, -1);</span>
+<span class="nc" id="L61">        currentLeagueId = leagueId;</span>
+
+<span class="nc bnc" id="L63" title="All 2 branches missed.">        if (leagueId == -1) {</span>
+<span class="nc" id="L64">            Log.e(&quot;LEAGUE&quot;, &quot;No league ID passed!&quot;);</span>
+<span class="nc" id="L65">            finish();</span>
+<span class="nc" id="L66">            return;</span>
+        }
+
+        // Fetch league data from the server
+<span class="nc" id="L70">        service.getLeague(leagueId, new LeagueService.Callback&lt;League&gt;() {</span>
+            @Override
+            public void onSuccess(League league) {
+<span class="nc bnc" id="L73" title="All 2 branches missed.">                if (league == null) {</span>
+<span class="nc" id="L74">                    Toast.makeText(LeagueActivity.this, &quot;Failed to load league data&quot;, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L75">                    finish();</span>
+<span class="nc" id="L76">                    return;</span>
+                }
+<span class="nc" id="L78">                Log.d(&quot;LEAGUE&quot;, &quot;Loaded league: &quot; + league.name);</span>
+<span class="nc" id="L79">                renderLeague(league);</span>
+<span class="nc" id="L80">                setupClickListeners(league);</span>
+<span class="nc" id="L81">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L85">                Log.e(&quot;LEAGUE&quot;, &quot;Error &quot; + statusCode + &quot;: &quot; + message);</span>
+<span class="nc" id="L86">                Toast.makeText(LeagueActivity.this, message, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L87">            }</span>
+        });
+<span class="nc" id="L89">    }</span>
+
+    /**
+     * Binds UI components from the layout to class variables.
+     */
+    private void bindViews() {
+<span class="nc" id="L95">        tvLeagueName = findViewById(R.id.tvLeagueName);</span>
+<span class="nc" id="L96">        tvSportTitle = findViewById(R.id.tvSportTitle);</span>
+<span class="nc" id="L97">        tvLeagueMeta = findViewById(R.id.tvLeagueMeta);</span>
+<span class="nc" id="L98">        tvLeagueStatus = findViewById(R.id.tvLeagueStatus);</span>
+
+<span class="nc" id="L100">        btnLeagueChat = findViewById(R.id.btnLeagueChat);</span>
+<span class="nc" id="L101">        btnViewMembers = findViewById(R.id.btnViewMembers);</span>
+<span class="nc" id="L102">        btnViewRules = findViewById(R.id.btnViewRules);</span>
+<span class="nc" id="L103">        btnViewGame = findViewById(R.id.btnGameDetails);</span>
+<span class="nc" id="L104">        btnJoinLeague = findViewById(R.id.btnJoinLeague);</span>
+<span class="nc" id="L105">        btnDelete = findViewById(R.id.btn_league_delete);</span>
+<span class="nc" id="L106">        btnEdit = findViewById(R.id.btn_league_edit);</span>
+
+<span class="nc" id="L108">        rvRulesPreview = findViewById(R.id.rvRulesPreview);</span>
+<span class="nc" id="L109">        btnSeeAllRules = findViewById(R.id.btnSeeAllRules);</span>
+<span class="nc" id="L110">        tvRulesSummary = findViewById(R.id.tvRulesSummary);</span>
+<span class="nc" id="L111">    }</span>
+
+    /**
+     * Initializes the RecyclerView for showing a preview of league rules.
+     */
+    private void setupRulesPreview() {
+<span class="nc" id="L117">        rulesAdapter = new RulesPreviewAdapter(rule -&gt; {</span>
+            // Optional: open rule detail screen or expand/collapse
+<span class="nc" id="L119">        });</span>
+
+<span class="nc" id="L121">        rvRulesPreview.setLayoutManager(new LinearLayoutManager(this));</span>
+<span class="nc" id="L122">        rvRulesPreview.setAdapter(rulesAdapter);</span>
+<span class="nc" id="L123">        rvRulesPreview.setNestedScrollingEnabled(false);</span>
+<span class="nc" id="L124">    }</span>
+
+    /**
+     * Populates the UI with data from the fetched {@link League} object.
+     * @param league The league data to display.
+     */
+    private void renderLeague(League league) {
+<span class="nc bnc" id="L131" title="All 2 branches missed.">        tvLeagueName.setText(league.name != null ? league.name : &quot;League&quot;);</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">        tvSportTitle.setText(league.sport != null ? league.sport : &quot;Sport&quot;);</span>
+
+<span class="nc" id="L134">        String meta = &quot;Location: &quot; + league.state</span>
+                + &quot; - &quot; + league.zipcode;
+<span class="nc" id="L136">        tvLeagueMeta.setText(meta);</span>
+
+<span class="nc" id="L138">        String commissionerName = &quot;N/A&quot;;</span>
+<span class="nc bnc" id="L139" title="All 4 branches missed.">        if (league.commissioner != null &amp;&amp; league.commissioner.username != null) {</span>
+<span class="nc" id="L140">            commissionerName = league.commissioner.username;</span>
+<span class="nc bnc" id="L141" title="All 2 branches missed.">        } else if (league.getCommissionerId() != null) {</span>
+<span class="nc" id="L142">            commissionerName = &quot;User #&quot; + league.getCommissionerId();</span>
+        }
+
+<span class="nc" id="L145">        String commissionerText = &quot;Commissioner : &quot; + commissionerName;</span>
+<span class="nc" id="L146">        tvLeagueStatus.setText(commissionerText);</span>
+
+<span class="nc" id="L148">        joinedLeagueInSession = isKnownLeagueMember(league);</span>
+<span class="nc" id="L149">        updateJoinButtonState(joinedLeagueInSession);</span>
+
+<span class="nc" id="L151">        loadLeagueRules(league.id);</span>
+<span class="nc" id="L152">    }</span>
+
+    @Override
+    protected void onResume() {
+<span class="nc" id="L156">        super.onResume();</span>
+<span class="nc bnc" id="L157" title="All 4 branches missed.">        if (currentLeagueId != null &amp;&amp; currentLeagueId != -1) {</span>
+<span class="nc" id="L158">            loadLeagueRules(currentLeagueId);</span>
+        }
+<span class="nc" id="L160">    }</span>
+
+    /**
+     * Creates a subset of the league rules for the preview section.
+     * @param league The league containing rules.
+     * @param maxCount Maximum number of rules to include in the preview.
+     * @return A list of rule text for preview.
+     */
+    private List&lt;String&gt; buildRulesPreview(List&lt;String&gt; all, int maxCount) {
+<span class="nc bnc" id="L169" title="All 4 branches missed.">        if (all == null || all.isEmpty()) {</span>
+<span class="nc" id="L170">            return new ArrayList&lt;&gt;();</span>
+        }
+<span class="nc" id="L172">        int end = Math.min(maxCount, all.size());</span>
+<span class="nc" id="L173">        return new ArrayList&lt;&gt;(all.subList(0, end));</span>
+    }
+
+    private void loadLeagueRules(Long leagueId) {
+<span class="nc bnc" id="L177" title="All 2 branches missed.">        if (leagueId == null) {</span>
+<span class="nc" id="L178">            updateRulesPreview(new ArrayList&lt;&gt;());</span>
+<span class="nc" id="L179">            return;</span>
+        }
+
+<span class="nc" id="L182">        ruleService.getLeagueRules(leagueId, new RuleService.Callback&lt;List&lt;LeagueRule&gt;&gt;() {</span>
+            @Override
+            public void onSuccess(List&lt;LeagueRule&gt; data) {
+<span class="nc" id="L185">                List&lt;String&gt; rules = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L186" title="All 2 branches missed.">                for (LeagueRule rule : data) {</span>
+<span class="nc bnc" id="L187" title="All 6 branches missed.">                    if (rule != null &amp;&amp; rule.rule != null &amp;&amp; !rule.rule.isEmpty()) {</span>
+<span class="nc" id="L188">                        rules.add(rule.rule);</span>
+                    }
+<span class="nc" id="L190">                }</span>
+<span class="nc" id="L191">                updateRulesPreview(rules);</span>
+<span class="nc" id="L192">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L196">                Log.e(&quot;RULES&quot;, &quot;Failed to load rules: &quot; + statusCode + &quot; &quot; + message);</span>
+<span class="nc" id="L197">                updateRulesPreview(new ArrayList&lt;&gt;());</span>
+<span class="nc" id="L198">                Toast.makeText(LeagueActivity.this, &quot;Unable to load rules&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L199">            }</span>
+        });
+<span class="nc" id="L201">    }</span>
+
+    private void updateRulesPreview(List&lt;String&gt; rules) {
+<span class="nc bnc" id="L204" title="All 2 branches missed.">        leagueRules = rules != null ? rules : new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L205">        List&lt;String&gt; preview = buildRulesPreview(leagueRules, 3);</span>
+<span class="nc" id="L206">        rulesAdapter.submitList(preview);</span>
+
+<span class="nc bnc" id="L208" title="All 2 branches missed.">        boolean hasRules = !leagueRules.isEmpty();</span>
+<span class="nc bnc" id="L209" title="All 4 branches missed.">        String summary = hasRules ? (leagueRules.size() + &quot; rule&quot; + (leagueRules.size() == 1 ? &quot;&quot; : &quot;s&quot;) + &quot; defined&quot;)</span>
+<span class="nc" id="L210">                : &quot;No rules have been added yet&quot;;</span>
+<span class="nc" id="L211">        tvRulesSummary.setText(summary);</span>
+
+<span class="nc bnc" id="L213" title="All 2 branches missed.">        rvRulesPreview.setAlpha(hasRules ? 1f : 0.6f);</span>
+<span class="nc" id="L214">        btnSeeAllRules.setEnabled(hasRules);</span>
+<span class="nc" id="L215">    }</span>
+
+    /**
+     * Sets up click listeners for various buttons in the activity.
+     * @param league The league object context for the actions.
+     */
+    private void setupClickListeners(@Nullable League league) {
+<span class="nc" id="L222">        btnLeagueChat.setOnClickListener(v -&gt; handleOpenLeagueChat(league));</span>
+
+<span class="nc" id="L224">        btnViewMembers.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L225">            Toast.makeText(getApplicationContext(),</span>
+                    &quot;Members has not been implemented yet&quot;,
+<span class="nc" id="L227">                    Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L228">        });</span>
+
+<span class="nc" id="L230">        btnViewGame.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L231">            Toast.makeText(getApplicationContext(),</span>
+                    &quot;Games from league has not been implemented yet&quot;,
+<span class="nc" id="L233">                    Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L234">        });</span>
+
+<span class="nc" id="L236">        btnJoinLeague.setOnClickListener(v -&gt; joinLeague(league));</span>
+
+<span class="nc" id="L238">        btnEdit.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L239">            Intent intent = new Intent(LeagueActivity.this, EditLeagueActivity.class);</span>
+<span class="nc" id="L240">            intent.putExtra(&quot;LEAGUE_ID&quot;, league.id);</span>
+<span class="nc" id="L241">            startActivity(intent);</span>
+<span class="nc" id="L242">        });</span>
+
+<span class="nc" id="L244">        btnDelete.setOnClickListener(v -&gt; {</span>
+<span class="nc" id="L245">            new AlertDialog.Builder(this)</span>
+<span class="nc" id="L246">                    .setTitle(&quot;Delete League&quot;)</span>
+<span class="nc" id="L247">                    .setMessage(&quot;Are you sure you want to delete this league?&quot;)</span>
+<span class="nc" id="L248">                    .setPositiveButton(&quot;Delete&quot;, (dialog, which) -&gt; {</span>
+
+<span class="nc" id="L250">                        service.deleteLeague(league.id, new LeagueService.Callback&lt;League&gt;() {</span>
+                            @Override
+                            public void onSuccess(League data) {
+<span class="nc" id="L253">                                Toast.makeText(LeagueActivity.this, &quot;League deleted&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L254">                                startActivity(new Intent(LeagueActivity.this, HomeActivity.class));</span>
+<span class="nc" id="L255">                            }</span>
+
+                            @Override
+                            public void onError(int statusCode, String message) {
+<span class="nc" id="L259">                                Toast.makeText(LeagueActivity.this, message, Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L260">                            }</span>
+                        });
+
+<span class="nc" id="L263">                    })</span>
+<span class="nc" id="L264">                    .setNegativeButton(&quot;Cancel&quot;, null)</span>
+<span class="nc" id="L265">                    .show();</span>
+<span class="nc" id="L266">        });</span>
+
+<span class="nc" id="L268">        btnViewRules.setOnClickListener(v -&gt; openRules(league));</span>
+<span class="nc" id="L269">        btnSeeAllRules.setOnClickListener(v -&gt; openRules(league));</span>
+<span class="nc" id="L270">    }</span>
+
+    /**
+     * Navigates to the rules screen or shows a message if not implemented.
+     * @param league The league context.
+     */
+    private void openRules(@Nullable League league) {
+<span class="nc bnc" id="L277" title="All 4 branches missed.">        if (league == null || league.id == null) {</span>
+<span class="nc" id="L278">            Toast.makeText(this, &quot;League data unavailable&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L279">            return;</span>
+        }
+
+<span class="nc" id="L282">        Intent intent = new Intent(this, LeagueRulesActivity.class);</span>
+<span class="nc" id="L283">        intent.putExtra(LeagueRulesActivity.EXTRA_LEAGUE_ID, league.id);</span>
+<span class="nc" id="L284">        intent.putExtra(LeagueRulesActivity.EXTRA_LEAGUE_NAME, league.name);</span>
+<span class="nc" id="L285">        startActivity(intent);</span>
+<span class="nc" id="L286">    }</span>
+
+    private void joinLeague(@Nullable League league) {
+<span class="nc bnc" id="L289" title="All 4 branches missed.">        if (league == null || league.id == null) {</span>
+<span class="nc" id="L290">            Toast.makeText(getApplicationContext(), &quot;League ID is missing&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L291">            return;</span>
+        }
+
+<span class="nc bnc" id="L294" title="All 2 branches missed.">        if (isKnownLeagueMember(league)) {</span>
+<span class="nc" id="L295">            joinedLeagueInSession = true;</span>
+<span class="nc" id="L296">            updateJoinButtonState(true);</span>
+<span class="nc" id="L297">            Toast.makeText(getApplicationContext(), &quot;You are already a league member&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L298">            return;</span>
+        }
+
+<span class="nc" id="L301">        long userId = sessionManager.getUserId();</span>
+<span class="nc bnc" id="L302" title="All 2 branches missed.">        if (userId &lt; 0) {</span>
+<span class="nc" id="L303">            Toast.makeText(getApplicationContext(), &quot;Please sign in to join leagues&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L304">            return;</span>
+        }
+
+<span class="nc" id="L307">        btnJoinLeague.setEnabled(false);</span>
+<span class="nc" id="L308">        btnJoinLeague.setText(&quot;Joining...&quot;);</span>
+
+<span class="nc" id="L310">        service.addLeagueMember(league.id, userId, &quot;MEMBER&quot;, new LeagueService.Callback&lt;Void&gt;() {</span>
+            @Override
+            public void onSuccess(Void data) {
+<span class="nc" id="L313">                joinedLeagueInSession = true;</span>
+<span class="nc" id="L314">                updateJoinButtonState(true);</span>
+<span class="nc" id="L315">                Toast.makeText(LeagueActivity.this, &quot;Joined league chat access granted&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L316">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L320">                Log.e(&quot;LEAGUE_JOIN&quot;, &quot;Join failed: &quot; + statusCode + &quot; &quot; + message);</span>
+<span class="nc bnc" id="L321" title="All 2 branches missed.">                String normalized = message != null ? message.toLowerCase() : &quot;&quot;;</span>
+<span class="nc bnc" id="L322" title="All 4 branches missed.">                if (statusCode == 409 || normalized.contains(&quot;already&quot;)) {</span>
+<span class="nc" id="L323">                    joinedLeagueInSession = true;</span>
+<span class="nc" id="L324">                    updateJoinButtonState(true);</span>
+<span class="nc" id="L325">                    Toast.makeText(LeagueActivity.this, &quot;You are already a league member&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L326">                    return;</span>
+                }
+
+<span class="nc" id="L329">                btnJoinLeague.setEnabled(true);</span>
+<span class="nc" id="L330">                btnJoinLeague.setText(&quot;Join League&quot;);</span>
+<span class="nc" id="L331">                Toast.makeText(LeagueActivity.this, friendlyJoinError(statusCode, message), Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L332">            }</span>
+        });
+<span class="nc" id="L334">    }</span>
+
+    private void handleOpenLeagueChat(@Nullable League league) {
+<span class="nc bnc" id="L337" title="All 4 branches missed.">        if (league == null || league.id == null) {</span>
+<span class="nc" id="L338">            Toast.makeText(getApplicationContext(), &quot;League ID is missing&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L339">            return;</span>
+        }
+
+<span class="nc bnc" id="L342" title="All 4 branches missed.">        if (joinedLeagueInSession || &quot;Joined&quot;.contentEquals(btnJoinLeague.getText())) {</span>
+<span class="nc" id="L343">            openLeagueChat(league);</span>
+<span class="nc" id="L344">            return;</span>
+        }
+
+<span class="nc" id="L347">        new AlertDialog.Builder(this)</span>
+<span class="nc" id="L348">                .setTitle(&quot;League Chat Access&quot;)</span>
+<span class="nc" id="L349">                .setMessage(&quot;If you're not a league member, chat will close as unauthorized. Join league now to enable chat?&quot;)</span>
+<span class="nc" id="L350">                .setPositiveButton(&quot;Join and Chat&quot;, (dialog, which) -&gt; joinLeagueThenOpenChat(league))</span>
+<span class="nc" id="L351">                .setNegativeButton(&quot;Cancel&quot;, null)</span>
+<span class="nc" id="L352">                .show();</span>
+<span class="nc" id="L353">    }</span>
+
+    private void joinLeagueThenOpenChat(League league) {
+<span class="nc" id="L356">        long userId = sessionManager.getUserId();</span>
+<span class="nc bnc" id="L357" title="All 2 branches missed.">        if (userId &lt; 0) {</span>
+<span class="nc" id="L358">            Toast.makeText(getApplicationContext(), &quot;Please sign in to join leagues&quot;, Toast.LENGTH_SHORT).show();</span>
+<span class="nc" id="L359">            return;</span>
+        }
+
+<span class="nc" id="L362">        service.addLeagueMember(league.id, userId, &quot;MEMBER&quot;, new LeagueService.Callback&lt;Void&gt;() {</span>
+            @Override
+            public void onSuccess(Void data) {
+<span class="nc" id="L365">                joinedLeagueInSession = true;</span>
+<span class="nc" id="L366">                updateJoinButtonState(true);</span>
+<span class="nc" id="L367">                openLeagueChat(league);</span>
+<span class="nc" id="L368">            }</span>
+
+            @Override
+            public void onError(int statusCode, String message) {
+<span class="nc" id="L372">                Log.e(&quot;LEAGUE_JOIN&quot;, &quot;Join-and-chat failed: &quot; + statusCode + &quot; &quot; + message);</span>
+<span class="nc bnc" id="L373" title="All 2 branches missed.">                String normalized = message != null ? message.toLowerCase() : &quot;&quot;;</span>
+<span class="nc bnc" id="L374" title="All 4 branches missed.">                if (statusCode == 409 || normalized.contains(&quot;already&quot;)) {</span>
+<span class="nc" id="L375">                    joinedLeagueInSession = true;</span>
+<span class="nc" id="L376">                    updateJoinButtonState(true);</span>
+<span class="nc" id="L377">                    openLeagueChat(league);</span>
+<span class="nc" id="L378">                    return;</span>
+                }
+
+<span class="nc" id="L381">                Toast.makeText(LeagueActivity.this, friendlyJoinError(statusCode, message), Toast.LENGTH_LONG).show();</span>
+<span class="nc" id="L382">            }</span>
+        });
+<span class="nc" id="L384">    }</span>
+
+    private void openLeagueChat(League league) {
+<span class="nc" id="L387">        Intent intent = new Intent(this, ChatActivity.class);</span>
+<span class="nc" id="L388">        intent.putExtra(ChatActivity.EXTRA_CHAT_TYPE, &quot;LEAGUE&quot;);</span>
+<span class="nc" id="L389">        intent.putExtra(ChatActivity.EXTRA_ROOM_ID, league.id);</span>
+<span class="nc" id="L390">        intent.putExtra(ChatActivity.EXTRA_CHAT_NAME, league.name);</span>
+<span class="nc" id="L391">        startActivity(intent);</span>
+<span class="nc" id="L392">    }</span>
+
+    private String friendlyJoinError(int statusCode, String message) {
+<span class="nc bnc" id="L395" title="All 2 branches missed.">        if (statusCode == 401) {</span>
+<span class="nc" id="L396">            return &quot;Your session expired. Please sign in again.&quot;;</span>
+        }
+<span class="nc bnc" id="L398" title="All 2 branches missed.">        if (statusCode == 403) {</span>
+<span class="nc" id="L399">            return &quot;You do not have permission to join this league.&quot;;</span>
+        }
+<span class="nc bnc" id="L401" title="All 2 branches missed.">        if (statusCode == 404) {</span>
+<span class="nc" id="L402">            return &quot;League or user was not found.&quot;;</span>
+        }
+<span class="nc bnc" id="L404" title="All 4 branches missed.">        if (statusCode == 400 || statusCode == -1) {</span>
+<span class="nc" id="L405">            return &quot;Unable to join right now. Please try again.&quot;;</span>
+        }
+
+<span class="nc bnc" id="L408" title="All 6 branches missed.">        if (message != null &amp;&amp; !message.trim().isEmpty() &amp;&amp; !&quot;Unknown error&quot;.equalsIgnoreCase(message.trim())) {</span>
+<span class="nc" id="L409">            return message;</span>
+        }
+<span class="nc" id="L411">        return &quot;Join failed (HTTP &quot; + statusCode + &quot;).&quot;;</span>
+    }
+
+    private void updateJoinButtonState(boolean isJoined) {
+<span class="nc bnc" id="L415" title="All 2 branches missed.">        btnJoinLeague.setEnabled(!isJoined);</span>
+<span class="nc bnc" id="L416" title="All 2 branches missed.">        btnJoinLeague.setText(isJoined ? &quot;Joined&quot; : &quot;Join League&quot;);</span>
+<span class="nc" id="L417">    }</span>
+
+    private boolean isKnownLeagueMember(@Nullable League league) {
+<span class="nc bnc" id="L420" title="All 4 branches missed.">        if (league == null || league.id == null) {</span>
+<span class="nc" id="L421">            return false;</span>
+        }
+
+<span class="nc" id="L424">        long userId = sessionManager.getUserId();</span>
+<span class="nc bnc" id="L425" title="All 2 branches missed.">        if (userId &lt; 0) {</span>
+<span class="nc" id="L426">            return false;</span>
+        }
+
+<span class="nc bnc" id="L429" title="All 2 branches missed.">        if (joinedLeagueInSession) {</span>
+<span class="nc" id="L430">            return true;</span>
+        }
+
+<span class="nc" id="L433">        return false;</span>
+    }
+}
+
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span>Generated by the Android Gradle plugin 8.13.2</div></body></html>

@@ -12,7 +12,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import com.bigleagues.base.BaseAuthenticatedActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -29,7 +29,7 @@ import java.util.List;
 /**
  * Screen for showing the full list of rules for a specific league.
  */
-public class LeagueRulesActivity extends AppCompatActivity {
+public class LeagueRulesActivity extends BaseAuthenticatedActivity {
 
     public static final String EXTRA_LEAGUE_ID = "LEAGUE_ID";
     public static final String EXTRA_LEAGUE_NAME = "LEAGUE_NAME";
@@ -200,3 +200,4 @@ public class LeagueRulesActivity extends AppCompatActivity {
         void onSubmit(String ruleText);
     }
 }
+

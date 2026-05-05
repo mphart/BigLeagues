@@ -9,7 +9,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import com.bigleagues.base.BaseAuthenticatedActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -32,7 +32,7 @@ import java.util.List;
  * It shows information like league name, sport, location, commissioner, and a preview of rules.
  * Users can access league chat, edit or delete the league (if permitted), and view members/games.
  */
-public class LeagueActivity extends AppCompatActivity {
+public class LeagueActivity extends BaseAuthenticatedActivity {
     private TextView tvLeagueName, tvSportTitle, tvLeagueMeta, tvLeagueStatus, tvRulesSummary;
     private MaterialButton btnLeagueChat, btnViewMembers, btnViewRules, btnSeeAllRules, btnViewGame, btnJoinLeague;
     private RecyclerView rvRulesPreview;
@@ -433,4 +433,5 @@ public class LeagueActivity extends AppCompatActivity {
         return false;
     }
 }
+
 

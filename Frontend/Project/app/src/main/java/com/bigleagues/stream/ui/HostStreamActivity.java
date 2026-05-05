@@ -86,6 +86,7 @@ public class HostStreamActivity extends AppCompatActivity {
 
     // ─── State ───────────────────────────────────────────────────────────────────
     private boolean isStreaming = false;
+    private boolean resourcesReleased = false;
     private long leagueId = 1;
     private long gameId = -1;
     private String streamId = null;
@@ -131,9 +132,14 @@ public class HostStreamActivity extends AppCompatActivity {
                 }
         );
 
-        backButton.setOnClickListener(v ->
-                startActivity(new Intent(this, HomeActivity.class))
-        );
+        backButton.setOnClickListener(v -> {
+            if (isStreaming) {
+                stopStreaming();
+            }
+            releaseResources();
+            startActivity(new Intent(this, HomeActivity.class));
+            finish();
+        });
 
         recordButton.setOnClickListener(v -> {
             if (isStreaming) stopStreaming();
@@ -280,10 +286,17 @@ public class HostStreamActivity extends AppCompatActivity {
                 .readTimeout(0, TimeUnit.MILLISECONDS)
                 .build();
 
+        JSONObject body = new JSONObject();
+        try{
+            body.put("gameId", gameId);
+        } catch(JSONException e){
+            Log.e("JSON Error", e.toString());
+        }
+
         JsonObjectRequest req = new JsonObjectRequest(
                 com.android.volley.Request.Method.POST,
                 ApiEndpoints.getStreamingIdUrl(leagueId),
-                null,
+                body,
                 new com.android.volley.Response.Listener<JSONObject>() {
                     @Override
                     public void onResponse(JSONObject response) {
@@ -456,18 +469,58 @@ public class HostStreamActivity extends AppCompatActivity {
     // ─── Cleanup ─────────────────────────────────────────────────────────────────
 
     private void releaseResources() {
+        if (resourcesReleased) {
+            return;
+        }
+        resourcesReleased = true;
+
         if (videoCapturer != null) {
             try { videoCapturer.stopCapture(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
             videoCapturer.dispose();
+            videoCapturer = null;
         }
-        if (surfaceTextureHelper != null) surfaceTextureHelper.dispose();
-        if (localVideoTrack != null)      localVideoTrack.dispose();
-        if (localAudioTrack != null)      localAudioTrack.dispose();
-        if (peerConnection != null)       peerConnection.close();
-        if (peerConnectionFactory != null) peerConnectionFactory.dispose();
-        if (eglBase != null)              eglBase.release();
-        if (localRenderer != null)        localRenderer.release();
-        if (signalingSocket != null)      signalingSocket.close(1000, "Activity destroyed");
-        if (client != null)               client.dispatcher().executorService().shutdown();
+        if (surfaceTextureHelper != null) {
+            surfaceTextureHelper.dispose();
+            surfaceTextureHelper = null;
+        }
+        if (localVideoTrack != null) {
+            localVideoTrack.dispose();
+            localVideoTrack = null;
+        }
+        if (localAudioTrack != null) {
+            localAudioTrack.dispose();
+            localAudioTrack = null;
+        }
+        if (peerConnection != null) {
+            peerConnection.close();
+            peerConnection = null;
+        }
+        if (peerConnectionFactory != null) {
+            peerConnectionFactory.dispose();
+            peerConnectionFactory = null;
+        }
+        if (eglBase != null) {
+            eglBase.release();
+            eglBase = null;
+        }
+        if (localRenderer != null) {
+            localRenderer.release();
+        }
+        if (signalingSocket != null) {
+            signalingSocket.close(1000, "Activity destroyed");
+            signalingSocket = null;
+        }
+        if (client != null) {
+            client.dispatcher().executorService().shutdown();
+            client = null;
+        }
+
+        // Disable internal WebRTC tracing so background trace logs stop after leaving this screen.
+        try {
+            PeerConnectionFactory.stopInternalTracingCapture();
+            PeerConnectionFactory.shutdownInternalTracer();
+        } catch (Throwable ignored) {
+            // Tracing APIs may vary by WebRTC version.
+        }
     }
 }

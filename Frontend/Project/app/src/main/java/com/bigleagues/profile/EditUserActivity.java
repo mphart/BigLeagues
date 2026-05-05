@@ -11,7 +11,7 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
+import com.bigleagues.base.BaseAuthenticatedActivity;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
@@ -36,7 +36,7 @@ import java.util.Map;
  * Activity for editing user profile information such as username, email, and password.
  * It also provides functionality to delete the user account.
  */
-public class EditUserActivity  extends AppCompatActivity {
+public class EditUserActivity  extends BaseAuthenticatedActivity {
     private EditText usernameEdt, emailEdt, newpswdEdt, oldpswdEdt, addBalanceAmountEdt;
     private Button updateAcBtn, deleteAcBtn, cancelBtn, addBalanceBtn, cashOutBtn, viewBetsBtn;
     private TextView balanceTxt;

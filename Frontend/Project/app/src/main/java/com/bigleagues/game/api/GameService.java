@@ -156,9 +156,28 @@ public class GameService {
                             try {
                                 JSONObject json = response.getJSONObject(i);
                                 long id = json.optLong("id", -1);
+                                String rawId = json.optString("id", "");
                                 String sid = json.optString("streamId", "");
                                 if (sid.isEmpty()) {
                                     sid = json.optString("stream_id", "");
+                                }
+                                if (sid.isEmpty()) {
+                                    JSONObject streamObj = json.optJSONObject("stream");
+                                    if (streamObj != null) {
+                                        sid = streamObj.optString("id", "");
+                                        if (sid.isEmpty()) {
+                                            sid = streamObj.optString("streamId", "");
+                                        }
+                                        if (sid.isEmpty()) {
+                                            sid = streamObj.optString("stream_id", "");
+                                        }
+                                        if (id < 0) {
+                                            id = streamObj.optLong("id", -1);
+                                        }
+                                    }
+                                }
+                                if (sid.isEmpty() && !rawId.isEmpty()) {
+                                    sid = rawId;
                                 }
                                 if (sid.isEmpty() && id >= 0) {
                                     sid = String.valueOf(id);

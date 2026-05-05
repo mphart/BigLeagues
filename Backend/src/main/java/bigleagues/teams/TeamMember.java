@@ -9,33 +9,29 @@ import bigleagues.users.User;
 import jakarta.persistence.*;
 import lombok.*;
 
-enum TeamPermission {
-    OWNER,
-    COACH,
-    PLAYER,
-};
-
-
 @Entity
-@Table(name= "team_members")
+@Table(name = "team_members")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class TeamMember {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
 
-    @ManyToOne
-    @JoinColumn(name= "team_id", nullable=false)
-    private Team team;
+  @ManyToOne
+  @JoinColumn(name = "team_id", nullable = false)
+  private Team team;
 
-    @ManyToOne
-    @JoinColumn(name= "user_id", nullable=false)
-    private User user;
+  @ManyToOne
+  @JoinColumn(name = "user_id", nullable = false)
+  private User user;
 
-    @Column(nullable = false)
-    @Enumerated(EnumType.STRING)
-    private TeamPermission permissionLevel;
+  @Column(nullable = false)
+  private Long permissions;
+
+  public TeamMemberResponseDTO toDTO() {
+    return new TeamMemberResponseDTO(user.getId(), user.getUsername(), permissions);
+  }
 }

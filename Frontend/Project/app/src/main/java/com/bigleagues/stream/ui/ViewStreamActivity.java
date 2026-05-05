@@ -5,13 +5,16 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.View;
-import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.android.volley.AuthFailureError;
+import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.R;
 import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.data.VolleySingleton;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -38,7 +41,12 @@ import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 public class ViewStreamActivity extends AppCompatActivity {
@@ -64,6 +72,13 @@ public class ViewStreamActivity extends AppCompatActivity {
     private long leagueId = -1;
     private String signalingToken = null;
     private String streamId = null;
+    private SessionManager sessionManager;
+    private boolean isWebRtcInitialized = false;
+    private boolean hasConnectStarted = false;
+    private int connectTapCount = 0;
+    private static final String DEBUG_LOG_PATH = "C:\\Users\\Mason\\Desktop\\coms309\\2_sc_7\\Frontend\\Project\\debug-092281.log";
+    private static final String DEBUG_SESSION_ID = "092281";
+    private static final String DEBUG_RUN_ID = "viewstream-pre-fix-1";
 
     // ─── Lifecycle ───────────────────────────────────────────────────────────────
 
@@ -78,6 +93,7 @@ public class ViewStreamActivity extends AppCompatActivity {
         if (streamId != null) {
             streamId = streamId.trim();
         }
+        sessionManager = new SessionManager(this);
 
         remoteRenderer = findViewById(R.id.remoteRenderer);
         statusText      = findViewById(R.id.statusText);
@@ -96,6 +112,14 @@ public class ViewStreamActivity extends AppCompatActivity {
         }
 
         findViewById(R.id.connectButton).setOnClickListener(v -> {
+            if (hasConnectStarted) {
+                return;
+            }
+            hasConnectStarted = true;
+            connectTapCount++;
+            // #region agent log
+            debugLog("H1", "ViewStreamActivity:onConnectTap", "Connect tapped", connectTapCount, streamId, signalingToken, eglBase != null, peerConnection != null);
+            // #endregion
             statusText.setText("Connecting...");
             initWebRTC();
             connectSignaling();
@@ -110,6 +134,9 @@ public class ViewStreamActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        // #region agent log
+        debugLog("H5", "ViewStreamActivity:onDestroy", "onDestroy invoked", connectTapCount, streamId, signalingToken, signalingSocket != null, client != null);
+        // #endregion
         super.onDestroy();
         releaseResources();
     }
@@ -117,26 +144,47 @@ public class ViewStreamActivity extends AppCompatActivity {
     // ─── WebRTC Init ─────────────────────────────────────────────────────────────
 
     private void initWebRTC() {
-        // 1. EGL context for the renderer
-        eglBase = EglBase.create();
-        remoteRenderer.init(eglBase.getEglBaseContext(), null);
-        remoteRenderer.setMirror(false); // remote feed — no mirror
+        if (isWebRtcInitialized) {
+            Log.w("WebRTC", "initWebRTC skipped: renderer already initialized");
+            return;
+        }
 
-        // 2. Initialize the WebRTC engine
-        PeerConnectionFactory.initialize(
-                PeerConnectionFactory.InitializationOptions.builder(getApplicationContext())
-                        .setEnableInternalTracer(true)
-                        .createInitializationOptions()
-        );
+        // #region agent log
+        debugLog("H2", "ViewStreamActivity:initWebRTC:entry", "Entering initWebRTC", connectTapCount, streamId, signalingToken, eglBase != null, peerConnectionFactory != null);
+        // #endregion
+        try {
+            // 1. EGL context for the renderer
+            eglBase = EglBase.create();
+            // #region agent log
+            debugLog("H3", "ViewStreamActivity:initWebRTC:beforeRendererInit", "About to init remoteRenderer", connectTapCount, streamId, signalingToken, true, remoteRenderer != null);
+            // #endregion
+            remoteRenderer.init(eglBase.getEglBaseContext(), null);
+            remoteRenderer.setMirror(false); // remote feed — no mirror
+            isWebRtcInitialized = true;
 
-        // 3. Build factory — viewer only decodes, but factory still needs encoder for SDP negotiation
-        peerConnectionFactory = PeerConnectionFactory.builder()
-                .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglBase.getEglBaseContext(), true, true))
-                .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBase.getEglBaseContext()))
-                .createPeerConnectionFactory();
+            // 2. Initialize the WebRTC engine
+            PeerConnectionFactory.initialize(
+                    PeerConnectionFactory.InitializationOptions.builder(getApplicationContext())
+                            .setEnableInternalTracer(true)
+                            .createInitializationOptions()
+            );
 
-        // 4. Create peer connection — no local tracks added, viewer only receives
-        createPeerConnection();
+            // 3. Build factory — viewer only decodes, but factory still needs encoder for SDP negotiation
+            peerConnectionFactory = PeerConnectionFactory.builder()
+                    .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglBase.getEglBaseContext(), true, true))
+                    .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBase.getEglBaseContext()))
+                    .createPeerConnectionFactory();
+
+            // 4. Create peer connection — no local tracks added, viewer only receives
+            createPeerConnection();
+            // #region agent log
+            debugLog("H4", "ViewStreamActivity:initWebRTC:exit", "initWebRTC completed", connectTapCount, streamId, signalingToken, peerConnectionFactory != null, peerConnection != null);
+            // #endregion
+        } catch (RuntimeException e) {
+            hasConnectStarted = false;
+            isWebRtcInitialized = false;
+            throw e;
+        }
     }
 
     private void createPeerConnection() {
@@ -205,8 +253,57 @@ public class ViewStreamActivity extends AppCompatActivity {
                 .readTimeout(0, TimeUnit.MILLISECONDS)
                 .build();
 
+        JsonObjectRequest req = new JsonObjectRequest(
+                com.android.volley.Request.Method.POST,
+                ApiEndpoints.getViewingTokenUrl(leagueId, streamId),
+                null,
+                response -> {
+                    String token = response.optString("signalingToken", "");
+                    if (token.isEmpty()) {
+                        token = response.optString("token", "");
+                    }
+
+                    if (token.isEmpty()) {
+                        Log.e("Signaling", "Missing signaling token in response: " + response);
+                        runOnUiThread(() -> {
+                            statusText.setText("Failed to fetch stream token. Retrying...");
+                            overlayLayout.setVisibility(View.VISIBLE);
+                        });
+                        new Handler(Looper.getMainLooper()).postDelayed(this::connectSignaling, 2000);
+                        return;
+                    }
+
+                    signalingToken = token;
+                    initWebSocket();
+                },
+                error -> {
+                    Log.e("Signaling", "Token request failed: " + error);
+                    runOnUiThread(() -> {
+                        statusText.setText("Connection failed. Tap to retry.");
+                        overlayLayout.setVisibility(View.VISIBLE);
+                    });
+                    new Handler(Looper.getMainLooper()).postDelayed(this::connectSignaling, 2000);
+                }
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Authorization", "Bearer " + sessionManager.getAccessToken());
+                headers.put("Content-Type", "application/json");
+                return headers;
+            }
+        };
+
+        VolleySingleton.getInstance(this).addToRequestQueue(req);
+    }
+
+    private void initWebSocket() {
+        if (streamId == null || streamId.isEmpty() || signalingToken == null || signalingToken.isEmpty()) {
+            return;
+        }
+
         Request request = new Request.Builder()
-                .url(ApiEndpoints.getViewingTokenUrl(leagueId, streamId))
+                .url(ApiEndpoints.getStreamingUrl(leagueId, streamId, signalingToken))
                 .build();
 
         signalingSocket = client.newWebSocket(request, new WebSocketListener() {
@@ -230,7 +327,8 @@ public class ViewStreamActivity extends AppCompatActivity {
                     statusText.setText("Connection failed. Tap to retry.");
                     overlayLayout.setVisibility(View.VISIBLE);
                 });
-                // Retry after 2 seconds
+
+                // Re-fetch token before reconnect in case token expired.
                 new Handler(Looper.getMainLooper()).postDelayed(
                         () -> connectSignaling(), 2000
                 );
@@ -347,11 +445,51 @@ public class ViewStreamActivity extends AppCompatActivity {
     // ─── Cleanup ─────────────────────────────────────────────────────────────────
 
     private void releaseResources() {
+        // #region agent log
+        debugLog("H5", "ViewStreamActivity:releaseResources", "releaseResources invoked", connectTapCount, streamId, signalingToken, peerConnection != null, eglBase != null);
+        // #endregion
         if (peerConnection != null)        peerConnection.close();
         if (peerConnectionFactory != null) peerConnectionFactory.dispose();
         if (remoteRenderer != null)        remoteRenderer.release();
         if (eglBase != null)               eglBase.release();
         if (signalingSocket != null)       signalingSocket.close(1000, "Activity destroyed");
         if (client != null)                client.dispatcher().executorService().shutdown();
+        isWebRtcInitialized = false;
+        hasConnectStarted = false;
+    }
+
+    private void debugLog(
+            String hypothesisId,
+            String location,
+            String message,
+            int tapCount,
+            String stream,
+            String token,
+            boolean flag1,
+            boolean flag2
+    ) {
+        try {
+            JSONObject data = new JSONObject();
+            data.put("tapCount", tapCount);
+            data.put("streamIdPresent", stream != null && !stream.isEmpty());
+            data.put("tokenPresent", token != null && !token.isEmpty());
+            data.put("flag1", flag1);
+            data.put("flag2", flag2);
+
+            JSONObject payload = new JSONObject();
+            payload.put("sessionId", DEBUG_SESSION_ID);
+            payload.put("runId", DEBUG_RUN_ID);
+            payload.put("hypothesisId", hypothesisId);
+            payload.put("location", location);
+            payload.put("message", message);
+            payload.put("data", data);
+            payload.put("timestamp", System.currentTimeMillis());
+
+            try (FileWriter fw = new FileWriter(new File(DEBUG_LOG_PATH), true)) {
+                fw.write(payload.toString());
+                fw.write("\n");
+            }
+        } catch (JSONException | IOException ignored) {
+        }
     }
 }
