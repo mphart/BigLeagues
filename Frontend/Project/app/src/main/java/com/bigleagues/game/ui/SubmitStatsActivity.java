@@ -29,10 +29,24 @@ import com.bigleagues.game.model.GameStream;
 import com.bigleagues.stream.ui.HostStreamActivity;
 import com.bigleagues.stream.ui.ViewStreamActivity;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 
 public class SubmitStatsActivity extends AppCompatActivity {
+    private static final String DEBUG_LOG_FILE = "debug-092281.log";
+    private static final String DEBUG_WORKSPACE_LOG_PATH = "C:\\Users\\Mason\\Desktop\\coms309\\2_sc_7\\Frontend\\Project\\debug-092281.log";
+    private static final String DEBUG_SESSION_ID = "092281";
+    private static final String DEBUG_RUN_ID = "pre-fix-1";
+    private static final String DEBUG_INGEST_URL = "http://127.0.0.1:7883/ingest/1d5c4f9a-22df-4192-9355-7d2909996d3e";
 
     TextView headingText;
     Button addButton, submitButton, backButton;
@@ -74,6 +88,9 @@ public class SubmitStatsActivity extends AppCompatActivity {
             finish();
             return;
         }
+        // #region agent log
+        debugLog("H1", "SubmitStatsActivity:onCreate", "Entered activity with context ids", gameID, leagueID, null, -1, -1);
+        // #endregion
 
         // Initializing UI components
         bindViews();
@@ -83,6 +100,9 @@ public class SubmitStatsActivity extends AppCompatActivity {
                     @Override
                     public void onSuccess(Game data) {
                         currGame = data;
+                        // #region agent log
+                        debugLog("H2", "SubmitStatsActivity:getGame:onSuccess", "Game loaded and status received", gameID, leagueID, currGame.status, currGame.id, gameStreams.size());
+                        // #endregion
                         updateStreamsSectionVisibility();
                         if ("IN_PROGRESS".equals(currGame.status)) {
                             fetchGameStreams(currGame.id);
@@ -140,12 +160,19 @@ public class SubmitStatsActivity extends AppCompatActivity {
     }
 
     private void fetchGameStreams(long gameId) {
+        // #region agent log
+        debugLog("H3", "SubmitStatsActivity:fetchGameStreams:start", "Fetching streams for game", gameId, leagueID, currGame != null ? currGame.status : null, -1, gameStreams.size());
+        // #endregion
         gameService.getGameStreams(gameId, new GameService.Callback<List<GameStream>>() {
             @Override
             public void onSuccess(List<GameStream> data) {
                 gameStreams.clear();
                 gameStreams.addAll(data);
                 streamsAdapter.notifyDataSetChanged();
+                // #region agent log
+                String firstId = (data != null && !data.isEmpty() && data.get(0) != null) ? data.get(0).streamId : null;
+                debugLog("H4", "SubmitStatsActivity:fetchGameStreams:onSuccess", "Streams callback returned and adapter notified", gameId, leagueID, currGame != null ? currGame.status : null, firstId, gameStreams.size());
+                // #endregion
             }
 
             @Override
@@ -160,6 +187,9 @@ public class SubmitStatsActivity extends AppCompatActivity {
     private void updateStreamsSectionVisibility() {
         boolean show = currGame != null && "IN_PROGRESS".equals(currGame.status);
         streamsSection.setVisibility(show ? View.VISIBLE : View.GONE);
+        // #region agent log
+        debugLog("H5", "SubmitStatsActivity:updateStreamsSectionVisibility", "Evaluated streams section visibility", gameID, leagueID, currGame != null ? currGame.status : null, show, gameStreams.size());
+        // #endregion
     }
 
     private void setOnClickListeners(){
@@ -298,6 +328,72 @@ public class SubmitStatsActivity extends AppCompatActivity {
                 idText = itemView.findViewById(R.id.txt_stream_id);
                 joinButton = itemView.findViewById(R.id.btn_stream_join);
             }
+        }
+    }
+
+    private void debugLog(
+            String hypothesisId,
+            String location,
+            String message,
+            long gameIdValue,
+            long leagueIdValue,
+            String status,
+            Object extra,
+            int streamCount
+    ) {
+        try {
+            JSONObject data = new JSONObject();
+            data.put("gameId", gameIdValue);
+            data.put("leagueId", leagueIdValue);
+            data.put("status", status == null ? JSONObject.NULL : status);
+            data.put("extra", extra == null ? JSONObject.NULL : String.valueOf(extra));
+            data.put("streamCount", streamCount);
+
+            JSONObject payload = new JSONObject();
+            payload.put("sessionId", DEBUG_SESSION_ID);
+            payload.put("runId", DEBUG_RUN_ID);
+            payload.put("hypothesisId", hypothesisId);
+            payload.put("location", location);
+            payload.put("message", message);
+            payload.put("data", data);
+            payload.put("timestamp", System.currentTimeMillis());
+
+            boolean wrote = false;
+            try (FileWriter fw = new FileWriter(new File(DEBUG_WORKSPACE_LOG_PATH), true)) {
+                fw.write(payload.toString());
+                fw.write("\n");
+                wrote = true;
+            } catch (IOException ignored) {
+            }
+            if (!wrote) {
+                try (FileWriter fw = new FileWriter(new File(getFilesDir().getParentFile(), DEBUG_LOG_FILE), true)) {
+                    fw.write(payload.toString());
+                    fw.write("\n");
+                }
+            }
+
+            final String payloadStr = payload.toString();
+            new Thread(() -> {
+                HttpURLConnection conn = null;
+                try {
+                    URL url = new URL(DEBUG_INGEST_URL);
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setRequestMethod("POST");
+                    conn.setRequestProperty("Content-Type", "application/json");
+                    conn.setRequestProperty("X-Debug-Session-Id", DEBUG_SESSION_ID);
+                    conn.setDoOutput(true);
+                    try (OutputStream os = conn.getOutputStream()) {
+                        os.write(payloadStr.getBytes());
+                    }
+                    conn.getResponseCode();
+                } catch (IOException ignored) {
+                } finally {
+                    if (conn != null) {
+                        conn.disconnect();
+                    }
+                }
+            }).start();
+        } catch (JSONException | IOException ignored) {
         }
     }
 }
