@@ -221,10 +221,10 @@ public class MannySystemTest {
             onView(withText("Open")).perform(click());
             onView(withId(R.id.cardLeague)).check(matches(isDisplayed()));
 
-            onView(withId(R.id.cardWatch)).perform(scrollTo(), click());
+            onView(withText("Watch Stream")).perform(scrollTo(), click());
             onView(withText("Watch Stream")).check(matches(isDisplayed()));
             onView(withText("Open")).perform(click());
-            onView(withId(R.id.cardWatch)).check(matches(isDisplayed()));
+            onView(withText("Watch Stream")).check(matches(isDisplayed()));
         }
     }
 

@@ -27,6 +27,7 @@ import com.android.volley.VolleyError;
 import com.bigleagues.auth.LoginActivity;
 import com.bigleagues.auth.SignupActivity;
 import com.bigleagues.bet.BettingService;
+import com.bigleagues.bet.ui.PlaceBetActivity;
 import com.bigleagues.bet.model.Bet;
 import com.bigleagues.bet.model.BettingLine;
 import com.bigleagues.data.SessionManager;
@@ -219,6 +220,18 @@ public class MasonSystemTest {
         assertEquals(Integer.valueOf(-125), line.getTeam1MoneyLine());
         assertEquals(Integer.valueOf(115), line.getTeam2MoneyLine());
         assertEquals(Double.valueOf(20.5), line.getPlayerStatLines().get("55_points"));
+    }
+
+    @Test
+    public void placeBetActivity_parseStatNameFromKey_extractsSuffix() throws Exception {
+        Method parseStatNameFromKey = PlaceBetActivity.class.getDeclaredMethod("parseStatNameFromKey", String.class);
+        parseStatNameFromKey.setAccessible(true);
+
+        assertEquals("points", parseStatNameFromKey.invoke(null, "42_points"));
+        assertEquals("assists", parseStatNameFromKey.invoke(null, "7_assists"));
+        assertEquals("", parseStatNameFromKey.invoke(null, "42"));
+        assertEquals("", parseStatNameFromKey.invoke(null, "bad_"));
+        assertEquals("", parseStatNameFromKey.invoke(null, ""));
     }
 
     @Test

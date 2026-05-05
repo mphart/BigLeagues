@@ -235,8 +235,12 @@ public class BettingService extends Service {
                     long targetTeamId = response.optLong("targetTeamId", -1);
                     long targetPlayerId = response.optLong("targetPlayerId", -1);
 
-                    String playerStatName = response.optString("statName", null);
-                    String playerStatDirection = response.optString("statDirection", null);
+                    String playerStatName = response.has("statName")
+                            ? response.optString("statName", null)
+                            : response.optString("statname", null);
+                    String playerStatDirection = response.has("statDirection")
+                            ? response.optString("statDirection", null)
+                            : response.optString("statdirection", null);
 
                     Bet b;
                     if ("PLAYER_STAT".equals(betType) || playerStatName != null || playerStatDirection != null) {
@@ -305,8 +309,12 @@ public class BettingService extends Service {
                             long teamId = json.optLong("teamId", json.optLong("targetTeamId", -1));
                             long playerId = json.optLong("playerId", json.optLong("targetPlayerId", -1));
 
-                            String playerStatName = json.optString("statName", null);
-                            String playerStatDirection = json.optString("statDirection", null);
+                            String playerStatName = json.has("statName")
+                                    ? json.optString("statName", null)
+                                    : json.optString("statname", null);
+                            String playerStatDirection = json.has("statDirection")
+                                    ? json.optString("statDirection", null)
+                                    : json.optString("statdirection", null);
 
                             Bet b;
                             if ("PLAYER_STAT".equals(betType) || playerStatName != null || playerStatDirection != null) {
