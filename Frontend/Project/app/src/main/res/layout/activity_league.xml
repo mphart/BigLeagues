@@ -94,7 +94,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="Not Implemented"
+                    android:text="Loading games..."
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
@@ -103,7 +103,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Tue, Mar 3 • 7:30 PM • City Field"
+                    android:text=""
                     android:textSize="14sp" />
 
                 <com.google.android.material.button.MaterialButton

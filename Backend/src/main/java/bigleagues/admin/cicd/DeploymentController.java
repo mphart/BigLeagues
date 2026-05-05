@@ -3,6 +3,7 @@ package bigleagues.admin.cicd;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,8 +27,7 @@ import java.io.IOException;
 /**
  * REST controller for triggering CI/CD deployment tasks.
  * Handles branch switching and service restarts.
- * 
- * @author Brady Bangasser
+ * * @author Brady Bangasser
  */
 @RestController
 @Tag(name = "Deployment", description = "Administrative endpoints for CI/CD and system management")
@@ -35,7 +35,9 @@ public class DeploymentController {
 
   private static final Logger logger = LoggerFactory.getLogger(DeploymentController.class);
 
-  private static final String ENV_FILE_PATH = "/opt/bigleague/config.env";
+  @Value("${deploy.env.path:/opt/bigleague/config.env}")
+  private String envFilePath;
+  
   private static final String SERVICE_NAME = "bigleague.service";
 
   private final UserRepository userRepository;
@@ -75,13 +77,13 @@ public class DeploymentController {
       }
 
       String envContent = "GIT_BRANCH=" + branch + "\n";
-      Files.writeString(Paths.get(ENV_FILE_PATH), envContent,
+      
+      Files.writeString(Paths.get(envFilePath), envContent,
           StandardOpenOption.CREATE,
           StandardOpenOption.TRUNCATE_EXISTING);
 
       logger.info("Deployment triggered by {}. New target branch: {}", user.getUsername(), branch);
 
-      // 5. Asynchronous Restart
       new Thread(() -> {
         try {
           logger.info("Initiating systemctl restart in 2 seconds...");

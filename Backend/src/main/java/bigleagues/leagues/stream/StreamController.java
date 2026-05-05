@@ -120,7 +120,7 @@ public class StreamController {
         return ResponseEntity.notFound().build();
       }
 
-      Stream s = new Stream(new UlidFactory().create(), l, Stream.GameStatus.IN_PROGRESS, g.get(), 0L, Instant.now(),
+      Stream s = new Stream(new UlidFactory().create(), l, Stream.GameStatus.IN_PROGRESS, g.get(), user.getId(), 0L, Instant.now(),
               null);
       streamRepository.save(s);
 
@@ -168,7 +168,7 @@ public class StreamController {
       Optional<LeagueMember> lm = leagueMemberRepository.findByLeague_IdAndUser_Id(leagueId, user.getId());
       boolean hasLeaguePermission = lm
               .map(m -> Permissions.check_or(m.getPermissions(),
-                      Permissions.requires(Permissions.Role.CREATE_STREAM, Permissions.Role.MODIFY_LEAGUE)))
+                      Permissions.requires(Permissions.Role.VIEW_STREAM, Permissions.Role.MODIFY_LEAGUE)))
               .orElse(false);
 
       if (!hasGlobalPermission && !hasLeaguePermission) {
@@ -199,6 +199,61 @@ public class StreamController {
               user.getId());
 
       return ResponseEntity.ok(response);
+
+    } catch (SecurityException e) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
+    } catch (IllegalArgumentException e) {
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+    } catch (Exception e) {
+      log.error("POST /league/{}/stream – unexpected error", leagueId, e);
+      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+              .body("Unexpected error occurred while starting stream");
+    }
+  }
+
+  @DeleteMapping("/league/{id}/stream/{sid}")
+  public ResponseEntity<?> deleteLeagueStream(
+          @Parameter(description = "Bearer token – format: 'Bearer <token>'") @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = true) String authHeader,
+          @Parameter(description = "Unique ID of the league to stream for") @PathVariable("id") Long leagueId,
+          @PathVariable("sid") String streamId) {
+
+    try {
+      User user = AccessToken.getUser(userRepository, authHeader, keyService);
+      if (user == null) {
+        log.warn("POST /league/{}/stream – rejected: invalid or expired token", leagueId);
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");
+      }
+
+      boolean hasGlobalPermission = Permissions.check_or(user.getPermissions(),
+              Permissions.requires(Permissions.Role.DELETE_STREAM));
+
+      Optional<Stream> stream = streamRepository.findById(Ulid.from(streamId));
+
+      if (stream.isEmpty()) {
+        return ResponseEntity.notFound().build();
+      }
+
+      boolean isOwner = stream.get().getOwner() != null && user.getId().equals(stream.get().getOwner());
+
+      Optional<LeagueMember> lm = leagueMemberRepository.findByLeague_IdAndUser_Id(leagueId, user.getId());
+      boolean hasLeaguePermission = isOwner ||
+              lm.map(m -> Permissions.check_or(m.getPermissions(),
+                      Permissions.requires(Permissions.Role.DELETE_STREAM)))
+              .orElse(false);
+
+      if (!hasGlobalPermission && !hasLeaguePermission) {
+        log.warn("POST /league/{}/stream – forbidden: user '{}' (id={}) lacks permission", leagueId, user.getUsername(),
+                user.getId());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body("You do not have permission to start a stream for this league");
+      }
+
+      streamRepository.deleteById(Ulid.from(streamId));
+
+      log.info("POST /league/{}/stream – stream started by user '{}' (id={})", leagueId, user.getUsername(),
+              user.getId());
+
+      return ResponseEntity.status(HttpStatus.OK).build();
 
     } catch (SecurityException e) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid Bearer token");

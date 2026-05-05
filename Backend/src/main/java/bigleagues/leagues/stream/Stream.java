@@ -51,6 +51,9 @@ public class Stream {
   @Nullable
   private Game game;
 
+  @Column(nullable = true)
+  private Long owner;
+
   @Column(name = "clock_time", length = 10)
   private Long clockTime;
 
@@ -75,6 +78,7 @@ public class Stream {
       safeId,
       safeLeagueId,
       safeGameId,
+      this.owner,
       this.status,
       this.clockTime,
       this.actualStartTime,

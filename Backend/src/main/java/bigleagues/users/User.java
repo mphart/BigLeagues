@@ -1,9 +1,14 @@
 package bigleagues.users;
 
+import bigleagues.leagues.LeagueMember;
+import bigleagues.teams.TeamMember;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.*;
 import jakarta.persistence.*;
 import lombok.*;
+import bigleagues.auth.RefreshTokenEntity;
+
+import java.util.List;
 
 @Entity
 @Table(name = "users")
@@ -44,8 +49,17 @@ public class User {
 
   private Long permissions = 0L;
 
+  @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+  private List<RefreshTokenEntity> refreshTokens;
+
+  @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+  private List<LeagueMember> leagueMembers;
+
+  @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+  private List<TeamMember> teamMembers;
+
   public User(String name, String username, String email, String state, int zipcode, Long permissions,
-      Password password) {
+    Password password) {
     this.name = name;
     this.username = username;
     this.email = email;

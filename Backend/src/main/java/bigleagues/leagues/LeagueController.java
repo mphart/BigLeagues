@@ -293,7 +293,7 @@ public class LeagueController {
       }
 
       boolean hasGlobalPermission = Permissions.check_or(caller.getPermissions(),
-          Permissions.requires(Permissions.Role.MODIFY_LEAGUE));
+          Permissions.requires(Permissions.Role.LIST_LEAGUES));
       Optional<LeagueMember> callerMembership = leagueMemberRepository.findByLeague_IdAndUser_Id(leagueId,
           caller.getId());
       boolean hasLeaguePermission = callerMembership
