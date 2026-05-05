@@ -98,6 +98,7 @@ public class LoginActivity extends AppCompatActivity {
                         // store the token in session manager
                         String accessToken = SessionManager.parseAccessToken(response);
                         String refreshToken = SessionManager.parseRefreshToken(response);
+                        Log.d("AUTH", "refreshToken is : " + refreshToken);
 
                         if (accessToken == null || accessToken.isEmpty()) {
                             Toast.makeText(getApplicationContext(), "Login response did not include a token", Toast.LENGTH_LONG).show();

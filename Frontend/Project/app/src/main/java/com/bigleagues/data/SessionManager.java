@@ -229,6 +229,7 @@ public class SessionManager {
                     json.optString("access_token", null),
                     json.optString("token", null)
             );
+            Log.d("AUTH", "accessToken is : " + token);
             return token;
         } catch (JSONException e) {
             Log.w(TAG, "Failed to parse access token response", e);
