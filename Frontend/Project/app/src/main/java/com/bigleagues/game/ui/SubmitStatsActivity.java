@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.R;
+import com.bigleagues.bet.BettingService;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.game.adapter.GameStatsAdapter;
 import com.bigleagues.game.api.GameService;
@@ -24,7 +25,9 @@ import com.bigleagues.game.model.Game;
 import com.bigleagues.game.model.GameStat;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class SubmitStatsActivity extends AppCompatActivity {
 
@@ -36,6 +39,7 @@ public class SubmitStatsActivity extends AppCompatActivity {
 
     GameStatsService statService;
     GameService gameService;
+    BettingService bettingService;
     SessionManager sessionManager;
     Game currGame;
 
@@ -44,6 +48,8 @@ public class SubmitStatsActivity extends AppCompatActivity {
     long gameID;
     long leagueID;
     long currentUserId;
+    private final List<String> requiredStats = new ArrayList<>();
+    private boolean requiredStatsLoaded = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,6 +58,7 @@ public class SubmitStatsActivity extends AppCompatActivity {
 
         statService = new GameStatsService(this);
         gameService = new GameService(this);
+        bettingService = new BettingService(this);
         sessionManager = new SessionManager(this);
         statsList = new ArrayList<GameStat>();
         gameID = getIntent().getLongExtra("GAME_ID", -1);
@@ -77,6 +84,31 @@ public class SubmitStatsActivity extends AppCompatActivity {
                         startActivity(intent);
                     }
                 });
+
+        bettingService.getRequiredStatsForGame(gameID, new BettingService.Callback<List<String>>() {
+            @Override
+            public void onSuccess(List<String> data) {
+                requiredStats.clear();
+                if (data != null) {
+                    for (String stat : data) {
+                        if (stat != null && !stat.trim().isEmpty()) {
+                            requiredStats.add(stat.trim());
+                        }
+                    }
+                }
+                requiredStatsLoaded = true;
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                requiredStatsLoaded = false;
+                Toast.makeText(
+                        SubmitStatsActivity.this,
+                        "Failed to load required close-match stats: " + message,
+                        Toast.LENGTH_SHORT
+                ).show();
+            }
+        });
 
         // Initializing UI components
         bindViews();
@@ -125,6 +157,25 @@ public class SubmitStatsActivity extends AppCompatActivity {
         submitButton.setOnClickListener(new View.OnClickListener(){
             @Override
             public void onClick(View view) {
+                if (!requiredStatsLoaded) {
+                    Toast.makeText(
+                            SubmitStatsActivity.this,
+                            "Required stats have not loaded yet.",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                    return;
+                }
+
+                List<String> missing = findMissingRequiredStats();
+                if (!missing.isEmpty()) {
+                    Toast.makeText(
+                            SubmitStatsActivity.this,
+                            "Missing required stats: " + joinStats(missing),
+                            Toast.LENGTH_LONG
+                    ).show();
+                    return;
+                }
+
                 statService.createStat(statsList, new GameStatsService.Callback<Long>(){
                     @Override
                     public void onSuccess(Long data) {
@@ -184,5 +235,33 @@ public class SubmitStatsActivity extends AppCompatActivity {
                 statContainer.getAdapter().notifyItemInserted(statsList.size() - 1);
             }
         });
+    }
+
+    private List<String> findMissingRequiredStats() {
+        Set<String> submitted = new HashSet<>();
+        for (GameStat stat : statsList) {
+            if (stat != null && stat.statname != null) {
+                submitted.add(stat.statname.trim());
+            }
+        }
+
+        List<String> missing = new ArrayList<>();
+        for (String required : requiredStats) {
+            if (!submitted.contains(required)) {
+                missing.add(required);
+            }
+        }
+        return missing;
+    }
+
+    private String joinStats(List<String> stats) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < stats.size(); i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            sb.append(stats.get(i));
+        }
+        return sb.toString();
     }
 }

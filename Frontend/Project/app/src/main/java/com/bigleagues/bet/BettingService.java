@@ -7,6 +7,7 @@ import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.toolbox.JsonObjectRequest;
+import com.android.volley.toolbox.StringRequest;
 import com.bigleagues.Service;
 import com.bigleagues.bet.model.Bet;
 import com.bigleagues.bet.model.BettingLine;
@@ -15,6 +16,7 @@ import com.bigleagues.data.StatusCode;
 import com.bigleagues.data.VolleySingleton;
 
 import org.json.JSONException;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
@@ -294,6 +296,81 @@ public class BettingService extends Service {
 
         // Adding request to the Volley request queue
         VolleySingleton.getInstance(ctx).addToRequestQueue(jsonArrReq);
+    }
+
+    private static List<String> parseRequiredStatsArray(JSONArray arr) {
+        List<String> required = new ArrayList<>();
+        if (arr == null) {
+            return required;
+        }
+
+        for (int i = 0; i < arr.length(); i++) {
+            String s = arr.optString(i, "").trim();
+            if (!s.isEmpty() && !required.contains(s)) {
+                required.add(s);
+            }
+        }
+        return required;
+    }
+
+    private static List<String> parseRequiredStatsObject(JSONObject obj) {
+        List<String> required = new ArrayList<>();
+        if (obj == null) {
+            return required;
+        }
+
+        JSONArray direct = obj.optJSONArray("requiredStats");
+        if (direct == null) {
+            direct = obj.optJSONArray("required_stats");
+        }
+        if (direct == null) {
+            direct = obj.optJSONArray("stats");
+        }
+        required.addAll(parseRequiredStatsArray(direct));
+
+        return required;
+    }
+
+    /**
+     * Fetches the list of stat names that must be submitted before a game can be settled/closed.
+     */
+    public void getRequiredStatsForGame(long gameId, Callback<List<String>> cb) {
+        StringRequest req = new StringRequest(
+                Request.Method.GET,
+                ApiEndpoints.POST_SETTLE_BETS + gameId,
+                response -> {
+                    Log.d("Volley Response", response);
+                    try {
+                        List<String> required;
+                        String trimmed = response == null ? "" : response.trim();
+                        if (trimmed.startsWith("[")) {
+                            required = parseRequiredStatsArray(new JSONArray(trimmed));
+                        } else if (trimmed.startsWith("{")) {
+                            required = parseRequiredStatsObject(new JSONObject(trimmed));
+                        } else {
+                            cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "Unexpected required stats response");
+                            return;
+                        }
+                        cb.onSuccess(required);
+                    } catch (JSONException e) {
+                        cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON Error in BettingService.getRequiredStatsForGame()");
+                    }
+                },
+                error -> {
+                    Log.e("Volley Error", error.toString());
+                    cb.onError(
+                            error.networkResponse == null ? StatusCode.UNKNOWN.getCode() : error.networkResponse.statusCode,
+                            parseError(error)
+                    );
+                }
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(ctx).addToRequestQueue(req);
     }
 
 }
