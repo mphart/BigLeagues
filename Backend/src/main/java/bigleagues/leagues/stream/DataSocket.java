@@ -20,6 +20,7 @@ import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonDeserializer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
@@ -142,13 +143,26 @@ public class DataSocket {
         case WEBRTC_ANSWER:
         case WEBRTC_ICE_CANDIDATE: {
           JsonNode payloadNode = message.getPayload();
-          if (payloadNode != null && payloadNode.has("targetSessionId")) {
-            String targetId = payloadNode.get("targetSessionId").asText();
+          if (payloadNode == null || !payloadNode.isObject()) {
+            logger.warn("WebRTC signaling payload missing/invalid from session {}", session.getId());
+            break;
+          }
+
+          ObjectNode outgoingPayload = ((ObjectNode) payloadNode).deepCopy();
+          outgoingPayload.put("senderSessionId", session.getId());
+
+          Data outgoing = new Data();
+          outgoing.setId(message.getId());
+          outgoing.setType(message.getType());
+          outgoing.setPayload(outgoingPayload);
+
+          if (outgoingPayload.hasNonNull("targetSessionId")) {
+            String targetId = outgoingPayload.get("targetSessionId").asText();
             boolean targetFound = false;
 
             for (Session s : ss) {
               if (s.isOpen() && s.getId().equals(targetId)) {
-                s.getAsyncRemote().sendObject(message);
+                s.getAsyncRemote().sendObject(outgoing);
                 targetFound = true;
                 break;
               }
@@ -157,7 +171,11 @@ public class DataSocket {
               logger.debug("WebRTC target session {} not found in stream {}", targetId, streamId);
             }
           } else {
-            logger.warn("WebRTC signaling message missing targetSessionId from session {}", session.getId());
+            for (Session s : ss) {
+              if (s.isOpen() && !s.getId().equals(session.getId())) {
+                s.getAsyncRemote().sendObject(outgoing);
+              }
+            }
           }
           break;
         }

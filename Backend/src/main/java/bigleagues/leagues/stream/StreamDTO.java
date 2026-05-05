@@ -8,6 +8,7 @@ public record StreamDTO(
     String id,
     String leagueId,
     String gameId,
+    Long owner,
 
     GameStatus status,
     Long clockTime,
