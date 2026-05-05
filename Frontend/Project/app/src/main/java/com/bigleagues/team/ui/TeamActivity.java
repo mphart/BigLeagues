@@ -19,6 +19,9 @@ import com.bigleagues.team.TeamService;
 import com.bigleagues.team.model.Team;
 import com.google.android.material.button.MaterialButton;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Activity for displaying details about a specific team.
  */
@@ -26,7 +29,7 @@ public class TeamActivity extends BaseAuthenticatedActivity {
     public static final String EXTRA_TEAM_ID = "TEAM_ID";
     public static final String EXTRA_TEAM_NAME = "TEAM_NAME";
 
-    private TextView tvTeamName, tvTeamSport, tvTeamLeague, tvTeamStatus;
+    private TextView tvTeamName, tvTeamSport, tvTeamLeague, tvTeamStatus, tvTeamMembers;
     private MaterialButton btnJoinTeam, btnEditTeam, btnTeamChat;
     private TeamService service;
     private SessionManager sessionManager;
@@ -66,6 +69,7 @@ public class TeamActivity extends BaseAuthenticatedActivity {
         tvTeamSport = findViewById(R.id.tvTeamSport);
         tvTeamLeague = findViewById(R.id.tvTeamLeague);
         tvTeamStatus = findViewById(R.id.tvTeamStatus);
+        tvTeamMembers = findViewById(R.id.tvTeamMembers);
         btnJoinTeam = findViewById(R.id.btnJoinTeam);
         btnEditTeam = findViewById(R.id.btnEditTeam);
         btnTeamChat = findViewById(R.id.btnTeamChat);
@@ -192,6 +196,7 @@ public class TeamActivity extends BaseAuthenticatedActivity {
         tvTeamSport.setText("Sport: Loading...");
         tvTeamLeague.setText("League: Loading...");
         tvTeamStatus.setText("Loading team...");
+        tvTeamMembers.setText("Members: Loading...");
     }
 
     /**
@@ -203,6 +208,45 @@ public class TeamActivity extends BaseAuthenticatedActivity {
         tvTeamSport.setText("Sport: " + (team.sport != null ? team.sport : "N/A"));
         tvTeamLeague.setText("League ID: " + (team.leagueId != null ? team.leagueId : "N/A"));
         tvTeamStatus.setText("Team ID: " + (team.id != null ? team.id : "N/A"));
+        loadTeamMembers(team);
+    }
+
+    private void loadTeamMembers(Team team) {
+        if (team == null || team.id == null) {
+            tvTeamMembers.setText("Members: Unavailable");
+            return;
+        }
+
+        service.getTeamMembers(team.id, new TeamService.Callback<List<com.bigleagues.league.model.User>>() {
+            @Override
+            public void onSuccess(List<com.bigleagues.league.model.User> users) {
+                List<String> names = new ArrayList<>();
+                if (users != null) {
+                    for (com.bigleagues.league.model.User user : users) {
+                        if (user == null) continue;
+                        if (user.username != null && !user.username.trim().isEmpty()) {
+                            names.add(user.username.trim());
+                        } else if (user.name != null && !user.name.trim().isEmpty()) {
+                            names.add(user.name.trim());
+                        } else if (user.id != null) {
+                            names.add("User #" + user.id);
+                        }
+                    }
+                }
+
+                if (names.isEmpty()) {
+                    tvTeamMembers.setText("Members: No members found");
+                } else {
+                    tvTeamMembers.setText("Members: " + android.text.TextUtils.join(", ", names));
+                }
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                Log.w("TEAM_MEMBERS_GET", "Failed to load members for team " + team.id + " status=" + statusCode + " message=" + message);
+                tvTeamMembers.setText("Members: Unable to load");
+            }
+        });
     }
 }
 

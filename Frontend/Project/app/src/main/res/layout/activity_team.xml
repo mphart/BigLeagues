@@ -63,6 +63,14 @@
                     android:text="Loading team..."
                     android:textSize="14sp" />
 
+                <TextView
+                    android:id="@+id/tvTeamMembers"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Members: Loading..."
+                    android:textSize="14sp" />
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

@@ -138,14 +138,8 @@ public class LeagueTeamsActivity extends BaseAuthenticatedActivity {
                 teamService.getTeam(teamId, new TeamService.Callback<Team>() {
                     @Override
                     public void onSuccess(Team fullTeam) {
-                        if (fullTeam != null) {
-                            enriched.set(index, mergeTeam(team, fullTeam));
-                            detailSuccess.incrementAndGet();
-                            Log.d("LEAGUE_TEAMS_UI", "Enriched via id teamId=" + teamId);
-                        }
-                        if (completed.incrementAndGet() == total) {
-                            onEnrichmentComplete(enriched, detailSuccess.get());
-                        }
+                        Team merged = fullTeam != null ? mergeTeam(team, fullTeam) : team;
+                        loadMembersForTeam(merged, index, enriched, completed, total, detailSuccess, "id", String.valueOf(teamId));
                     }
 
                     @Override
@@ -164,14 +158,8 @@ public class LeagueTeamsActivity extends BaseAuthenticatedActivity {
                 teamService.getTeamByName(teamName, new TeamService.Callback<Team>() {
                     @Override
                     public void onSuccess(Team fullTeam) {
-                        if (fullTeam != null) {
-                            enriched.set(index, mergeTeam(team, fullTeam));
-                            detailSuccess.incrementAndGet();
-                            Log.d("LEAGUE_TEAMS_UI", "Enriched via name teamName=" + teamName);
-                        }
-                        if (completed.incrementAndGet() == total) {
-                            onEnrichmentComplete(enriched, detailSuccess.get());
-                        }
+                        Team merged = fullTeam != null ? mergeTeam(team, fullTeam) : team;
+                        loadMembersForTeam(merged, index, enriched, completed, total, detailSuccess, "name", teamName);
                     }
 
                     @Override
@@ -189,6 +177,53 @@ public class LeagueTeamsActivity extends BaseAuthenticatedActivity {
                 onEnrichmentComplete(enriched, detailSuccess.get());
             }
         }
+    }
+
+    private void loadMembersForTeam(
+            Team baseTeam,
+            int index,
+            List<Team> enriched,
+            AtomicInteger completed,
+            int total,
+            AtomicInteger detailSuccess,
+            String via,
+            String key
+    ) {
+        if (baseTeam == null || baseTeam.id == null) {
+            enriched.set(index, baseTeam);
+            if (baseTeam != null) {
+                detailSuccess.incrementAndGet();
+            }
+            Log.d("LEAGUE_TEAMS_UI", "Enriched via " + via + " " + key + " (no team id for members endpoint)");
+            if (completed.incrementAndGet() == total) {
+                onEnrichmentComplete(enriched, detailSuccess.get());
+            }
+            return;
+        }
+
+        long teamId = baseTeam.id;
+        teamService.getTeamMembers(teamId, new TeamService.Callback<List<com.bigleagues.league.model.User>>() {
+            @Override
+            public void onSuccess(List<com.bigleagues.league.model.User> users) {
+                baseTeam.members = users;
+                enriched.set(index, baseTeam);
+                detailSuccess.incrementAndGet();
+                Log.d("LEAGUE_TEAMS_UI", "Enriched via " + via + " " + key + " with members count=" + (users != null ? users.size() : 0));
+                if (completed.incrementAndGet() == total) {
+                    onEnrichmentComplete(enriched, detailSuccess.get());
+                }
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                enriched.set(index, baseTeam);
+                detailSuccess.incrementAndGet();
+                Log.w("LEAGUE_TEAMS_UI", "Members fetch failed teamId=" + teamId + " status=" + statusCode + " message=" + message);
+                if (completed.incrementAndGet() == total) {
+                    onEnrichmentComplete(enriched, detailSuccess.get());
+                }
+            }
+        });
     }
 
     private Team mergeTeam(Team base, Team detailed) {

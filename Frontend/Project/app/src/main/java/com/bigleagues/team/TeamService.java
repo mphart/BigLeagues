@@ -11,6 +11,7 @@ import com.android.volley.toolbox.StringRequest;
 import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.data.VolleySingleton;
+import com.bigleagues.league.model.User;
 import com.bigleagues.team.model.Team;
 import com.google.gson.Gson;
 
@@ -362,6 +363,48 @@ public class TeamService {
                 response -> {
                     Log.d("TEAM_MEMBER_ADD", "Added user " + userId + " to team " + teamId);
                     cb.onSuccess(null);
+                },
+                error -> cb.onError(
+                        error.networkResponse != null ? error.networkResponse.statusCode : -1,
+                        parseError(error)
+                )
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(ctx).addToRequestQueue(request);
+    }
+
+    /**
+     * Fetches all members of a team.
+     * Backend route: GET /team/{teamId}/members
+     * @param teamId The team ID.
+     * @param cb Callback to handle the list of members.
+     */
+    public void getTeamMembers(long teamId, Callback<List<User>> cb) {
+        String url = ApiEndpoints.BASE_URL + ApiEndpoints.PORT + ApiEndpoints.TEAM + "/" + teamId + "/members";
+
+        JsonArrayRequest request = new JsonArrayRequest(
+                Request.Method.GET,
+                url,
+                null,
+                response -> {
+                    List<User> users = new ArrayList<>();
+                    for (int i = 0; i < response.length(); i++) {
+                        JSONObject obj = response.optJSONObject(i);
+                        if (obj == null) {
+                            continue;
+                        }
+                        User user = gson.fromJson(obj.toString(), User.class);
+                        if (user != null) {
+                            users.add(user);
+                        }
+                    }
+                    Log.d("TEAM_MEMBERS_GET", "teamId=" + teamId + " count=" + users.size());
+                    cb.onSuccess(users);
                 },
                 error -> cb.onError(
                         error.networkResponse != null ? error.networkResponse.statusCode : -1,
