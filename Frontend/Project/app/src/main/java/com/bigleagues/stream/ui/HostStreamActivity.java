@@ -396,6 +396,13 @@ public class HostStreamActivity extends AppCompatActivity {
                     localSessionId = payload.optString("sessionId", null);
                     break;
 
+                case "join":
+                    viewerSessionId = payload.optString("senderSessionId", viewerSessionId);
+                    if (isStreaming && viewerSessionId != null && !viewerSessionId.isEmpty()) {
+                        createAndSendOffer(viewerSessionId);
+                    }
+                    break;
+
                 case "answer":
                     // Viewer's answer to our offer — set as remote description
                     viewerSessionId = payload.optString("senderSessionId", viewerSessionId);
@@ -442,28 +449,7 @@ public class HostStreamActivity extends AppCompatActivity {
             return;
         }
 
-        // Create and send SDP offer — this kicks off the WebRTC handshake
-        MediaConstraints constraints = new MediaConstraints();
-        constraints.mandatory.add(new MediaConstraints.KeyValuePair("OfferToReceiveAudio", "false"));
-        constraints.mandatory.add(new MediaConstraints.KeyValuePair("OfferToReceiveVideo", "false"));
-
-        peerConnection.createOffer(new SdpObserver() {
-            @Override
-            public void onCreateSuccess(SessionDescription sdp) {
-                peerConnection.setLocalDescription(simpleSdpObserver("setLocalDesc"), sdp);
-                JSONObject payload = sdpToJson(sdp);
-                if (viewerSessionId != null && !viewerSessionId.isEmpty()) {
-                    try {
-                        payload.put("targetSessionId", viewerSessionId);
-                    } catch (JSONException ignored) {
-                    }
-                }
-                sendSignalingMessage("offer", payload);
-            }
-            @Override public void onSetSuccess() {}
-            @Override public void onCreateFailure(String s) { Log.e("WebRTC", "Offer failed: " + s); }
-            @Override public void onSetFailure(String s)    { Log.e("WebRTC", "Set SDP failed: " + s); }
-        }, constraints);
+        createAndSendOffer(viewerSessionId);
 
         isStreaming = true;
         recordButton.setText("Stop Streaming");
@@ -473,6 +459,31 @@ public class HostStreamActivity extends AppCompatActivity {
         isStreaming = false;
         recordButton.setText("Start Streaming");
         sendSignalingMessage("stop", new JSONObject());
+    }
+
+    private void createAndSendOffer(String targetSessionId) {
+        // Create and send SDP offer — this kicks off (or refreshes) the WebRTC handshake.
+        MediaConstraints constraints = new MediaConstraints();
+        constraints.mandatory.add(new MediaConstraints.KeyValuePair("OfferToReceiveAudio", "false"));
+        constraints.mandatory.add(new MediaConstraints.KeyValuePair("OfferToReceiveVideo", "false"));
+
+        peerConnection.createOffer(new SdpObserver() {
+            @Override
+            public void onCreateSuccess(SessionDescription sdp) {
+                peerConnection.setLocalDescription(simpleSdpObserver("setLocalDesc"), sdp);
+                JSONObject payload = sdpToJson(sdp);
+                if (targetSessionId != null && !targetSessionId.isEmpty()) {
+                    try {
+                        payload.put("targetSessionId", targetSessionId);
+                    } catch (JSONException ignored) {
+                    }
+                }
+                sendSignalingMessage("offer", payload);
+            }
+            @Override public void onSetSuccess() {}
+            @Override public void onCreateFailure(String s) { Log.e("WebRTC", "Offer failed: " + s); }
+            @Override public void onSetFailure(String s)    { Log.e("WebRTC", "Set SDP failed: " + s); }
+        }, constraints);
     }
 
     // ─── Helpers ─────────────────────────────────────────────────────────────────

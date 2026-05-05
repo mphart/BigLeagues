@@ -180,8 +180,25 @@ public class DataSocket {
           break;
         }
         case JOIN: {
-          // JOIN is handled implicitly by @OnOpen — nothing to do here
-          logger.debug("Received JOIN message from session {} (already connected)", session.getId());
+          ObjectNode joinPayload = mapper.createObjectNode();
+          JsonNode incomingPayload = message.getPayload();
+          if (incomingPayload != null && incomingPayload.isObject()) {
+            joinPayload.setAll((ObjectNode) incomingPayload);
+          }
+          joinPayload.put("senderSessionId", session.getId());
+
+          Data outgoing = new Data();
+          outgoing.setId(message.getId());
+          outgoing.setType(message.getType());
+          outgoing.setPayload(joinPayload);
+
+          for (Session s : ss) {
+            if (s.isOpen() && !s.getId().equals(session.getId())) {
+              s.getAsyncRemote().sendObject(outgoing);
+            }
+          }
+
+          logger.debug("Relayed JOIN from session {} to {} peers", session.getId(), Math.max(ss.size() - 1, 0));
           break;
         }
         default: {
