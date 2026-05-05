@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_navy">#072445</color>
+    <color name="brand_navy_deep">#000812</color>
+    <color name="brand_blue">#48A8FF</color>
+    <color name="brand_blue_bright">#66C2FF</color>
+    <color name="brand_blue_light">#0D345F</color>
+    <color name="brand_silver">#DCE4EF</color>
+    <color name="brand_silver_dark">#99A7B7</color>
+
+    <color name="app_background">#030812</color>
+    <color name="app_surface">#07111F</color>
+    <color name="app_surface_variant">#10243A</color>
+    <color name="app_surface_container">#0B1A2B</color>
+    <color name="app_outline">#43556A</color>
+    <color name="app_on_surface">#EAF2FA</color>
+    <color name="app_on_surface_variant">#B8C7D8</color>
+    <color name="bottom_nav_active_indicator">#163E67</color>
+
+    <color name="app_success">#6ED7A6</color>
+    <color name="app_danger">#FFB4AB</color>
+    <color name="app_on_accent">#001126</color>
+
+    <color name="red">@color/app_danger</color>
+    <color name="lime">@color/app_success</color>
+    <color name="blue">@color/brand_blue</color>
+
+    <color name="stream_overlay">#E6000812</color>
+    <color name="stream_scrim">#CC000000</color>
+    <color name="stream_live">#FF535A</color>
+
+    <color name="welcome_panel_fill">#D9000A18</color>
+    <color name="welcome_panel_stroke">#8BD7DEE8</color>
+    <color name="welcome_action_fill">#E6046FD8</color>
+    <color name="welcome_action_fill_pressed">#FF159BFF</color>
+    <color name="welcome_action_stroke">#BFD7DEE8</color>
+    <color name="welcome_action_text">#FFFFFFFF</color>
+    <color name="welcome_action_text_secondary">#FF88CBFF</color>
+    <color name="welcome_caption_text">#E8EAF2FA</color>
+    <color name="welcome_heading_text">#FFDCE4EF</color>
+</resources>

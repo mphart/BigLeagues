@@ -16,7 +16,7 @@ import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.data.ApiEndpoints;
-import com.bigleagues.profile.EditUserActivity;
+import com.bigleagues.data.PermissionBits;
 import com.bigleagues.R;
 import com.bigleagues.data.VolleySingleton;
 
@@ -36,7 +36,6 @@ public class SignupActivity extends AppCompatActivity {
     private Button createAcBtn, loginAcBtn;
     private EditText usernameText, emailText, fNameText, lNameText, zipcodeText, passText, repeatPassText;
     private Spinner stateDrop;
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -137,7 +136,7 @@ public class SignupActivity extends AppCompatActivity {
             body.put("email", emailText.getText().toString().trim());
             body.put("state", stateDrop.getSelectedItem().toString());
             body.put("password", passText.getText().toString());
-            body.put("permissions", 1);
+            body.put("permissions", PermissionBits.BASIC_PERMISSIONS);
 
             int zipcode = Integer.parseInt(zipcodeText.getText().toString().trim());
             body.put("zipcode", zipcode);

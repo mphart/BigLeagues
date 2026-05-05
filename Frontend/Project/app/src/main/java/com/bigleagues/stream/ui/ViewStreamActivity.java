@@ -41,9 +41,6 @@ import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 
-import java.io.File;
-import java.io.FileWriter;
-import java.io.IOException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -75,10 +72,6 @@ public class ViewStreamActivity extends AppCompatActivity {
     private SessionManager sessionManager;
     private boolean isWebRtcInitialized = false;
     private boolean hasConnectStarted = false;
-    private int connectTapCount = 0;
-    private static final String DEBUG_LOG_PATH = "C:\\Users\\Mason\\Desktop\\coms309\\2_sc_7\\Frontend\\Project\\debug-092281.log";
-    private static final String DEBUG_SESSION_ID = "092281";
-    private static final String DEBUG_RUN_ID = "viewstream-pre-fix-1";
 
     // ─── Lifecycle ───────────────────────────────────────────────────────────────
 
@@ -116,10 +109,6 @@ public class ViewStreamActivity extends AppCompatActivity {
                 return;
             }
             hasConnectStarted = true;
-            connectTapCount++;
-            // #region agent log
-            debugLog("H1", "ViewStreamActivity:onConnectTap", "Connect tapped", connectTapCount, streamId, signalingToken, eglBase != null, peerConnection != null);
-            // #endregion
             statusText.setText("Connecting...");
             initWebRTC();
             connectSignaling();
@@ -134,9 +123,6 @@ public class ViewStreamActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        // #region agent log
-        debugLog("H5", "ViewStreamActivity:onDestroy", "onDestroy invoked", connectTapCount, streamId, signalingToken, signalingSocket != null, client != null);
-        // #endregion
         super.onDestroy();
         releaseResources();
     }
@@ -149,15 +135,9 @@ public class ViewStreamActivity extends AppCompatActivity {
             return;
         }
 
-        // #region agent log
-        debugLog("H2", "ViewStreamActivity:initWebRTC:entry", "Entering initWebRTC", connectTapCount, streamId, signalingToken, eglBase != null, peerConnectionFactory != null);
-        // #endregion
         try {
             // 1. EGL context for the renderer
             eglBase = EglBase.create();
-            // #region agent log
-            debugLog("H3", "ViewStreamActivity:initWebRTC:beforeRendererInit", "About to init remoteRenderer", connectTapCount, streamId, signalingToken, true, remoteRenderer != null);
-            // #endregion
             remoteRenderer.init(eglBase.getEglBaseContext(), null);
             remoteRenderer.setMirror(false); // remote feed — no mirror
             isWebRtcInitialized = true;
@@ -177,9 +157,6 @@ public class ViewStreamActivity extends AppCompatActivity {
 
             // 4. Create peer connection — no local tracks added, viewer only receives
             createPeerConnection();
-            // #region agent log
-            debugLog("H4", "ViewStreamActivity:initWebRTC:exit", "initWebRTC completed", connectTapCount, streamId, signalingToken, peerConnectionFactory != null, peerConnection != null);
-            // #endregion
         } catch (RuntimeException e) {
             hasConnectStarted = false;
             isWebRtcInitialized = false;
@@ -225,10 +202,12 @@ public class ViewStreamActivity extends AppCompatActivity {
                         case FAILED:
                             statusText.setText("Connection failed. Tap to retry.");
                             overlayLayout.setVisibility(View.VISIBLE);
+                            hasConnectStarted = false;
                             break;
                         case DISCONNECTED:
                             statusText.setText("Stream ended.");
                             overlayLayout.setVisibility(View.VISIBLE);
+                            hasConnectStarted = false;
                             break;
                     }
                 });
@@ -268,6 +247,7 @@ public class ViewStreamActivity extends AppCompatActivity {
                         runOnUiThread(() -> {
                             statusText.setText("Failed to fetch stream token. Retrying...");
                             overlayLayout.setVisibility(View.VISIBLE);
+                            hasConnectStarted = false;
                         });
                         new Handler(Looper.getMainLooper()).postDelayed(this::connectSignaling, 2000);
                         return;
@@ -281,6 +261,7 @@ public class ViewStreamActivity extends AppCompatActivity {
                     runOnUiThread(() -> {
                         statusText.setText("Connection failed. Tap to retry.");
                         overlayLayout.setVisibility(View.VISIBLE);
+                        hasConnectStarted = false;
                     });
                     new Handler(Looper.getMainLooper()).postDelayed(this::connectSignaling, 2000);
                 }
@@ -326,6 +307,7 @@ public class ViewStreamActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     statusText.setText("Connection failed. Tap to retry.");
                     overlayLayout.setVisibility(View.VISIBLE);
+                    hasConnectStarted = false;
                 });
 
                 // Re-fetch token before reconnect in case token expired.
@@ -445,9 +427,6 @@ public class ViewStreamActivity extends AppCompatActivity {
     // ─── Cleanup ─────────────────────────────────────────────────────────────────
 
     private void releaseResources() {
-        // #region agent log
-        debugLog("H5", "ViewStreamActivity:releaseResources", "releaseResources invoked", connectTapCount, streamId, signalingToken, peerConnection != null, eglBase != null);
-        // #endregion
         if (peerConnection != null)        peerConnection.close();
         if (peerConnectionFactory != null) peerConnectionFactory.dispose();
         if (remoteRenderer != null)        remoteRenderer.release();
@@ -456,40 +435,5 @@ public class ViewStreamActivity extends AppCompatActivity {
         if (client != null)                client.dispatcher().executorService().shutdown();
         isWebRtcInitialized = false;
         hasConnectStarted = false;
-    }
-
-    private void debugLog(
-            String hypothesisId,
-            String location,
-            String message,
-            int tapCount,
-            String stream,
-            String token,
-            boolean flag1,
-            boolean flag2
-    ) {
-        try {
-            JSONObject data = new JSONObject();
-            data.put("tapCount", tapCount);
-            data.put("streamIdPresent", stream != null && !stream.isEmpty());
-            data.put("tokenPresent", token != null && !token.isEmpty());
-            data.put("flag1", flag1);
-            data.put("flag2", flag2);
-
-            JSONObject payload = new JSONObject();
-            payload.put("sessionId", DEBUG_SESSION_ID);
-            payload.put("runId", DEBUG_RUN_ID);
-            payload.put("hypothesisId", hypothesisId);
-            payload.put("location", location);
-            payload.put("message", message);
-            payload.put("data", data);
-            payload.put("timestamp", System.currentTimeMillis());
-
-            try (FileWriter fw = new FileWriter(new File(DEBUG_LOG_PATH), true)) {
-                fw.write(payload.toString());
-                fw.write("\n");
-            }
-        } catch (JSONException | IOException ignored) {
-        }
     }
 }

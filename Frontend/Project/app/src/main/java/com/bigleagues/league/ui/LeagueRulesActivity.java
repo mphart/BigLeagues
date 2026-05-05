@@ -17,6 +17,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.R;
+import com.bigleagues.data.PermissionBits;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.league.RuleService;
 import com.bigleagues.league.adapter.LeagueRulesAdapter;
 import com.bigleagues.league.model.LeagueRule;
@@ -41,6 +43,7 @@ public class LeagueRulesActivity extends BaseAuthenticatedActivity {
     private MaterialButton btnAddRule;
     private LeagueRulesAdapter rulesAdapter;
     private RuleService ruleService;
+    private SessionManager sessionManager;
     private final List<LeagueRule> currentRules = new ArrayList<>();
 
     private long leagueId;
@@ -49,6 +52,7 @@ public class LeagueRulesActivity extends BaseAuthenticatedActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_league_rules);
+        sessionManager = new SessionManager(this);
 
         leagueId = getIntent().getLongExtra(EXTRA_LEAGUE_ID, -1);
         if (leagueId == -1) {
@@ -70,6 +74,9 @@ public class LeagueRulesActivity extends BaseAuthenticatedActivity {
 
         tvSubtitle.setText(!TextUtils.isEmpty(leagueName) ? leagueName : getString(R.string.league_rules_title));
 
+        boolean canModifyRules = sessionManager.hasPermission(PermissionBits.Role.MODIFY_LEAGUE_RULES);
+        btnAddRule.setVisibility(canModifyRules ? View.VISIBLE : View.GONE);
+
         rulesAdapter = new LeagueRulesAdapter(new LeagueRulesAdapter.Listener() {
             @Override
             public void onEdit(@NonNull LeagueRule rule) {
@@ -80,7 +87,7 @@ public class LeagueRulesActivity extends BaseAuthenticatedActivity {
             public void onDelete(@NonNull LeagueRule rule) {
                 confirmDelete(rule);
             }
-        });
+        }, canModifyRules);
         rvRules.setLayoutManager(new LinearLayoutManager(this));
         rvRules.setAdapter(rulesAdapter);
 

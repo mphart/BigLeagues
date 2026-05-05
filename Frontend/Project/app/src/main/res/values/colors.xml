@@ -2,11 +2,47 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="red">#FFFF0000</color>
-    <color name="lime">#FF4DCF02</color>
-    <color name="blue">#0484cf</color>
-    <color name="bg_dark">#3d3d3d</color>
-    <color name="surface_dark">#242424</color>
-    <color name="accent_green">#abf5ad</color>
-    <color name="accent_blue">#8ac0ff</color>
+
+    <color name="brand_navy">#061B33</color>
+    <color name="brand_navy_deep">#001126</color>
+    <color name="brand_blue">#046FD8</color>
+    <color name="brand_blue_bright">#159BFF</color>
+    <color name="brand_blue_light">#D9ECFF</color>
+    <color name="brand_silver">#D7DEE8</color>
+    <color name="brand_silver_dark">#7D8998</color>
+
+    <color name="app_background">#F7FAFE</color>
+    <color name="app_surface">#FFFFFFFF</color>
+    <color name="app_surface_variant">#EAF2FA</color>
+    <color name="app_surface_container">#F1F6FC</color>
+    <color name="app_outline">#BAC7D5</color>
+    <color name="app_on_surface">#102033</color>
+    <color name="app_on_surface_variant">#586879</color>
+    <color name="bottom_nav_active_indicator">#D9ECFF</color>
+
+    <color name="app_success">#168354</color>
+    <color name="app_danger">#BA1A1A</color>
+    <color name="app_on_accent">#FFFFFFFF</color>
+
+    <color name="red">@color/app_danger</color>
+    <color name="lime">@color/app_success</color>
+    <color name="blue">@color/brand_blue</color>
+    <color name="bg_dark">@color/brand_navy_deep</color>
+    <color name="surface_dark">@color/brand_navy</color>
+    <color name="accent_green">@color/app_success</color>
+    <color name="accent_blue">@color/brand_blue_bright</color>
+
+    <color name="stream_overlay">#CC001126</color>
+    <color name="stream_scrim">#B3000000</color>
+    <color name="stream_live">#E0292F</color>
+
+    <color name="welcome_panel_fill">#EAF3FAFF</color>
+    <color name="welcome_panel_stroke">#A9D7DEE8</color>
+    <color name="welcome_action_fill">#F0046FD8</color>
+    <color name="welcome_action_fill_pressed">#FF035CB4</color>
+    <color name="welcome_action_stroke">#FFD7DEE8</color>
+    <color name="welcome_action_text">#FFFFFFFF</color>
+    <color name="welcome_action_text_secondary">#FFFFFFFF</color>
+    <color name="welcome_caption_text">#F0102033</color>
+    <color name="welcome_heading_text">#FF061B33</color>
 </resources>

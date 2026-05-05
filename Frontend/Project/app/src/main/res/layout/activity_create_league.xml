@@ -2,7 +2,7 @@
 <androidx.appcompat.widget.LinearLayoutCompat xmlns:tools="http://schemas.android.com/tools"
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    tools:context=".MainActivity"
+    tools:context=".WelcomeActivity"
     android:layout_height="match_parent"
     android:layout_width="match_parent"
     android:orientation="vertical"
@@ -112,7 +112,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:backgroundTint="@color/cardview_dark_background">
+            android:backgroundTint="@color/brand_blue">
         </Spinner>
 
     </LinearLayout>
@@ -121,7 +121,7 @@
         android:id="@+id/btn_submit"
         android:layout_width="370dp"
         android:layout_height="wrap_content"
-        android:backgroundTint="@color/lime"
+        android:backgroundTint="@color/app_success"
         android:layout_gravity="center"
         android:text="Submit" />
 
@@ -129,7 +129,7 @@
         android:id="@+id/btn_cancel"
         android:layout_width="370dp"
         android:layout_height="wrap_content"
-        android:backgroundTint="@color/red"
+        android:backgroundTint="@color/app_danger"
         android:layout_gravity="center"
         android:text="Cancel" />
 

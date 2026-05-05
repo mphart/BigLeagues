@@ -23,6 +23,8 @@ import com.bigleagues.Service;
 import com.bigleagues.bet.BettingService;
 import com.bigleagues.bet.model.Bet;
 import com.bigleagues.bet.model.BettingLine;
+import com.bigleagues.data.PermissionBits;
+import com.bigleagues.data.SessionManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,6 +71,13 @@ public class PlaceBetActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_bet_place);
+
+        SessionManager sessionManager = new SessionManager(this);
+        if (!sessionManager.hasPermission(PermissionBits.Role.BET)) {
+            Toast.makeText(this, "Betting is not available for this account", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
 
         gameId = getIntent().getLongExtra(EXTRA_GAME_ID, -1);
         team1Id = getIntent().getLongExtra(EXTRA_TEAM1_ID, -1);
@@ -180,7 +189,7 @@ public class PlaceBetActivity extends AppCompatActivity {
         return String.format(Locale.US, "%.1f", v);
     }
 
-    /** Parses {@code "42_points"} style keys → {@code 42}; otherwise {@code -1}. */
+    /** Parses {@code "42_points"} style keys to {@code 42}; otherwise {@code -1}. */
     private static long parseLeadingPlayerId(String key) {
         if (key == null || key.isEmpty()) {
             return -1;

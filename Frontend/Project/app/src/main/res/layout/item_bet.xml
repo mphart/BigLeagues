@@ -5,9 +5,11 @@
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="16dp"
     android:layout_marginVertical="8dp"
-    app:cardCornerRadius="12dp"
+    app:cardBackgroundColor="@color/app_surface"
+    app:cardCornerRadius="8dp"
     app:cardElevation="2dp"
-    app:cardBackgroundColor="?attr/colorSurfaceVariant">
+    app:strokeColor="@color/app_outline"
+    app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -26,7 +28,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textColor="?attr/colorOnSurface"
+                android:textColor="@color/app_on_surface"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -34,9 +36,10 @@
                 android:id="@+id/tvStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:background="@color/app_surface_variant"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="4dp"
-                android:textColor="@color/lime"
+                android:textColor="@color/app_success"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -45,7 +48,7 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginVertical="10dp"
-            android:background="?android:attr/listDivider" />
+            android:background="@color/app_outline" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -56,7 +59,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Game ID:"
-                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textColor="@color/app_on_surface_variant"
                 android:textStyle="bold" />
 
             <TextView
@@ -64,7 +67,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:textColor="?attr/colorOnSurface" />
+                android:textColor="@color/app_on_surface" />
         </LinearLayout>
 
         <LinearLayout
@@ -79,7 +82,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Stat ID:"
-                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textColor="@color/app_on_surface_variant"
                 android:textStyle="bold" />
 
             <TextView
@@ -87,7 +90,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:textColor="?attr/colorOnSurface" />
+                android:textColor="@color/app_on_surface" />
         </LinearLayout>
 
         <LinearLayout
@@ -100,7 +103,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Bet type:"
-                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textColor="@color/app_on_surface_variant"
                 android:textStyle="bold" />
 
             <TextView
@@ -109,7 +112,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:textColor="?attr/colorOnSurface" />
+                android:textColor="@color/app_on_surface" />
         </LinearLayout>
 
         <LinearLayout
@@ -124,7 +127,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Team ID:"
-                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textColor="@color/app_on_surface_variant"
                 android:textStyle="bold" />
 
             <TextView
@@ -132,7 +135,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:textColor="?attr/colorOnSurface" />
+                android:textColor="@color/app_on_surface" />
         </LinearLayout>
 
         <LinearLayout
@@ -147,7 +150,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Player ID:"
-                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textColor="@color/app_on_surface_variant"
                 android:textStyle="bold" />
 
             <TextView
@@ -155,26 +158,26 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:textColor="?attr/colorOnSurface" />
+                android:textColor="@color/app_on_surface" />
         </LinearLayout>
 
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginVertical="10dp"
-            android:background="?android:attr/listDivider" />
+            android:background="@color/app_outline" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Wager"
-                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textColor="@color/app_on_surface_variant"
                 android:textSize="12sp" />
 
             <TextView
@@ -183,7 +186,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:layout_weight="1"
-                android:textColor="@color/lime"
+                android:textColor="@color/app_success"
                 android:textSize="18sp"
                 android:textStyle="bold" />
         </LinearLayout>

@@ -216,21 +216,17 @@ public class BettingService extends Service {
                 response -> {
                     // Log the response for debugging purposes
                     Log.d("Volley Response", response.toString());
-                    try{
-                        Bet b = new Bet(
-                                response.getLong("betId"),
-                                response.getString("betType"),
-                                -1,
-                                response.getInt("amount"),
-                                response.getString("status"),
-                                response.getLong("gameId"),
-                                response.getString("targetTeamId") == null ? -1 : response.getLong("targetTeamId"),
-                                response.getString("targetPlayerId") == null ? -1 : response.getLong("targetPlayerId")
-                        );
-                        cb.onSuccess(b);
-                    } catch(JSONException e){
-                        cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON Error in BettingService.createBet() - response");
-                    }
+                    Bet b = new Bet(
+                            response.optLong("betId", -1),
+                            response.optString("betType", bet.getStatName()),
+                            response.optLong("statId", -1),
+                            response.optInt("amount", bet.getAmount()),
+                            response.optString("status", "PENDING"),
+                            response.optLong("gameId", bet.getGameId()),
+                            response.optLong("targetTeamId", -1),
+                            response.optLong("targetPlayerId", -1)
+                    );
+                    cb.onSuccess(b);
                 },
                 error -> {
                     Log.e("Volley Error", error.toString());
@@ -262,15 +258,14 @@ public class BettingService extends Service {
                         try {
                             json = response.getJSONObject(i);
                             Bet b = new Bet(
-                                    json.getLong("betId"),
-                                    json.getString("statname"),
-                                    json.getLong("statId"),
-                                    json.getInt("amount"),
-                                    json.getString("status"),
-                                    json.getLong("gameId"),
-                                    json.getLong("teamId"),
-                                    json.getLong("playerId")
-
+                                    json.optLong("betId", -1),
+                                    json.optString("statname", json.optString("betType", "")),
+                                    json.optLong("statId", -1),
+                                    json.optInt("amount", 0),
+                                    json.optString("status", "PENDING"),
+                                    json.optLong("gameId", -1),
+                                    json.optLong("teamId", json.optLong("targetTeamId", -1)),
+                                    json.optLong("playerId", json.optLong("targetPlayerId", -1))
                             );
                             bets.add(b);
                         } catch (JSONException e) {
@@ -337,7 +332,7 @@ public class BettingService extends Service {
     public void getRequiredStatsForGame(long gameId, Callback<List<String>> cb) {
         StringRequest req = new StringRequest(
                 Request.Method.GET,
-                ApiEndpoints.POST_SETTLE_BETS + gameId,
+                ApiEndpoints.getGetRequiredStats(gameId),
                 response -> {
                     Log.d("Volley Response", response);
                     try {

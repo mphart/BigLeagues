@@ -104,14 +104,24 @@ public class GameService {
                         JSONObject json;
                         try {
                             json = response.getJSONObject(i);
+                            String date = "";
+                            String time = "";
+                            String isodatetime = json.optString("time", "");
+                            if (!isodatetime.isEmpty() && isodatetime.contains("T")) {
+                                date = isodatetime.split("T")[0];
+                                String[] timeParts = isodatetime.split("T");
+                                if (timeParts.length > 1 && timeParts[1].length() >= 5) {
+                                    time = timeParts[1].substring(0, 5);
+                                }
+                            }
                             Game g = new Game(
                                     json.getLong("id"),
                                     json.getLong("leagueID"),
                                     json.getLong("team1ID"),
                                     json.getLong("team2ID"),
                                     json.getString("location"),
-                                    "",
-                                    "",
+                                    date,
+                                    time,
                                     json.getString("status"),
                                     0
                             );

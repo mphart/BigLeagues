@@ -69,7 +69,7 @@ public class UserController {
         throw new IllegalArgumentException("User not found");
       }
 
-      UserDTO response = new UserDTO(user.getId(), user.getUsername(), user.getEmail());
+      UserDTO response = new UserDTO(user.getId(), user.getUsername(), user.getEmail(), user.getPermissions());
       return ResponseEntity.ok(response);
 
     } catch (SecurityException e) {
@@ -132,7 +132,7 @@ public class UserController {
         userRepository.save(user);
       }
 
-      UserDTO response = new UserDTO(user.getId(), user.getUsername(), user.getEmail());
+      UserDTO response = new UserDTO(user.getId(), user.getUsername(), user.getEmail(), user.getPermissions());
       return ResponseEntity.ok(response);
 
     } catch (SecurityException e) {
@@ -243,7 +243,7 @@ public class UserController {
 
       userRepository.deleteById(user.getId());
 
-      UserDTO response = new UserDTO(user.getId(), user.getUsername(), user.getEmail());
+      UserDTO response = new UserDTO(user.getId(), user.getUsername(), user.getEmail(), user.getPermissions());
       return ResponseEntity.ok(response);
 
     } catch (SecurityException e) {
