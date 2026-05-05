@@ -1,42 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="?attr/colorSurface">
+    android:background="@color/app_background"
+    android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorPrimary"
-        android:elevation="4dp"
         android:gravity="center_vertical"
-        android:minHeight="?attr/actionBarSize"
         android:orientation="horizontal"
-        android:paddingHorizontal="8dp">
+        android:padding="16dp">
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/viewbetsBtnBack"
-            style="@style/Widget.AppCompat.Button.Borderless"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Back"
-            android:textColor="?attr/colorOnPrimary"
-            android:textStyle="bold" />
+            app:cornerRadius="8dp" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:gravity="center"
-            android:text="My bets"
-            android:textColor="?attr/colorOnPrimary"
-            android:textSize="20sp"
+            android:gravity="end"
+            android:text="My Bets"
+            android:textColor="@color/app_on_surface"
+            android:textSize="24sp"
             android:textStyle="bold" />
-
-        <View
-            android:layout_width="72dp"
-            android:layout_height="1dp" />
     </LinearLayout>
 
     <TextView
@@ -46,7 +40,7 @@
         android:gravity="center"
         android:padding="32dp"
         android:text="No bets placed yet."
-        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textColor="@color/app_on_surface_variant"
         android:textSize="16sp"
         android:visibility="gone" />
 

@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:orientation="vertical">
+
+<androidx.core.widget.NestedScrollView
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
     android:fillViewport="true">
 
     <LinearLayout
@@ -135,7 +141,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Members"
+                android:text="Teams"
                 app:cornerRadius="14dp"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
 
@@ -214,7 +220,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:layout_marginTop="10dp"
-            android:backgroundTint="@color/lime"
+            android:backgroundTint="@color/app_success"
             android:text="Edit" />
         <Button
             android:id="@+id/btn_league_delete"
@@ -222,8 +228,11 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:layout_marginTop="10dp"
-            android:backgroundTint="@color/red"
+            android:backgroundTint="@color/app_danger"
             android:text="Delete" />
 
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
+
+    <include layout="@layout/include_bottom_nav" />
+</LinearLayout>

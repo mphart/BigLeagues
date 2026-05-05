@@ -18,11 +18,12 @@ import androidx.core.content.ContextCompat;
 import com.android.volley.AuthFailureError;
 import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonObjectRequest;
-import com.bigleagues.HomeActivity;
 import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.R;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.data.VolleySingleton;
+import com.bigleagues.game.ui.GameInfoActivity;
+import com.bigleagues.game.ui.GamesActivity;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -137,7 +138,16 @@ public class HostStreamActivity extends AppCompatActivity {
                 stopStreaming();
             }
             releaseResources();
-            startActivity(new Intent(this, HomeActivity.class));
+            Intent intent;
+            if (gameId > 0) {
+                intent = new Intent(this, GameInfoActivity.class);
+                intent.putExtra("GAME_ID", gameId);
+                intent.putExtra("LEAGUE_ID", leagueId);
+            } else {
+                intent = new Intent(this, GamesActivity.class);
+                intent.putExtra("LEAGUE_ID", leagueId);
+            }
+            startActivity(intent);
             finish();
         });
 

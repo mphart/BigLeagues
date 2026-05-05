@@ -1,27 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
 
     <application
-        android:usesCleartextTraffic="true"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/ic_logo"
         android:label="@string/big_leagues"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:roundIcon="@mipmap/ic_logo_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.AndroidExample"
+        android:usesCleartextTraffic="true"
         tools:targetApi="31">
+
         <service
             android:name=".chat.WebSocketService"
             android:exported="false" />
+
         <activity
             android:name=".ai.ui.AiChatActivity"
+            android:exported="false" />
+        <activity
+            android:name=".chat.ui.ChatsActivity"
             android:exported="false" />
         <activity
             android:name=".chat.ui.ChatActivity"
@@ -30,7 +38,13 @@
             android:name=".league.ui.LeagueActivity"
             android:exported="false" />
         <activity
+            android:name=".league.ui.LeagueTeamsActivity"
+            android:exported="false" />
+        <activity
             android:name=".league.ui.LeagueRulesActivity"
+            android:exported="false" />
+        <activity
+            android:name=".league.ui.DiscoverLeaguesActivity"
             android:exported="false" />
         <activity
             android:name=".league.ui.CreateLeagueActivity"
@@ -55,7 +69,10 @@
             android:exported="false" />
         <activity
             android:name=".profile.EditUserActivity"
-            android:exported="false"/>
+            android:exported="false" />
+        <activity
+            android:name=".profile.ViewUserActivity"
+            android:exported="false" />
         <activity
             android:name=".game.ui.GamesActivity"
             android:exported="false" />
@@ -81,17 +98,18 @@
         <activity android:name=".bet.ui.PlaceBetActivity" android:exported="false" />
         <activity android:name=".bet.ui.ViewBetActivity" android:exported="false" />
         <activity
+            android:name=".AdminActivity"
+            android:exported="false" />
+        <activity
             android:name=".HomeActivity"
             android:exported="false" />
         <activity
-            android:name=".MainActivity"
+            android:name=".WelcomeActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
     </application>
-
 </manifest>

@@ -2,33 +2,34 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="?attr/colorSurface">
+    android:background="@color/app_background"
+    android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
         android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:padding="16dp">
 
         <ImageButton
             android:id="@+id/placebetBtnBack"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:src="@drawable/ic_arrow_back"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Back"
-            android:padding="8dp" />
+            android:padding="12dp"
+            android:src="@drawable/ic_arrow_back" />
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="Betting lines"
-            android:textSize="20sp"
-            android:textStyle="bold"
-            android:textColor="?attr/colorOnSurface" />
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:text="Betting Lines"
+            android:textColor="@color/app_on_surface"
+            android:textSize="24sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <TextView
@@ -38,7 +39,7 @@
         android:gravity="center"
         android:padding="24dp"
         android:text="No lines available."
-        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textColor="@color/app_on_surface_variant"
         android:visibility="gone" />
 
     <androidx.recyclerview.widget.RecyclerView
@@ -47,6 +48,6 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingHorizontal="8dp"
+        android:paddingHorizontal="12dp"
         android:paddingBottom="16dp" />
 </LinearLayout>

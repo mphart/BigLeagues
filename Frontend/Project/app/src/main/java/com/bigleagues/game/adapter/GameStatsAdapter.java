@@ -17,6 +17,8 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.R;
+import com.bigleagues.data.PermissionBits;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.game.api.GameStatsService;
 import com.bigleagues.game.model.Game;
 import com.bigleagues.game.model.GameStat;
@@ -33,10 +35,12 @@ public class GameStatsAdapter extends RecyclerView.Adapter<GameStatsAdapter.Game
     private List<GameStat> statList;
     private Context ctx;
     GameStatsService service;
+    private SessionManager sessionManager;
     private int position;
 
     public GameStatsAdapter(Context ctx, List<GameStat> statList) {
         this.service = new GameStatsService(ctx);
+        this.sessionManager = new SessionManager(ctx);
         this.ctx = ctx;
         this.statList = statList;
     }
@@ -57,6 +61,8 @@ public class GameStatsAdapter extends RecyclerView.Adapter<GameStatsAdapter.Game
         holder.textType.setText(stat.statName);
         holder.textUser.setText(String.valueOf(stat.userID));
         holder.textValue.setText(String.valueOf(stat.statValue));
+        holder.deleteStat.setVisibility(sessionManager.hasPermission(PermissionBits.Role.DELETE_STAT) ? View.VISIBLE : View.GONE);
+        holder.editStat.setVisibility(sessionManager.hasPermission(PermissionBits.Role.MODIFY_STAT) ? View.VISIBLE : View.GONE);
         holder.deleteStat.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {

@@ -16,6 +16,8 @@ import com.bigleagues.Service;
 import com.bigleagues.bet.BetAdapter;
 import com.bigleagues.bet.BettingService;
 import com.bigleagues.bet.model.Bet;
+import com.bigleagues.data.PermissionBits;
+import com.bigleagues.data.SessionManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +36,13 @@ public class ViewBetActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_view_bets);
+
+        SessionManager sessionManager = new SessionManager(this);
+        if (!sessionManager.hasPermission(PermissionBits.Role.BET)) {
+            Toast.makeText(this, "Betting is not available for this account", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
 
         bettingService = new BettingService(this);
 

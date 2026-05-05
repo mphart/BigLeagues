@@ -1,7 +1,38 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
     <style name="Base.Theme.AndroidExample" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">@color/app_background</item>
+        <item name="android:navigationBarColor">@color/app_surface</item>
+        <item name="android:windowBackground">@color/app_background</item>
+
+        <item name="colorPrimary">@color/brand_blue</item>
+        <item name="colorOnPrimary">@color/app_on_accent</item>
+        <item name="colorPrimaryContainer">@color/brand_blue_light</item>
+        <item name="colorOnPrimaryContainer">@color/app_on_surface</item>
+        <item name="colorSecondary">@color/brand_silver</item>
+        <item name="colorOnSecondary">@color/brand_navy_deep</item>
+        <item name="colorSecondaryContainer">@color/app_surface_variant</item>
+        <item name="colorOnSecondaryContainer">@color/app_on_surface</item>
+        <item name="colorTertiary">@color/brand_blue_bright</item>
+        <item name="colorOnTertiary">@color/brand_navy_deep</item>
+        <item name="colorError">@color/app_danger</item>
+        <item name="colorOnError">@color/brand_navy_deep</item>
+        <item name="colorSurface">@color/app_surface</item>
+        <item name="colorOnSurface">@color/app_on_surface</item>
+        <item name="colorSurfaceVariant">@color/app_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/app_on_surface_variant</item>
+        <item name="colorOutline">@color/app_outline</item>
+        <item name="android:colorAccent">@color/brand_blue</item>
+
+        <item name="materialButtonStyle">@style/Widget.BigLeagues.Button</item>
+        <item name="materialCardViewStyle">@style/Widget.BigLeagues.Card</item>
+        <item name="editTextStyle">@style/Widget.BigLeagues.EditText</item>
+        <item name="bottomNavigationStyle">@style/Widget.BigLeagues.BottomNavigation</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.BigLeagues.Headline</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.BigLeagues.Title</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.BigLeagues.Body</item>
     </style>
+
+    <style name="Theme.AndroidExample" parent="Base.Theme.AndroidExample" />
 </resources>
