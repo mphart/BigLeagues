@@ -9,11 +9,11 @@ import jakarta.websocket.server.*;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.data.crossstore.ChangeSetPersister.NotFoundException;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationContext;
@@ -29,21 +29,27 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.PostConstruct;
 
 import java.security.Key;
 
 @Controller
 @ServerEndpoint(value = "/league/{id}/stream/{sid}/data/{token}", decoders = {
-    DataSocket.DataDecoder.class }, encoders = { DataSocket.DataEncoder.class })
+        DataSocket.DataDecoder.class }, encoders = { DataSocket.DataEncoder.class })
 public class DataSocket {
 
   private static final Logger logger = LoggerFactory.getLogger(DataSocket.class);
   private static final ObjectMapper mapper = new ObjectMapper();
 
-  // Note: Generating a random key on startup invalidates all previous tokens on
-  // server restart.
-  // Consider loading a static secret from your application.properties instead.
-  private static final Key jwtSecretKey = Keys.secretKeyFor(io.jsonwebtoken.SignatureAlgorithm.HS256);
+  @Value("${stream.jwt.secret}")
+  private String jwtSecretString;
+
+  private static Key jwtSecretKey;
+
+  @PostConstruct
+  public void init() {
+    jwtSecretKey = Keys.hmacShaKeyFor(java.util.Base64.getDecoder().decode(jwtSecretString));
+  }
 
   private static final ConcurrentHashMap<Ulid, Set<Session>> sessions = new ConcurrentHashMap<>();
   private static final ConcurrentHashMap<Session, Ulid> sessionStreamMap = new ConcurrentHashMap<>();
@@ -55,17 +61,18 @@ public class DataSocket {
 
   @OnOpen
   public void onOpen(Session session,
-      @PathParam("id") String leagueId,
-      @PathParam("sid") String streamId,
-      @PathParam("token") String token) {
+                     @PathParam("id") String leagueId,
+                     @PathParam("sid") String streamId,
+                     @PathParam("token") String token) {
     try {
-      logger.error(token);
       Claims claims = validateToken(token);
 
       String authorizedStreamId = claims.get("streamId", String.class);
+      logger.info("Token streamId claim: {}, Requested streamId: {}", authorizedStreamId, streamId);
+
       if (!streamId.equals(authorizedStreamId)) {
         logger.warn("Token stream mismatch. Token authorized for {}, attempted to join {}", authorizedStreamId,
-            streamId);
+                streamId);
         closeSessionSafely(session, CloseReason.CloseCodes.VIOLATED_POLICY, "Unauthorized for this stream");
         return;
       }
@@ -93,7 +100,7 @@ public class DataSocket {
       }
 
     } catch (io.jsonwebtoken.JwtException e) {
-      logger.warn("Invalid or expired JWT provided for stream {}", streamId);
+      logger.warn("Invalid or expired JWT provided for stream {}. Error: {}", streamId, e.getMessage());
       closeSessionSafely(session, CloseReason.CloseCodes.VIOLATED_POLICY, "Invalid token");
     } catch (IllegalArgumentException e) {
       logger.warn("Attempted to connect with invalid ULID: {}", streamId);
@@ -118,7 +125,7 @@ public class DataSocket {
         case CHAT:
         case GAME_DATA:
         case STREAM_START:
-        case STREAM_STOP: // Broadcast stream stops just like stream starts
+        case STREAM_STOP:
         case REF_ASSIGNMENTS:
         case TEAM_ASSIGNMENTS: {
           if (message.getType() == Data.Type.GAME_DATA) {
@@ -152,6 +159,11 @@ public class DataSocket {
           } else {
             logger.warn("WebRTC signaling message missing targetSessionId from session {}", session.getId());
           }
+          break;
+        }
+        case JOIN: {
+          // JOIN is handled implicitly by @OnOpen — nothing to do here
+          logger.debug("Received JOIN message from session {} (already connected)", session.getId());
           break;
         }
         default: {
@@ -201,10 +213,10 @@ public class DataSocket {
 
   private Claims validateToken(String token) {
     return Jwts.parserBuilder()
-        .setSigningKey(jwtSecretKey)
-        .build()
-        .parseClaimsJws(token)
-        .getBody();
+            .setSigningKey(jwtSecretKey)
+            .build()
+            .parseClaimsJws(token)
+            .getBody();
   }
 
   public static class DataDecoder implements Decoder.Text<Data> {
@@ -260,6 +272,9 @@ public class DataSocket {
       REF_ASSIGNMENTS,
       TEAM_ASSIGNMENTS,
       SYSTEM_WELCOME,
+
+      @JsonProperty("join")
+      JOIN,
 
       @JsonProperty("offer")
       WEBRTC_OFFER,
