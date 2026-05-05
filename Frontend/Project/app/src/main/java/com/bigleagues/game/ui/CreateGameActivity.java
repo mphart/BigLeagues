@@ -102,9 +102,10 @@ public class CreateGameActivity extends AppCompatActivity {
 //            Toast.makeText(this, "Time must be HH:mm (e.g. 08:00)", Toast.LENGTH_SHORT).show();
 //            return false;
 //        }
-//
-//        validatedLocation = location;
-//        validatedDate = date;
+
+        validatedLocation = location;
+        validatedDate = date;
+        validatedTime = time;
         return true;
     }
 

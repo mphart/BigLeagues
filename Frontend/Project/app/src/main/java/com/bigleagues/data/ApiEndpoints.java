@@ -39,7 +39,7 @@ public class ApiEndpoints {
     /** check users' balance */
     public static final String GET_BALANCE_URL = BASE_URL + PORT + "/betting/wallet";
     /** Increase users' balance */
-    public static final String POST_WALLET_URL = BASE_URL + PORT + "/wallet/topup";
+    public static final String POST_WALLET_URL = BASE_URL + PORT + "/betting/wallet/topup";
     
     /** get the betting lines for a game 
      * Typical response: 
@@ -78,6 +78,9 @@ public class ApiEndpoints {
     }
     public static String teamByName(String teamName) {
         return BASE_URL + PORT + TEAM + "/" + Uri.encode(teamName);
+    }
+    public static String teamMembersById(long id){
+        return BASE_URL + PORT + TEAM + "/" + id + "/members";
     }
     public static String userById(long id) {
         return BASE_URL + PORT + USER + "/" + id;

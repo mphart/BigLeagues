@@ -5,6 +5,7 @@ import android.util.Log;
 
 import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
+import com.android.volley.toolbox.JsonArrayRequest;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.StringRequest;
 import com.bigleagues.data.ApiEndpoints;
@@ -17,13 +18,28 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * Service class for handling team-related API requests.
  */
 public class TeamService {
+
+    /**
+     * Lightweight model for players returned by team-members endpoint.
+     * Fields map directly from backend JSON keys when present.
+     */
+    public static class TeamPlayer {
+        public long id;
+        public String username;
+        public String firstName;
+        public String lastName;
+        public String email;
+        public String permission;
+    }
 
     /**
      * Generic callback interface for team API operations.
@@ -305,6 +321,46 @@ public class TeamService {
     }
 
     /**
+     * Fetches all players/members for a team.
+     * Backend route: GET /team/{teamId}/members
+     * @param teamId The team ID.
+     * @param cb Callback to handle the fetched list of team players.
+     */
+    public void getTeamPlayers(long teamId, Callback<List<TeamPlayer>> cb) {
+        String url = ApiEndpoints.teamMembersById(teamId);
+
+        JsonArrayRequest request = new JsonArrayRequest(
+                Request.Method.GET,
+                url,
+                null,
+                response -> {
+                    List<TeamPlayer> players = new ArrayList<>();
+                    for (int i = 0; i < response.length(); i++) {
+                        JSONObject json = response.optJSONObject(i);
+                        if (json == null) {
+                            continue;
+                        }
+                        TeamPlayer player = gson.fromJson(json.toString(), TeamPlayer.class);
+                        players.add(player);
+                    }
+                    Log.d("TEAM_PLAYERS_GET", "Fetched " + players.size() + " players for team " + teamId);
+                    cb.onSuccess(players);
+                },
+                error -> cb.onError(
+                        error.networkResponse != null ? error.networkResponse.statusCode : -1,
+                        parseError(error)
+                )
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(ctx).addToRequestQueue(request);
+    }
+
+    /**
      * Utility method to extract a meaningful error message from Volley errors.
      * @param error The VolleyError object.
      * @return A string containing the error message or raw error body.
@@ -321,4 +377,6 @@ public class TeamService {
 
         return "Unknown error";
     }
+
+    
 }

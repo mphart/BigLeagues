@@ -171,7 +171,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="20dp"
-        android:text="View Past Bets" />
+        android:backgroundTint="@color/lime"
+        android:text="View all bets" />
     <!-- End Balance Section -->
 
     <Button

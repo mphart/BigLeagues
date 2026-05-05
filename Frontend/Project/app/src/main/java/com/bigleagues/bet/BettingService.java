@@ -89,6 +89,7 @@ public class BettingService extends Service {
             cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON Error in BettingService.increaseUserBalance() - body");
             return;
         }
+        Log.d("Volley Request", body.toString());
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.POST,
                 ApiEndpoints.POST_WALLET_URL,

@@ -1,9 +1,11 @@
 package com.bigleagues.bet.ui;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 import android.widget.Button;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -14,54 +16,71 @@ import com.bigleagues.Service;
 import com.bigleagues.bet.BetAdapter;
 import com.bigleagues.bet.BettingService;
 import com.bigleagues.bet.model.Bet;
-import com.bigleagues.game.adapter.GameAdapter;
-import com.bigleagues.game.ui.GamesActivity;
-import com.bigleagues.profile.EditUserActivity;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class ViewBetActivity extends AppCompatActivity {
 
-    RecyclerView recyclerView;
-    Button backButton;
+    private RecyclerView recyclerView;
+    private TextView emptyView;
+    private Button backButton;
 
-    BettingService bettingService;
+    private BettingService bettingService;
+    private final List<Bet> userBets = new ArrayList<>();
+    private BetAdapter adapter;
 
     @Override
-    protected void onCreate(Bundle savedInstanceState){
+    protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_view_bets);
 
+        bettingService = new BettingService(this);
+
         bindViews();
-        setOnClickListeners();
-
-        final List<Bet>[] userBets = new List[]{new ArrayList<>()};
-        bettingService.getUserBets(new Service.Callback<List<Bet>>() {
-            @Override
-            public void onSuccess(List<Bet> data) {
-                userBets[0] = data;
-            }
-            @Override
-            public void onError(int statusCode, String message) {
-                Log.d("Betting Feature", "error getting user's bets: " + message);
-            }
-        });
-
-        recyclerView.setLayoutManager(new LinearLayoutManager(ViewBetActivity.this));
-        BetAdapter adapter = new BetAdapter(this, userBets[0]);
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        adapter = new BetAdapter(userBets);
         recyclerView.setAdapter(adapter);
+
+        backButton.setOnClickListener(v -> finish());
+
+        loadBets();
     }
 
     private void bindViews() {
         recyclerView = findViewById(R.id.rvBets);
+        emptyView = findViewById(R.id.tvEmptyState);
         backButton = findViewById(R.id.viewbetsBtnBack);
     }
 
-    private void setOnClickListeners() {
-        backButton.setOnClickListener(v -> {
-            startActivity(new Intent(ViewBetActivity.this, EditUserActivity.class));
-        });
+    private void updateEmptyState() {
+        boolean empty = userBets.isEmpty();
+        emptyView.setVisibility(empty ? View.VISIBLE : View.GONE);
+        recyclerView.setVisibility(empty ? View.GONE : View.VISIBLE);
     }
 
+    private void loadBets() {
+        bettingService.getUserBets(new Service.Callback<List<Bet>>() {
+            @Override
+            public void onSuccess(List<Bet> data) {
+                userBets.clear();
+                if (data != null) {
+                    userBets.addAll(data);
+                }
+                adapter.notifyDataSetChanged();
+                updateEmptyState();
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                Log.d("Betting", "getUserBets error: " + message);
+                Toast.makeText(ViewBetActivity.this,
+                        message != null && !message.isEmpty() ? message : "Could not load bets",
+                        Toast.LENGTH_LONG).show();
+                userBets.clear();
+                adapter.notifyDataSetChanged();
+                updateEmptyState();
+            }
+        });
+    }
 }
