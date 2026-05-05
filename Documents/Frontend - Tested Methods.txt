@@ -1,0 +1,213 @@
+Tested methods inventory
+
+--------------------------------------------------------------------------------
+MannySystemTest.java
+--------------------------------------------------------------------------------
+
+--- com.bigleagues ---
+
+AdminActivity.onCreate
+AdminActivity.applyPermissionVisibility
+AdminActivity.promptForLeagueId
+AdminActivity.promptForTeamId
+
+HomeActivity.onCreate
+HomeActivity.bindViews
+HomeActivity.setupContent
+HomeActivity.setupDiscover
+HomeActivity.setupQuickActions
+HomeActivity.loadHomeData
+HomeActivity.loadLeagues
+HomeActivity.loadTeams
+HomeActivity.openGamesForFirstLeague
+HomeActivity.createCard
+HomeActivity.friendlyConnectionMessage
+
+WelcomeActivity.onCreate
+WelcomeActivity.onClick
+WelcomeActivity.tryRestoreSessionAndNavigate
+WelcomeActivity.refreshTokenThenNavigate
+WelcomeActivity.shouldClearSession
+WelcomeActivity.getUserAndNavigate
+WelcomeActivity.launchHomeAndFinish
+
+--- com.bigleagues.ai ---
+
+AiChatActivity.onCreate
+
+--- com.bigleagues.auth ---
+
+LoginActivity.onCreate
+LoginActivity.onStart
+LoginActivity.tryRestoreSessionAndNavigate
+LoginActivity.validateFields
+LoginActivity.submitForm
+
+SignupActivity.onCreate
+SignupActivity.sendSignup
+
+--- com.bigleagues.chat ---
+
+ChatActivity.onCreate
+
+--- com.bigleagues.data ---
+
+SessionManager.clearSession
+SessionManager.saveSession
+SessionManager.isLoggedIn
+SessionManager.getAccessToken
+SessionManager.hasRefreshToken
+SessionManager.refreshAccessToken
+SessionManager.getUsername
+SessionManager.getUserId
+
+--- com.bigleagues.game ---
+
+CreateGameActivity.onCreate
+CreateGameActivity.bindViews
+CreateGameActivity.setClickListeners
+CreateGameActivity.validateForm
+
+GamesActivity.onCreate
+
+--- com.bigleagues.league ---
+
+CreateLeagueActivity.onCreate
+CreateLeagueActivity.setupSpinner
+CreateLeagueActivity.submitLeague
+
+DiscoverLeaguesActivity.onCreate
+
+LeagueRulesActivity.onCreate
+
+LeagueService.getMyLeagues
+
+--- com.bigleagues.profile ---
+
+EditUserActivity.onCreate
+
+ViewUserActivity.onCreate
+ViewUserActivity.onResume
+ViewUserActivity.bindViews
+ViewUserActivity.renderSessionProfile
+ViewUserActivity.loadUserProfile
+ViewUserActivity.setupClickListeners
+ViewUserActivity.applyPermissionVisibility
+ViewUserActivity.loadBalance
+ViewUserActivity.formatBalance
+
+--- com.bigleagues.bet ---
+
+BettingService.getUserBalance
+
+--- com.bigleagues.stream ---
+
+ViewStreamActivity.onCreate
+
+--- com.bigleagues.team ---
+
+CreateTeamActivity.onCreate
+
+TeamActivity.onCreate
+
+UpdateTeamActivity.onCreate
+
+TeamService.getMyTeams
+
+--------------------------------------------------------------------------------
+MasonSystemTest.java
+--------------------------------------------------------------------------------
+
+--- com.bigleagues ---
+
+HomeActivity.friendlyConnectionMessage
+
+Service.parseError
+Service.authHeaders
+
+--- com.bigleagues.auth ---
+
+LoginActivity.onCreate
+LoginActivity.onStart
+LoginActivity.tryRestoreSessionAndNavigate
+LoginActivity.validateFields
+LoginActivity.shouldClearSession
+
+SignupActivity.onCreate
+SignupActivity.sendSignup
+
+--- com.bigleagues.bet ---
+
+BettingService.parseWalletBalance
+BettingService.parseRequiredStatsArray
+BettingService.parseRequiredStatsObject
+BettingService.parseBettingLine
+
+--- com.bigleagues.bet.model ---
+
+Bet (constructor)
+Bet.getBetId
+Bet.getStatName
+Bet.getStatId
+Bet.getAmount
+Bet.getStatus
+Bet.getGameId
+Bet.getTeamId
+Bet.getPlayerId
+
+BettingLine (constructor)
+BettingLine.getPlayerStatLines
+BettingLine.getGameId
+BettingLine.getTeam1Spread
+BettingLine.getTeam1MoneyLine
+BettingLine.getTeam2MoneyLine
+
+--- com.bigleagues.bet.ui ---
+
+PlaceBetActivity.parseStatNameFromKey
+
+--- com.bigleagues.data ---
+
+PermissionBits.requires
+
+SessionManager (constructor)
+SessionManager.clearSession
+SessionManager.parseAccessToken
+SessionManager.parseRefreshToken
+SessionManager.isLoggedIn
+SessionManager.hasRefreshToken
+SessionManager.getPermissions
+SessionManager.saveSession
+SessionManager.getUsername
+SessionManager.getUserId
+SessionManager.hasPermission
+SessionManager.saveAccessToken
+SessionManager.getAccessToken
+SessionManager.getRefreshToken
+
+--- com.bigleagues.game ---
+
+CreateGameActivity.onCreate
+CreateGameActivity.bindViews
+CreateGameActivity.setClickListeners
+CreateGameActivity.validateForm
+
+--- com.bigleagues.game.model ---
+
+Game (constructor)
+GameStat (constructor)
+GameStream (constructor)
+GameStatType.getType
+GameStatus.getStatus
+
+--- com.bigleagues.profile ---
+
+EditUserActivity.formatBalance
+
+--- com.bigleagues.stream ---
+
+HostStreamActivity.sdpToJson
+HostStreamActivity.iceToJson
+
+ViewStreamActivity.sdpToJson
+ViewStreamActivity.iceToJson
