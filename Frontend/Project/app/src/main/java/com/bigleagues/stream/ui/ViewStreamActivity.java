@@ -254,7 +254,7 @@ public class ViewStreamActivity extends AppCompatActivity {
                 .build();
 
         JsonObjectRequest req = new JsonObjectRequest(
-                com.android.volley.Request.Method.GET,
+                com.android.volley.Request.Method.POST,
                 ApiEndpoints.getViewingTokenUrl(leagueId, streamId),
                 null,
                 response -> {
