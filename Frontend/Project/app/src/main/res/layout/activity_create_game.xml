@@ -1,156 +1,102 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.appcompat.widget.LinearLayoutCompat xmlns:tools="http://schemas.android.com/tools"
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    tools:context=".WelcomeActivity"
-    android:layout_height="match_parent"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:orientation="vertical"
-    android:gravity="center">
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_screen_gradient"
+    android:fillViewport="true"
+    tools:context=".game.ui.CreateGameActivity">
 
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        android:layout_marginBottom="30dp"
-        android:textSize="30sp"
-        android:text="Create a new game"
-        android:textStyle="bold"
-        android:gravity="center" />
+        android:gravity="center_horizontal"
+        android:minHeight="640dp"
+        android:orientation="vertical"
+        android:padding="24dp">
 
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:layout_marginBottom="30dp"
-        android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Team 1: "
-            android:textSize="20dp"
-            android:textColor="?attr/colorOnSurface">
-        </TextView>
+            android:layout_gravity="center"
+            android:layout_marginTop="40dp"
+            android:background="@drawable/bg_auth_panel"
+            android:orientation="vertical"
+            android:padding="24dp">
 
-        <EditText
-            android:id="@+id/team1ID_edt"
-            android:layout_width="wrap_content"
-            android:layout_height="50dp"
-            android:hint="Team ID">
-        </EditText>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-condensed"
+                android:gravity="center"
+                android:text="CREATE GAME"
+                android:textAllCaps="true"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="30sp"
+                android:textStyle="bold" />
 
+            <EditText
+                android:id="@+id/team1ID_edt"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="24dp"
+                android:hint="Team 1 ID"
+                android:inputType="number"
+                android:singleLine="true" />
+
+            <EditText
+                android:id="@+id/team2ID_edt"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="14dp"
+                android:hint="Team 2 ID"
+                android:inputType="number"
+                android:singleLine="true" />
+
+            <EditText
+                android:id="@+id/location_edt"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="14dp"
+                android:hint="Match location"
+                android:inputType="textCapWords"
+                android:singleLine="true" />
+
+            <EditText
+                android:id="@+id/date_edt"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="14dp"
+                android:hint="Date (YYYY-MM-DD)"
+                android:inputType="date"
+                android:singleLine="true" />
+
+            <EditText
+                android:id="@+id/time_edt"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="14dp"
+                android:hint="Time (HH:mm)"
+                android:inputType="time"
+                android:singleLine="true" />
+
+            <Button
+                android:id="@+id/btn_submit"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="24dp"
+                android:backgroundTint="@color/app_success"
+                android:text="Submit" />
+
+            <Button
+                android:id="@+id/btn_cancel"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_danger_button"
+                android:backgroundTint="@null"
+                android:text="Cancel"
+                android:textColor="@color/white" />
+        </LinearLayout>
     </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:layout_marginBottom="30dp"
-        android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Team 2: "
-            android:textSize="20dp"
-            android:textColor="?attr/colorOnSurface">
-        </TextView>
-
-        <EditText
-            android:id="@+id/team2ID_edt"
-            android:layout_width="wrap_content"
-            android:layout_height="50dp"
-            android:hint="Team ID">
-        </EditText>
-
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:layout_marginBottom="30dp"
-        android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Location: "
-            android:textSize="20dp"
-            android:textColor="?attr/colorOnSurface">
-        </TextView>
-
-        <EditText
-            android:id="@+id/location_edt"
-            android:layout_width="wrap_content"
-            android:layout_height="50dp"
-            android:hint="Match Location">
-        </EditText>
-
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:layout_marginBottom="30dp"
-        android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Date: "
-            android:textSize="20dp"
-            android:textColor="?attr/colorOnSurface">
-        </TextView>
-
-        <EditText
-            android:id="@+id/date_edt"
-            android:layout_width="wrap_content"
-            android:layout_height="50dp"
-            android:hint="yyyy-mm-dd">
-        </EditText>
-
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:layout_marginBottom="30dp"
-        android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Time: "
-            android:textSize="20dp"
-            android:textColor="?attr/colorOnSurface">
-        </TextView>
-
-        <EditText
-            android:id="@+id/time_edt"
-            android:layout_width="wrap_content"
-            android:layout_height="50dp"
-            android:hint="00:00">
-        </EditText>
-
-    </LinearLayout>
-
-    <Button
-        android:id="@+id/btn_submit"
-        android:layout_width="370dp"
-        android:layout_height="wrap_content"
-        android:backgroundTint="@color/app_success"
-        android:text="Submit" />
-
-    <Button
-        android:id="@+id/btn_cancel"
-        android:layout_width="370dp"
-        android:layout_height="wrap_content"
-        android:backgroundTint="@color/app_danger"
-        android:text="Cancel" />
-
-
-</androidx.appcompat.widget.LinearLayoutCompat>
+</ScrollView>

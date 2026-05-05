@@ -16,6 +16,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.R;
+import com.bigleagues.data.PermissionBits;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.game.adapter.GameAdapter;
 import com.bigleagues.game.adapter.GameStatsAdapter;
 import com.bigleagues.game.api.GameService;
@@ -80,6 +82,7 @@ public class ViewStatsActivity extends BaseAuthenticatedActivity {
         statsContainer = findViewById(R.id.recyclerViewStats);
         backButton = findViewById(R.id.btnViewGameStatsBack);
         deleteButton = findViewById(R.id.btnViewGameStatsDelete);
+        deleteButton.setVisibility(new SessionManager(this).hasPermission(PermissionBits.Role.DELETE_GAME) ? View.VISIBLE : View.GONE);
     }
 
     private void setOnClickListeners(){

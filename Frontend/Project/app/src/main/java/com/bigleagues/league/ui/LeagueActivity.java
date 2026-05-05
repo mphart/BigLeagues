@@ -4,6 +4,7 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -233,6 +234,9 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
         });
 
         btnJoinLeague.setOnClickListener(v -> joinLeague(league));
+
+        btnEdit.setVisibility(sessionManager.hasPermission(PermissionBits.Role.MODIFY_LEAGUE) ? View.VISIBLE : View.GONE);
+        btnDelete.setVisibility(sessionManager.hasPermission(PermissionBits.Role.DELETE_UNOWNED_LEAGUE) ? View.VISIBLE : View.GONE);
 
         btnEdit.setOnClickListener(v -> {
             Intent intent = new Intent(LeagueActivity.this, EditLeagueActivity.class);

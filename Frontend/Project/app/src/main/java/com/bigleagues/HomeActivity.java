@@ -10,6 +10,8 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.bigleagues.game.ui.GamesActivity;
+import com.bigleagues.data.PermissionBits;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.league.LeagueService;
 import com.bigleagues.league.model.League;
 import com.bigleagues.league.ui.CreateLeagueActivity;
@@ -29,6 +31,7 @@ public class HomeActivity extends AppCompatActivity {
     private LinearLayout discoverList, leagueList, teamList, quickActionsList;
     private LeagueService leagueService;
     private TeamService teamService;
+    private SessionManager sessionManager;
     private final List<League> myLeagues = new ArrayList<>();
     private final List<Team> myTeams = new ArrayList<>();
 
@@ -39,6 +42,7 @@ public class HomeActivity extends AppCompatActivity {
 
         leagueService = new LeagueService(this);
         teamService = new TeamService(this);
+        sessionManager = new SessionManager(this);
 
         bindViews();
         setupContent();
@@ -77,11 +81,13 @@ public class HomeActivity extends AppCompatActivity {
 
     private void setupQuickActions() {
         quickActionsList.removeAllViews();
-        quickActionsList.addView(createCard(
-                "Create League",
-                "Start a new league and invite teams",
-                v -> startActivity(new Intent(this, CreateLeagueActivity.class))
-        ));
+        if (sessionManager.hasPermission(PermissionBits.Role.CREATE_LEAGUE)) {
+            quickActionsList.addView(createCard(
+                    "Create League",
+                    "Start a new league and invite teams",
+                    v -> startActivity(new Intent(this, CreateLeagueActivity.class))
+            ));
+        }
         quickActionsList.addView(createCard(
                 "Games",
                 "Open the schedule for your first league",

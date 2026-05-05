@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.R;
+import com.bigleagues.data.PermissionBits;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.game.adapter.GameStatsAdapter;
 import com.bigleagues.game.api.GameService;
@@ -158,6 +159,7 @@ public class SubmitStatsActivity extends BaseAuthenticatedActivity {
         streamsAdapter = new GameStreamsAdapter(this, gameStreams);
         streamsRecycler.setAdapter(streamsAdapter);
         updateStreamsSectionVisibility();
+        createStreamButton.setVisibility(sessionManager.hasPermission(PermissionBits.Role.CREATE_STREAM) ? View.VISIBLE : View.GONE);
     }
 
     private void fetchGameStreams(long gameId) {

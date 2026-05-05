@@ -151,8 +151,9 @@ public class LoginActivity extends AppCompatActivity {
 
                         Long userId = response.optLong("id", -1L);
                         String username = response.optString("username", "");
+                        Long permissions = response.has("permissions") ? response.optLong("permissions", 0L) : null;
 
-                        sessionManager.saveSession(null, null, username, userId);
+                        sessionManager.saveSession(null, null, username, userId, permissions);
 
                         launchHomeAndFinish();
                     }

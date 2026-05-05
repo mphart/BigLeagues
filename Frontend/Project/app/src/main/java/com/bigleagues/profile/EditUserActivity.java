@@ -2,7 +2,6 @@ package com.bigleagues.profile;
 
 import android.app.AlertDialog;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -36,7 +35,6 @@ public class EditUserActivity  extends BaseAuthenticatedActivity {
     private Button updateAcBtn, deleteAcBtn, cancelBtn;
     private SessionManager sessionManager;
     private static final String URL_UPDATE = ApiEndpoints.AUTH_USER_URL;
-    private static final String URL_DEL = ApiEndpoints.AUTH_USER_URL + "/";
 
     @Override
     protected void onCreate(Bundle savedInstanceState){
@@ -60,10 +58,7 @@ public class EditUserActivity  extends BaseAuthenticatedActivity {
             new AlertDialog.Builder(this)
                     .setTitle("Delete Account")
                     .setMessage("Are you sure you want to delete your account?")
-                    .setPositiveButton("Delete", (dialog, which) -> {
-                        String username = sessionManager.getUsername();
-                        sendDelUser(username);
-                    })
+                    .setPositiveButton("Delete", (dialog, which) -> sendDelUser())
                     .setNegativeButton("Cancel", null)
                     .show();
         });
@@ -97,6 +92,7 @@ public class EditUserActivity  extends BaseAuthenticatedActivity {
                     Long userId = response.optLong("id", -1L);
                     String username = response.optString("username", "");
                     String email = response.optString("email", "");
+                    Long permissions = response.has("permissions") ? response.optLong("permissions", 0L) : null;
 
                     if (!username.trim().isEmpty()) {
                         usernameEdt.setText(username);
@@ -106,7 +102,7 @@ public class EditUserActivity  extends BaseAuthenticatedActivity {
                     }
 
                     if (!username.trim().isEmpty() || userId >= 0) {
-                        sessionManager.saveSession(null, null, username.trim().isEmpty() ? null : username, userId >= 0 ? userId : null);
+                        sessionManager.saveSession(null, null, username.trim().isEmpty() ? null : username, userId >= 0 ? userId : null, permissions);
                     }
                 },
                 error -> Toast.makeText(this, "Unable to refresh profile info", Toast.LENGTH_SHORT).show()
@@ -201,25 +197,23 @@ public class EditUserActivity  extends BaseAuthenticatedActivity {
     }
 
     /**
-     * Sends a DELETE request to remove the user account based on the provided username.
-     * @param username The username of the account to be deleted.
+     * Sends a DELETE request to remove the currently authenticated user account.
      */
-    private void sendDelUser(String username){
-        if (username == null || username.isEmpty()) {
-            Toast.makeText(this, "Cannot delete: username not found in session", Toast.LENGTH_SHORT).show();
+    private void sendDelUser(){
+        String token = sessionManager.getAccessToken();
+        if (token == null || token.trim().isEmpty()) {
+            Toast.makeText(this, "Cannot delete: please sign in again", Toast.LENGTH_SHORT).show();
             return;
         }
-        String safeUsername = Uri.encode(username.trim());
-        String url = URL_DEL + safeUsername;
 
         JsonObjectRequest request = new JsonObjectRequest(
                 Request.Method.DELETE,
-                url,
+                ApiEndpoints.AUTH_USER_URL,
                 null,
                 response -> {
                     Log.d("DELETE_SUCCESS", "Response: " + response.toString());
 
-                    String msg = response.optString("message", "User deleted!");
+                    String msg = response.optString("message", "Account deleted successfully");
                     Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
                     
                     sessionManager.clearSession();
@@ -240,13 +234,21 @@ public class EditUserActivity  extends BaseAuthenticatedActivity {
                             Log.e("DELETE_ERROR", "Body: " + body);
                         }
 
+                        if (status == 401) {
+                            Toast.makeText(this, "Session expired. Please sign in again.", Toast.LENGTH_SHORT).show();
+                            sessionManager.clearSession();
+                            startActivity(new Intent(EditUserActivity.this, WelcomeActivity.class));
+                            finishAffinity();
+                            return;
+                        }
+
                         if (status == 404) {
                             try {
                                 JSONObject obj = new JSONObject(body);
-                                String msg = obj.optString("message", "Username doesn't exist");
+                                String msg = obj.optString("message", "User not found");
                                 Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
                             } catch (Exception e) {
-                                Toast.makeText(this, "Username doesn't exist", Toast.LENGTH_SHORT).show();
+                                Toast.makeText(this, "User not found", Toast.LENGTH_SHORT).show();
                             }
                             return;
                         }
@@ -260,10 +262,7 @@ public class EditUserActivity  extends BaseAuthenticatedActivity {
             @Override
             public Map<String, String> getHeaders() throws AuthFailureError {
                 HashMap<String, String> headers = new HashMap<>();
-                String token = sessionManager.getAccessToken();
-                if (token != null) {
-                    headers.put("Authorization", "Bearer " + token);
-                }
+                headers.put("Authorization", "Bearer " + token.trim());
                 headers.put("Content-Type", "application/json");
                 return headers;
             }

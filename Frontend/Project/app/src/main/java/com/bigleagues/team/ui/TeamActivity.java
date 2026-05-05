@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
+import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -73,6 +74,7 @@ public class TeamActivity extends BaseAuthenticatedActivity {
         btnJoinTeam = findViewById(R.id.btnJoinTeam);
         btnEditTeam = findViewById(R.id.btnEditTeam);
         btnTeamChat = findViewById(R.id.btnTeamChat);
+        btnEditTeam.setVisibility(sessionManager.hasPermission(PermissionBits.Role.MODIFY_TEAM) ? View.VISIBLE : View.GONE);
     }
 
     /**

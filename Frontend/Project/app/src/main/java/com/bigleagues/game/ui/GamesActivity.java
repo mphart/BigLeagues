@@ -15,6 +15,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.bigleagues.R;
+import com.bigleagues.data.PermissionBits;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.game.adapter.GameAdapter;
 import com.bigleagues.game.api.GameService;
 import com.bigleagues.game.model.Game;
@@ -35,6 +37,7 @@ public class GamesActivity extends BaseAuthenticatedActivity {
     private Spinner spnGamesActivityFilter;
     private RecyclerView recyclerView;
     private GameAdapter adapter;
+    private SessionManager sessionManager;
 
     private List<Game> gameList = new ArrayList<>();
     private List<Game> filteredGameList = new ArrayList<>();
@@ -47,6 +50,7 @@ public class GamesActivity extends BaseAuthenticatedActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_games);
 
+        sessionManager = new SessionManager(this);
         // Initializing UI components
         bindViews();
         BottomNavHelper.setup(this, BottomNavHelper.TAB_NONE);
@@ -105,6 +109,7 @@ public class GamesActivity extends BaseAuthenticatedActivity {
                 );
         stateAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spnGamesActivityFilter.setAdapter(stateAdapter);
+        btnCreateGame.setVisibility(sessionManager.hasPermission(PermissionBits.Role.CREATE_GAME) ? View.VISIBLE : View.GONE);
     }
 
     private void setOnClickListeners(){

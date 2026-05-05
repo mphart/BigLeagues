@@ -2,6 +2,7 @@ package com.bigleagues.data;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.Base64;
 import android.util.Log;
 
 import com.android.volley.AuthFailureError;
@@ -33,6 +34,7 @@ public class SessionManager {
     private static final String KEY_REFRESH_TOKEN = "refresh_token";
     private static final String KEY_USERNAME = "username";
     private static final String KEY_USER_ID = "user_id";
+    private static final String KEY_PERMISSIONS = "permissions";
     private static final String TAG = "SessionManager";
     private final Context appContext;
     private final SharedPreferences prefs;
@@ -54,10 +56,26 @@ public class SessionManager {
      * @param userId The logged-in user's unique ID.
      */
     public void saveSession(String accessToken, String refreshToken, String username, Long userId) {
+        saveSession(accessToken, refreshToken, username, userId, null);
+    }
+
+    /**
+     * Save session information. Fields are updated only if they are not null.
+     * @param accessToken The JWT access token.
+     * @param refreshToken The JWT refresh token.
+     * @param username The logged-in user's username.
+     * @param userId The logged-in user's unique ID.
+     * @param permissions The logged-in user's global permission bitmask.
+     */
+    public void saveSession(String accessToken, String refreshToken, String username, Long userId, Long permissions) {
         SharedPreferences.Editor editor = prefs.edit();
         editor.putBoolean(KEY_IS_LOGGED_IN, true);
         if (accessToken != null) {
             editor.putString(KEY_ACCESS_TOKEN, accessToken);
+            Long tokenPermissions = parsePermissionsFromAccessToken(accessToken);
+            if (tokenPermissions != null) {
+                editor.putLong(KEY_PERMISSIONS, tokenPermissions);
+            }
         }
         if (refreshToken != null) {
             editor.putString(KEY_REFRESH_TOKEN, refreshToken);
@@ -67,6 +85,9 @@ public class SessionManager {
         }
         if (userId != null) {
             editor.putLong(KEY_USER_ID, userId);
+        }
+        if (permissions != null) {
+            editor.putLong(KEY_PERMISSIONS, permissions);
         }
         editor.apply();
     }
@@ -195,6 +216,23 @@ public class SessionManager {
         return prefs.getLong(KEY_USER_ID, -1L);
     }
 
+    /** @return The stored permission bitmask, or 0 if not set. */
+    public Long getPermissions() {
+        return prefs.getLong(KEY_PERMISSIONS, 0L);
+    }
+
+    /** @return True if the stored permissions include any requested role, or ADMIN. */
+    public boolean hasPermission(PermissionBits.Role... roles) {
+        long permissions = getPermissions();
+        long admin = 1L << PermissionBits.Role.ADMIN.ordinal();
+        if ((permissions & admin) != 0) {
+            return true;
+        }
+
+        long required = PermissionBits.requires(roles);
+        return (permissions & required) != 0;
+    }
+
     /**
      * Clears all session data from SharedPreferences, effectively logging the user out.
      */
@@ -277,6 +315,29 @@ public class SessionManager {
                 response.optString("refreshToken", null),
                 response.optString("refresh_token", null)
         );
+    }
+
+    /** Extracts a permission bitmask from the access token's scope claim. */
+    public static Long parsePermissionsFromAccessToken(String accessToken) {
+        if (accessToken == null || accessToken.trim().isEmpty()) {
+            return null;
+        }
+
+        String[] parts = accessToken.split("\\.");
+        if (parts.length < 2) {
+            return null;
+        }
+
+        try {
+            byte[] payload = Base64.decode(parts[1], Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+            JSONObject payloadJson = new JSONObject(new String(payload, StandardCharsets.UTF_8));
+            if (payloadJson.has("scope")) {
+                return payloadJson.optLong("scope", 0L);
+            }
+        } catch (IllegalArgumentException | JSONException e) {
+            Log.w(TAG, "Failed to parse permission scope from access token", e);
+        }
+        return null;
     }
 
     private static String firstNonEmpty(String... values) {

@@ -21,6 +21,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bigleagues.base.BaseAuthenticatedActivity;
 
 import com.bigleagues.R;
+import com.bigleagues.data.PermissionBits;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.game.api.GameService;
 import com.bigleagues.game.model.Game;
 import com.bigleagues.game.model.GameStream;
@@ -38,6 +40,7 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
     Button backButton, saveButton, deleteButton, startButton, cancelButton, hostStreamButton;
     RecyclerView streamRecyclerView;
     StreamAdapter streamAdapter;
+    SessionManager sessionManager;
 
     GameService api;
     Game currGame;
@@ -49,6 +52,7 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_game_info);
         api = new GameService(this);
+        sessionManager = new SessionManager(this);
 
         // Initializing UI components
         bindViews();
@@ -104,6 +108,7 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
         streamRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         streamAdapter = new StreamAdapter(new ArrayList<>());
         streamRecyclerView.setAdapter(streamAdapter);
+        applyPermissionVisibility();
 
         String[] states = {"SCHEDULED","IN_PROGRESS","COMPLETED","CANCELLED"};
         ArrayAdapter<String> stateAdapter =
@@ -257,6 +262,15 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
             intent.putExtra(HostStreamActivity.EXTRA_GAME_ID, gameID);
             startActivity(intent);
         });
+    }
+
+    private void applyPermissionVisibility() {
+        int modifyGameVisibility = sessionManager.hasPermission(PermissionBits.Role.MODIFY_GAME) ? View.VISIBLE : View.GONE;
+        startButton.setVisibility(modifyGameVisibility);
+        cancelButton.setVisibility(modifyGameVisibility);
+        saveButton.setVisibility(modifyGameVisibility);
+        deleteButton.setVisibility(sessionManager.hasPermission(PermissionBits.Role.DELETE_GAME) ? View.VISIBLE : View.GONE);
+        hostStreamButton.setVisibility(sessionManager.hasPermission(PermissionBits.Role.CREATE_STREAM) ? View.VISIBLE : View.GONE);
     }
 
     private void loadStreams() {

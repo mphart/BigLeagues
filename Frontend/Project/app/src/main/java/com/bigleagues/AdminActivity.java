@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.TextUtils;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.Button;
 import android.widget.Toast;
@@ -12,6 +13,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.bigleagues.auth.LoginActivity;
+import com.bigleagues.data.PermissionBits;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.game.ui.GamesActivity;
 import com.bigleagues.league.ui.CreateLeagueActivity;
@@ -32,6 +34,11 @@ public class AdminActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_admin);
         sessionManager = new SessionManager(this);
+        if (!sessionManager.hasPermission(PermissionBits.Role.ADMIN)) {
+            Toast.makeText(this, "Admin tools require admin permission", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
 
         cardProfile = findViewById(R.id.cardProfile);
         cardLeague = findViewById(R.id.cardLeague);
@@ -40,6 +47,7 @@ public class AdminActivity extends AppCompatActivity {
         cardCreateTeam = findViewById(R.id.cardCreateTeam);
         cardViewTeam = findViewById(R.id.cardViewTeam);
         logoutBtn = findViewById(R.id.btnLogout);
+        applyPermissionVisibility();
 
         logoutBtn.setOnClickListener(v -> logoutAndNavigateToLogin());
 
@@ -76,6 +84,12 @@ public class AdminActivity extends AppCompatActivity {
                     intent.putExtra(TeamActivity.EXTRA_TEAM_ID, teamId);
                     startActivity(intent);
                 }));
+    }
+
+    private void applyPermissionVisibility() {
+        cardCreateLeague.setVisibility(sessionManager.hasPermission(PermissionBits.Role.CREATE_LEAGUE) ? View.VISIBLE : View.GONE);
+        cardCreateTeam.setVisibility(sessionManager.hasPermission(PermissionBits.Role.CREATE_TEAM) ? View.VISIBLE : View.GONE);
+        cardGames.setVisibility(sessionManager.hasPermission(PermissionBits.Role.VIEW_GAME, PermissionBits.Role.CREATE_GAME) ? View.VISIBLE : View.GONE);
     }
 
     private void logoutAndNavigateToLogin() {
