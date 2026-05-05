@@ -11,6 +11,7 @@ import com.android.volley.toolbox.StringRequest;
 import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.data.VolleySingleton;
+import com.bigleagues.league.model.User;
 import com.bigleagues.team.model.Team;
 import com.google.gson.Gson;
 
@@ -27,19 +28,6 @@ import java.util.Map;
  * Service class for handling team-related API requests.
  */
 public class TeamService {
-
-    /**
-     * Lightweight model for players returned by team-members endpoint.
-     * Fields map directly from backend JSON keys when present.
-     */
-    public static class TeamPlayer {
-        public long id;
-        public String username;
-//        public String firstName;
-//        public String lastName;
-//        public String email;
-        public int permission;
-    }
 
     /**
      * Generic callback interface for team API operations.
@@ -125,14 +113,14 @@ public class TeamService {
     /**
      * Builds the backend request body for adding a member to a team.
      * @param userId The user to add.
-     * @param permission Permission level expected by backend enum (e.g., PLAYER).
-     * @return A JSON object containing userId and permission.
+     * @param permissions Permission bitmask expected by the backend.
+     * @return A JSON object containing userId and permissions.
      * @throws JSONException If there is an error during JSON construction.
      */
-    private JSONObject addTeamMemberBody(long userId, String permission) throws JSONException {
+    private JSONObject addTeamMemberBody(long userId, Long permissions) throws JSONException {
         JSONObject body = new JSONObject();
         body.put("userId", userId);
-        body.put("permission", permission);
+        body.put("permissions", permissions);
         return body;
     }
 
@@ -193,6 +181,76 @@ public class TeamService {
                     Team team = gson.fromJson(response.toString(), Team.class);
                     Log.d("TEAM_GET", "Team: " + team);
                     cb.onSuccess(team);
+                },
+                error -> cb.onError(
+                        error.networkResponse != null ? error.networkResponse.statusCode : -1,
+                        parseError(error)
+                )
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(ctx).addToRequestQueue(request);
+    }
+
+    /**
+     * Fetches a team by ID.
+     * Backend route: GET /team/{id}
+     * @param teamId The team ID path parameter.
+     * @param cb Callback to handle the fetched team.
+     */
+    public void getTeam(long teamId, Callback<Team> cb) {
+        String url = ApiEndpoints.teamById(teamId);
+
+        JsonObjectRequest request = new JsonObjectRequest(
+                Request.Method.GET,
+                url,
+                null,
+                response -> {
+                    Team team = gson.fromJson(response.toString(), Team.class);
+                    Log.d("TEAM_GET", "Team: " + team);
+                    cb.onSuccess(team);
+                },
+                error -> cb.onError(
+                        error.networkResponse != null ? error.networkResponse.statusCode : -1,
+                        parseError(error)
+                )
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(ctx).addToRequestQueue(request);
+    }
+
+    /**
+     * Fetches teams the authenticated user belongs to.
+     * Backend route: GET /me/teams
+     * @param cb Callback to handle the user's teams.
+     */
+    public void getMyTeams(Callback<List<Team>> cb) {
+        JsonArrayRequest request = new JsonArrayRequest(
+                Request.Method.GET,
+                ApiEndpoints.myTeams(),
+                null,
+                response -> {
+                    List<Team> teams = new ArrayList<>();
+                    for (int i = 0; i < response.length(); i++) {
+                        JSONObject obj = response.optJSONObject(i);
+                        if (obj == null) {
+                            continue;
+                        }
+                        Team team = gson.fromJson(obj.toString(), Team.class);
+                        if (team != null) {
+                            teams.add(team);
+                        }
+                    }
+                    cb.onSuccess(teams);
                 },
                 error -> cb.onError(
                         error.networkResponse != null ? error.networkResponse.statusCode : -1,
@@ -281,18 +339,18 @@ public class TeamService {
     /**
      * Adds a user as a member of a team.
      * Backend route: POST /team/{teamId}/member
-     * Body: {"userId": <id>, "permission": "PLAYER|COACH|OWNER"}
+     * Body: {"userId": <id>, "permissions": <permission bitmask>}
      * @param teamId The team ID.
      * @param userId The user ID to add.
-     * @param permission Team permission enum value expected by backend.
+     * @param permissions Team permission bitmask expected by backend.
      * @param cb Callback to handle completion.
      */
-    public void addTeamMember(long teamId, long userId, String permission, Callback<Void> cb) {
+    public void addTeamMember(long teamId, long userId, Long permissions, Callback<Void> cb) {
         String url = ApiEndpoints.BASE_URL + ApiEndpoints.PORT + ApiEndpoints.TEAM + "/" + teamId + "/member";
 
         JSONObject body;
         try {
-            body = addTeamMemberBody(userId, permission);
+            body = addTeamMemberBody(userId, permissions);
         } catch (JSONException e) {
             cb.onError(-1, "JSON error: " + e.getMessage());
             return;
@@ -321,12 +379,12 @@ public class TeamService {
     }
 
     /**
-     * Fetches all players/members for a team.
+     * Fetches all members of a team.
      * Backend route: GET /team/{teamId}/members
      * @param teamId The team ID.
-     * @param cb Callback to handle the fetched list of team players.
+     * @param cb Callback to handle the list of members.
      */
-    public void getTeamPlayers(long teamId, Callback<List<TeamPlayer>> cb) {
+    public void getTeamMembers(long teamId, Callback<List<User>> cb) {
         String url = ApiEndpoints.teamMembersById(teamId);
 
         JsonArrayRequest request = new JsonArrayRequest(
@@ -334,18 +392,19 @@ public class TeamService {
                 url,
                 null,
                 response -> {
-                    List<TeamPlayer> players = new ArrayList<>();
+                    List<User> users = new ArrayList<>();
                     for (int i = 0; i < response.length(); i++) {
-                        JSONObject json = response.optJSONObject(i);
-                        if (json == null) {
+                        JSONObject obj = response.optJSONObject(i);
+                        if (obj == null) {
                             continue;
                         }
-                        TeamPlayer player = gson.fromJson(json.toString(), TeamPlayer.class);
-                        players.add(player);
+                        User user = gson.fromJson(obj.toString(), User.class);
+                        if (user != null) {
+                            users.add(user);
+                        }
                     }
-                    Log.d("Volley Response", response.toString());
-                    Log.d("TEAM_PLAYERS_GET", "Fetched " + players.size() + " players for team " + teamId);
-                    cb.onSuccess(players);
+                    Log.d("TEAM_MEMBERS_GET", "teamId=" + teamId + " count=" + users.size());
+                    cb.onSuccess(users);
                 },
                 error -> cb.onError(
                         error.networkResponse != null ? error.networkResponse.statusCode : -1,

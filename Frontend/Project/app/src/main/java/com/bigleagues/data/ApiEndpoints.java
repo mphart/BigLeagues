@@ -6,14 +6,16 @@ import android.net.Uri;
  * These specify the endpoints for the app
  */
 public class ApiEndpoints {
-    public static final String BASE_URL = "http://bangab.vpn.iastate.edu:"; // emulator -> localhost
-    public static final String MOCK_BASE_URL = "http://coms-3090-020.class.las.iastate.edu:";
+    public static final String MOCK_BASE_URL = "http://10.0.2.2:"; // emulator -> localhost
+    public static final String BASE_URL = "http://coms-3090-020.class.las.iastate.edu:";
+//    public static final String BASE_URL = "http://bangab.vpn.iastate.edu:";  Brady computer
     public static final String PORT = "8080";
     public static final String LEAGUE = "/league";
     public static final String TEAM = "/team";
     public static final String USER = "/user";
 
     public static final String AUTH_TOKEN_URL = BASE_URL + PORT + "/auth/tok";
+    public static final String AUTH_REFRESH_TOKEN_URL = BASE_URL + PORT + "/auth/refresh";
     public static final String AUTH_USER_URL = BASE_URL + PORT + "/user";
 
     public static final String URL_SIGNUP = BASE_URL + PORT + "/user";
@@ -56,11 +58,11 @@ public class ApiEndpoints {
     public static final String GET_BETTING_LINES_URL = BASE_URL + PORT + "/betting/lines/" /* + gameId */;
     
     /** place a bet */
-    public static final String POST_BET_URL = BASE_URL + PORT + "betting/bets";
+    public static final String POST_BET_URL = BASE_URL + PORT + "/betting/bets";
     /** see all bets a user has place */
-    public static final String GET_BETS_URL = BASE_URL + PORT + "betting/bets/me";
+    public static final String GET_BETS_URL = BASE_URL + PORT + "/betting/bets/me";
     /** tell the backend to give the payouts to all betters for this game */
-    public static final String POST_SETTLE_BETS = BASE_URL + PORT + "betting/settle/" /* + gameId */;
+    public static final String POST_SETTLE_BETS = BASE_URL + PORT + "/betting/settle/" /* + gameId */;
 
     // WEBSOCKET
 
@@ -72,11 +74,20 @@ public class ApiEndpoints {
     public static String leagueById(long id) {
         return BASE_URL + PORT + LEAGUE + "/" + id;
     }
+    public static String leagues() {
+        return BASE_URL + PORT + "/leagues";
+    }
+    public static String myLeagues() {
+        return BASE_URL + PORT + "/me/leagues";
+    }
     public static String mockLeagueById(long id) {
         return MOCK_BASE_URL + PORT + LEAGUE+ "/" + id;
     }
     public static String teamById(long id) {
         return BASE_URL + PORT + TEAM + "/" + id;
+    }
+    public static String myTeams() {
+        return BASE_URL + PORT + "/me/teams";
     }
     public static String teamByName(String teamName) {
         return BASE_URL + PORT + TEAM + "/" + Uri.encode(teamName);
@@ -92,6 +103,9 @@ public class ApiEndpoints {
     }
     public static String leagueRules(long leagueId) {
         return BASE_URL + PORT + LEAGUE + "/" + leagueId + "/rules";
+    }
+    public static String leagueTeams(long leagueId) {
+        return BASE_URL + PORT + LEAGUE + "/" + leagueId + "/teams";
     }
     public static String leagueRule(long leagueId) {
         return BASE_URL + PORT + LEAGUE + "/" + leagueId + "/rule";
