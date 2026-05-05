@@ -92,6 +92,8 @@ public class HostStreamActivity extends AppCompatActivity {
     private long gameId = -1;
     private String streamId = null;
     private String signalingToken = null;
+    private String localSessionId = null;
+    private String viewerSessionId = null;
 
     private ActivityResultLauncher<String[]> requestPermissionsLauncher;
 
@@ -257,7 +259,14 @@ public class HostStreamActivity extends AppCompatActivity {
             @Override
             public void onIceCandidate(IceCandidate candidate) {
                 // Forward ICE candidate to the server/viewer via signaling
-                sendSignalingMessage("ice_candidate", iceToJson(candidate));
+                JSONObject payload = iceToJson(candidate);
+                if (viewerSessionId != null && !viewerSessionId.isEmpty()) {
+                    try {
+                        payload.put("targetSessionId", viewerSessionId);
+                    } catch (JSONException ignored) {
+                    }
+                }
+                sendSignalingMessage("ice_candidate", payload);
             }
 
             @Override
@@ -374,23 +383,36 @@ public class HostStreamActivity extends AppCompatActivity {
         try {
             JSONObject msg = new JSONObject(json);
             String type = msg.getString("type");
+            JSONObject payload = msg.optJSONObject("data");
+            if (payload == null) {
+                payload = msg.optJSONObject("payload");
+            }
+            if (payload == null) {
+                payload = msg;
+            }
 
             switch (type) {
+                case "SYSTEM_WELCOME":
+                    localSessionId = payload.optString("sessionId", null);
+                    break;
+
                 case "answer":
                     // Viewer's answer to our offer — set as remote description
+                    viewerSessionId = payload.optString("senderSessionId", viewerSessionId);
                     SessionDescription answer = new SessionDescription(
                             SessionDescription.Type.ANSWER,
-                            msg.getString("sdp")
+                            payload.getString("sdp")
                     );
                     peerConnection.setRemoteDescription(simpleSdpObserver("setRemoteDesc"), answer);
                     break;
 
                 case "ice_candidate":
                     // Viewer sent us their ICE candidate
+                    viewerSessionId = payload.optString("senderSessionId", viewerSessionId);
                     IceCandidate candidate = new IceCandidate(
-                            msg.getString("sdpMid"),
-                            msg.getInt("sdpMLineIndex"),
-                            msg.getString("candidate")
+                            payload.getString("sdpMid"),
+                            payload.getInt("sdpMLineIndex"),
+                            payload.getString("candidate")
                     );
                     peerConnection.addIceCandidate(candidate);
                     break;
@@ -400,7 +422,7 @@ public class HostStreamActivity extends AppCompatActivity {
         }
     }
 
-    private void sendSignalingMessage(String type, String payload) {
+    private void sendSignalingMessage(String type, JSONObject payload) {
         if (signalingSocket == null) return;
         try {
             JSONObject msg = new JSONObject();
@@ -429,7 +451,14 @@ public class HostStreamActivity extends AppCompatActivity {
             @Override
             public void onCreateSuccess(SessionDescription sdp) {
                 peerConnection.setLocalDescription(simpleSdpObserver("setLocalDesc"), sdp);
-                sendSignalingMessage("offer", sdpToJson(sdp));
+                JSONObject payload = sdpToJson(sdp);
+                if (viewerSessionId != null && !viewerSessionId.isEmpty()) {
+                    try {
+                        payload.put("targetSessionId", viewerSessionId);
+                    } catch (JSONException ignored) {
+                    }
+                }
+                sendSignalingMessage("offer", payload);
             }
             @Override public void onSetSuccess() {}
             @Override public void onCreateFailure(String s) { Log.e("WebRTC", "Offer failed: " + s); }
@@ -443,7 +472,7 @@ public class HostStreamActivity extends AppCompatActivity {
     private void stopStreaming() {
         isStreaming = false;
         recordButton.setText("Start Streaming");
-        sendSignalingMessage("stop", "{}");
+        sendSignalingMessage("stop", new JSONObject());
     }
 
     // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -457,23 +486,27 @@ public class HostStreamActivity extends AppCompatActivity {
         };
     }
 
-    private String sdpToJson(SessionDescription sdp) {
+    private JSONObject sdpToJson(SessionDescription sdp) {
         try {
             JSONObject obj = new JSONObject();
             obj.put("type", sdp.type.canonicalForm());
             obj.put("sdp", sdp.description);
-            return obj.toString();
-        } catch (JSONException e) { return "{}"; }
+            return obj;
+        } catch (JSONException e) {
+            return new JSONObject();
+        }
     }
 
-    private String iceToJson(IceCandidate candidate) {
+    private JSONObject iceToJson(IceCandidate candidate) {
         try {
             JSONObject obj = new JSONObject();
             obj.put("sdpMid", candidate.sdpMid);
             obj.put("sdpMLineIndex", candidate.sdpMLineIndex);
             obj.put("candidate", candidate.sdp);
-            return obj.toString();
-        } catch (JSONException e) { return "{}"; }
+            return obj;
+        } catch (JSONException e) {
+            return new JSONObject();
+        }
     }
 
     // ─── Cleanup ─────────────────────────────────────────────────────────────────
