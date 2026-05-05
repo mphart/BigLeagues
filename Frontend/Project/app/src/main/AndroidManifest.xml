@@ -38,6 +38,9 @@
             android:name=".league.ui.LeagueActivity"
             android:exported="false" />
         <activity
+            android:name=".league.ui.LeagueTeamsActivity"
+            android:exported="false" />
+        <activity
             android:name=".league.ui.LeagueRulesActivity"
             android:exported="false" />
         <activity

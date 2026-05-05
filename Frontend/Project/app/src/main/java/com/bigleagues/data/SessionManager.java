@@ -202,6 +202,21 @@ public class SessionManager {
         prefs.edit().clear().apply();
     }
 
+    /** Extracts an access token from a JSON auth response. */
+    public static String parseAccessToken(JSONObject response) {
+        if (response == null) {
+            return null;
+        }
+
+        String token = firstNonEmpty(
+                response.optString("accessToken", null),
+                response.optString("access_token", null),
+                response.optString("token", null)
+        );
+        Log.d("AUTH", "accessToken is : " + token);
+        return token;
+    }
+
     /**
      * Extracts an access token from either a JSON auth response or a legacy plain
      * token response.
@@ -223,14 +238,7 @@ public class SessionManager {
         }
 
         try {
-            JSONObject json = new JSONObject(trimmed);
-            String token = firstNonEmpty(
-                    json.optString("accessToken", null),
-                    json.optString("access_token", null),
-                    json.optString("token", null)
-            );
-            Log.d("AUTH", "accessToken is : " + token);
-            return token;
+            return parseAccessToken(new JSONObject(trimmed));
         } catch (JSONException e) {
             Log.w(TAG, "Failed to parse access token response", e);
             return null;
@@ -248,15 +256,27 @@ public class SessionManager {
         }
 
         try {
-            JSONObject json = new JSONObject(response);
-            return firstNonEmpty(
-                    json.optString("refreshToken", null),
-                    json.optString("refresh_token", null)
-            );
+            return parseRefreshToken(new JSONObject(response));
         } catch (JSONException e) {
             Log.w(TAG, "Failed to parse refresh token response", e);
             return null;
         }
+    }
+
+    /**
+     * Extracts a refresh token from a JSON auth response.
+     * @param response The JSON response body.
+     * @return The refresh token, or null if none is present.
+     */
+    public static String parseRefreshToken(JSONObject response) {
+        if (response == null) {
+            return null;
+        }
+
+        return firstNonEmpty(
+                response.optString("refreshToken", null),
+                response.optString("refresh_token", null)
+        );
     }
 
     private static String firstNonEmpty(String... values) {

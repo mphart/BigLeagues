@@ -14,6 +14,7 @@ import com.bigleagues.data.VolleySingleton;
 import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.league.model.League;
 import com.bigleagues.league.model.User;
+import com.bigleagues.team.model.Team;
 import com.google.gson.Gson;
 
 import org.json.JSONException;
@@ -275,6 +276,61 @@ public class LeagueService {
         VolleySingleton.getInstance(ctx).addToRequestQueue(request);
     }
 
+    /**
+     * Fetches all teams in a specific league.
+     * Backend route: GET /league/{leagueId}/teams
+     * @param leagueId League ID path parameter.
+     * @param cb Callback to handle the league's teams.
+     */
+    public void getLeagueTeams(long leagueId, Callback<List<Team>> cb) {
+        String url = ApiEndpoints.leagueTeams(leagueId);
+        Log.d("LEAGUE_TEAMS", "GET " + url);
+
+        JsonArrayRequest request = new JsonArrayRequest(
+                Request.Method.GET,
+                url,
+                null,
+                response -> {
+                    Log.d("LEAGUE_TEAMS", "Raw response: " + response.toString());
+                    List<Team> teams = new ArrayList<>();
+                    for (int i = 0; i < response.length(); i++) {
+                        JSONObject obj = response.optJSONObject(i);
+                        if (obj == null) {
+                            Log.w("LEAGUE_TEAMS", "Skipping non-object item at index " + i);
+                            continue;
+                        }
+                        Team team = gson.fromJson(obj.toString(), Team.class);
+                        if (team != null) {
+                            int memberCount = team.members != null ? team.members.size() : 0;
+                            Log.d("LEAGUE_TEAMS", "Parsed team[" + i + "]: id=" + team.id
+                                    + ", name=" + team.name
+                                    + ", sport=" + team.sport
+                                    + ", members=" + memberCount
+                                    + ", raw=" + obj.toString());
+                            teams.add(team);
+                        } else {
+                            Log.w("LEAGUE_TEAMS", "Failed to parse team at index " + i + ": " + obj.toString());
+                        }
+                    }
+                    Log.d("LEAGUE_TEAMS", "Parsed team count: " + teams.size());
+                    cb.onSuccess(teams);
+                },
+                error -> {
+                    int statusCode = error.networkResponse != null ? error.networkResponse.statusCode : -1;
+                    String parsedError = parseError(error);
+                    Log.e("LEAGUE_TEAMS", "Request failed: status=" + statusCode + ", message=" + parsedError);
+                    cb.onError(statusCode, parsedError);
+                }
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(ctx).addToRequestQueue(request);
+    }
+
     private List<League> parseLeagueArray(org.json.JSONArray response) {
         List<League> leagues = new ArrayList<>();
         for (int i = 0; i < response.length(); i++) {
@@ -305,7 +361,7 @@ public class LeagueService {
      * @param permission Permission bitmask expected by backend.
      * @param cb Callback to handle completion.
      */
-    public void addLeagueMember(long leagueId, long userId, long permission, Callback<Void> cb) {
+    public void addLeagueMember(long leagueId, long userId, Long permission, Callback<Void> cb) {
         String baseUrl = ApiEndpoints.BASE_URL + ApiEndpoints.PORT + ApiEndpoints.LEAGUE + "/" + leagueId + "/member";
         String url = Uri.parse(baseUrl).buildUpon()
                 .appendQueryParameter("userId", String.valueOf(userId))

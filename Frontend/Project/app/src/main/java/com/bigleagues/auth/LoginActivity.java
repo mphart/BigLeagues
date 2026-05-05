@@ -3,9 +3,9 @@ package com.bigleagues.auth;
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Intent;
-import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
+import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
@@ -18,7 +18,6 @@ import com.android.volley.Request;
 import com.android.volley.Response;
 import com.android.volley.VolleyError;
 import com.android.volley.toolbox.JsonObjectRequest;
-import com.android.volley.toolbox.StringRequest;
 import com.bigleagues.HomeActivity;
 import com.bigleagues.R;
 import com.bigleagues.data.SessionManager;
@@ -28,7 +27,6 @@ import com.bigleagues.data.VolleySingleton;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -85,15 +83,15 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        // Creating a new String request
-        StringRequest stringRequest = new StringRequest(
+        JsonObjectRequest loginRequest = new JsonObjectRequest(
                 Request.Method.GET,
                 ApiEndpoints.AUTH_TOKEN_URL,
-                new Response.Listener<String>() {
+                null,
+                new Response.Listener<JSONObject>() {
                     @Override
-                    public void onResponse(String response) {
+                    public void onResponse(JSONObject response) {
                         // Log the response for debugging purposes
-                        Log.d("Volley Response", response);
+                        Log.d("Volley Response", response.toString());
 
                         // store the token in session manager
                         String accessToken = SessionManager.parseAccessToken(response);
@@ -127,21 +125,19 @@ public class LoginActivity extends AppCompatActivity {
         ) {
             @Override
             public Map<String, String> getHeaders() {
-                // Headers for the request (if needed)
                 Map<String, String> headers = new HashMap<>();
-                String cred = usr+":"+pswd;
-                String basicAuth = "";
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    basicAuth = "Basic " + Base64.getEncoder().encodeToString(cred.getBytes(StandardCharsets.UTF_8));
-                }
-                 headers.put("Authorization", basicAuth);
-//                 headers.put("Content-Type", "application/json");
+                String credentials = usr + ":" + pswd;
+                String basicAuth = "Basic " + Base64.encodeToString(
+                        credentials.getBytes(StandardCharsets.UTF_8),
+                        Base64.NO_WRAP
+                );
+                headers.put("Authorization", basicAuth);
                 return headers;
             }
         };
 
         // Adding request to the Volley request queue
-        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(stringRequest);
+        VolleySingleton.getInstance(getApplicationContext()).addToRequestQueue(loginRequest);
     }
 
     protected void getUserFromToken(String token){

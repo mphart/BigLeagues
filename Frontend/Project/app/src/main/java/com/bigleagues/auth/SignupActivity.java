@@ -16,6 +16,7 @@ import com.android.volley.AuthFailureError;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.data.PermissionBits;
 import com.bigleagues.profile.EditUserActivity;
 import com.bigleagues.R;
 import com.bigleagues.data.VolleySingleton;
@@ -36,6 +37,21 @@ public class SignupActivity extends AppCompatActivity {
     private Button createAcBtn, loginAcBtn;
     private EditText usernameText, emailText, fNameText, lNameText, zipcodeText, passText, repeatPassText;
     private Spinner stateDrop;
+    private static final Long BASIC_PERMISSIONS = PermissionBits.requires(
+            PermissionBits.Role.LIST_LEAGUES,
+            PermissionBits.Role.JOIN_LEAGUE,
+            PermissionBits.Role.CREATE_LEAGUE,
+            PermissionBits.Role.MODIFY_LEAGUE,
+            PermissionBits.Role.AI_CHAT,
+            PermissionBits.Role.MODIFY_TEAM,
+            PermissionBits.Role.VIEW_TEAM,
+            PermissionBits.Role.CREATE_TEAM,
+            PermissionBits.Role.DELETE_STAT,
+            PermissionBits.Role.CREATE_STREAM,
+            PermissionBits.Role.VIEW_LEAGUE_RULES,
+            PermissionBits.Role.VIEW_REQUIRED_STATS
+    );
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -137,7 +153,7 @@ public class SignupActivity extends AppCompatActivity {
             body.put("email", emailText.getText().toString().trim());
             body.put("state", stateDrop.getSelectedItem().toString());
             body.put("password", passText.getText().toString());
-            body.put("permisions", 1L);
+            body.put("permissions", BASIC_PERMISSIONS);
 
             int zipcode = Integer.parseInt(zipcodeText.getText().toString().trim());
             body.put("zipcode", zipcode);

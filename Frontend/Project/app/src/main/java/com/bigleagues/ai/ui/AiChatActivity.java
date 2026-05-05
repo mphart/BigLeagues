@@ -180,9 +180,9 @@ public class AiChatActivity extends AppCompatActivity {
 
         aiService.streamResponse(prompt, new AiStreamListener() {
             @Override
-            public void onToken(String token) {
+            public void onToken(String currentResponse) {
                 runOnUiThread(() -> {
-                    currentStreaming.setContent(currentStreaming.getContent() + token);
+                    currentStreaming.setContent(currentResponse);
                     updateMessage(assistantIndex, currentStreaming.getContent());
                 });
             }

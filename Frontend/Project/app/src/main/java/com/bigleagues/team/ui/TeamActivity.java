@@ -12,6 +12,7 @@ import com.bigleagues.base.BaseAuthenticatedActivity;
 
 import com.bigleagues.R;
 import com.bigleagues.chat.ui.ChatActivity;
+import com.bigleagues.data.PermissionBits;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.navigation.BottomNavHelper;
 import com.bigleagues.team.TeamService;
@@ -86,7 +87,8 @@ public class TeamActivity extends BaseAuthenticatedActivity {
                 return;
             }
 
-            service.addTeamMember(currentTeam.id, userId, 0L, new TeamService.Callback<Void>() {
+            Long memberPermissions = PermissionBits.requires(PermissionBits.Role.VIEW_TEAM);
+            service.addTeamMember(currentTeam.id, userId, memberPermissions, new TeamService.Callback<Void>() {
                 @Override
                 public void onSuccess(Void data) {
                     Toast.makeText(TeamActivity.this, "Joined team", Toast.LENGTH_SHORT).show();

@@ -116,7 +116,7 @@ public class TeamService {
      * @return A JSON object containing userId and permissions.
      * @throws JSONException If there is an error during JSON construction.
      */
-    private JSONObject addTeamMemberBody(long userId, long permissions) throws JSONException {
+    private JSONObject addTeamMemberBody(long userId, Long permissions) throws JSONException {
         JSONObject body = new JSONObject();
         body.put("userId", userId);
         body.put("permissions", permissions);
@@ -344,7 +344,7 @@ public class TeamService {
      * @param permissions Team permission bitmask expected by backend.
      * @param cb Callback to handle completion.
      */
-    public void addTeamMember(long teamId, long userId, long permissions, Callback<Void> cb) {
+    public void addTeamMember(long teamId, long userId, Long permissions, Callback<Void> cb) {
         String url = ApiEndpoints.BASE_URL + ApiEndpoints.PORT + ApiEndpoints.TEAM + "/" + teamId + "/member";
 
         JSONObject body;

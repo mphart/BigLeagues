@@ -141,7 +141,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Members"
+                android:text="Teams"
                 app:cornerRadius="14dp"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
 
