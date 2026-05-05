@@ -283,7 +283,7 @@ public class HostStreamActivity extends AppCompatActivity {
         JsonObjectRequest req = new JsonObjectRequest(
                 com.android.volley.Request.Method.POST,
                 ApiEndpoints.getStreamingIdUrl(leagueId),
-                null,
+                body,
                 new com.android.volley.Response.Listener<JSONObject>() {
                     @Override
                     public void onResponse(JSONObject response) {

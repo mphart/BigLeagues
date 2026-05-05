@@ -373,4 +373,63 @@ public class BettingService extends Service {
         VolleySingleton.getInstance(ctx).addToRequestQueue(req);
     }
 
+    /**
+     * Tells backend to settle all bets associated with this game.
+     * POST path includes gameId and body repeats it for backend compatibility.
+     */
+    public void settleBetsForGame(long gameId, Callback<Void> cb) {
+        if (gameId <= 0) {
+            cb.onError(StatusCode.BAD_REQUEST.getCode(), "Invalid gameId for settle request");
+            return;
+        }
+
+        JSONObject body = new JSONObject();
+        try {
+            body.put("gameId", gameId);
+        } catch (JSONException e) {
+            cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON Error in BettingService.settleBetsForGame() - body");
+            return;
+        }
+
+        JsonObjectRequest req = new JsonObjectRequest(
+                Request.Method.POST,
+                ApiEndpoints.POST_SETTLE_BETS + gameId,
+                body,
+                response -> {
+                    Log.d("Volley Response", response.toString());
+                    cb.onSuccess(null);
+                },
+                error -> {
+                    int statusCode = error.networkResponse == null
+                            ? StatusCode.UNKNOWN.getCode()
+                            : error.networkResponse.statusCode;
+                    String message = parseError(error);
+
+                    if (message == null || message.trim().isEmpty() || "Unknown error".equals(message)) {
+                        if (statusCode == StatusCode.UNAUTHORIZED.getCode()) {
+                            message = "Unauthorized while settling bets";
+                        } else if (statusCode == StatusCode.FORBIDDEN.getCode()) {
+                            message = "Forbidden while settling bets";
+                        } else if (statusCode == StatusCode.NOT_FOUND.getCode()) {
+                            message = "Game not found while settling bets";
+                        } else if (statusCode == StatusCode.BAD_REQUEST.getCode()) {
+                            message = "Bad request while settling bets";
+                        } else {
+                            message = "Network error while settling bets";
+                        }
+                    }
+
+                    Log.e("Volley Error", "settleBetsForGame(" + gameId + ") failed with " + statusCode + ": " + message);
+                    cb.onError(statusCode, message);
+                }
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(ctx).addToRequestQueue(req);
+    }
+
 }

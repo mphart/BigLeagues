@@ -59,8 +59,8 @@ public class ApiEndpoints {
     public static final String POST_BET_URL = BASE_URL + PORT + "betting/bets";
     /** see all bets a user has place */
     public static final String GET_BETS_URL = BASE_URL + PORT + "betting/bets/me";
-    /** stats that must be recorded in game_stats before the game can be closed */
-    public static final String POST_SETTLE_BETS = BASE_URL + PORT + "betting/settle/";
+    /** tell the backend to give the payouts to all betters for this game */
+    public static final String POST_SETTLE_BETS = BASE_URL + PORT + "betting/settle/" /* + gameId */;
 
     // WEBSOCKET
 
@@ -101,4 +101,9 @@ public class ApiEndpoints {
     public static String getViewingTokenUrl(long lid, String sid){return BASE_URL + PORT + "/league/" + lid + "/stream/" + sid;}
     public static String getStreamingUrl(long lid, String sid, String token){return BASE_URL + PORT + "/league/" + lid + "/stream/" + sid + "/data/" + token;}
     public static String getGameStreamsUrl(long gid){return BASE_URL + PORT + "/game/" + gid + "/streams";}
+
+    /** stats that must be recorded in game_stats before the game can be closed */
+    public static String getGetRequiredStats(long gid){
+        return BASE_URL + PORT + "/betting/bets/game/" + gid + "/required-stats";
+    }
 }

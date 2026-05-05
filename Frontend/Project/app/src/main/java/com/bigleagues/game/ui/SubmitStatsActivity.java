@@ -179,6 +179,21 @@ public class SubmitStatsActivity extends AppCompatActivity {
                 statService.createStat(statsList, new GameStatsService.Callback<Long>(){
                     @Override
                     public void onSuccess(Long data) {
+                        bettingService.settleBetsForGame(gameID, new BettingService.Callback<Void>() {
+                            @Override
+                            public void onSuccess(Void ignored) {
+                                // Settling is best-effort for this screen flow.
+                            }
+
+                            @Override
+                            public void onError(int statusCode, String message) {
+                                Toast.makeText(
+                                        SubmitStatsActivity.this,
+                                        "Stats submitted, but failed to settle bets: " + message,
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                            }
+                        });
                         Intent intent = new Intent(SubmitStatsActivity.this, GamesActivity.class);
                         intent.putExtra("LEAGUE_ID", leagueID);
                         startActivity(intent);
@@ -186,9 +201,6 @@ public class SubmitStatsActivity extends AppCompatActivity {
                     @Override
                     public void onError(int statusCode, String message) {
                         Toast.makeText(SubmitStatsActivity.this, "Failed to POST: "+message, Toast.LENGTH_SHORT).show();
-                        Intent intent = new Intent(SubmitStatsActivity.this, GamesActivity.class);
-                        intent.putExtra("LEAGUE_ID", leagueID);
-                        startActivity(intent);
                     }
                 });
 
@@ -203,10 +215,6 @@ public class SubmitStatsActivity extends AppCompatActivity {
                         }
                     });
                 }
-
-                Intent intent = new Intent(SubmitStatsActivity.this, GamesActivity.class);
-                intent.putExtra("LEAGUE_ID", leagueID);
-                startActivity(intent);
             }
         });
 
@@ -240,8 +248,8 @@ public class SubmitStatsActivity extends AppCompatActivity {
     private List<String> findMissingRequiredStats() {
         Set<String> submitted = new HashSet<>();
         for (GameStat stat : statsList) {
-            if (stat != null && stat.statname != null) {
-                submitted.add(stat.statname.trim());
+            if (stat != null && stat.statName != null) {
+                submitted.add(stat.statName.trim());
             }
         }
 
