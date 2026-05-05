@@ -22,7 +22,9 @@ import com.bigleagues.R;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.data.ApiEndpoints;
 import com.bigleagues.data.VolleySingleton;
+import com.google.gson.JsonObject;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
@@ -70,21 +72,31 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        // Creating a new String request
-        StringRequest stringRequest = new StringRequest(
+
+        JsonObjectRequest stringRequest = new JsonObjectRequest(
                 Request.Method.GET,
                 ApiEndpoints.AUTH_TOKEN_URL,
-                new Response.Listener<String>() {
+                null,
+                new Response.Listener<JSONObject>() {
                     @Override
-                    public void onResponse(String response) {
+                    public void onResponse(JSONObject response) {
                         // Log the response for debugging purposes
-                        Log.d("Volley Response", response);
+                        Log.d("Volley Response", response.toString());
+
 
                         // store the token in session manager
-                        sessionManager.saveSession(response, null, null, null);
+                        try {
+                            sessionManager.saveSession(
+                                    response.getString("accessToken"),
+                                    response.getString("refreshToken"),
+                                    usr,
+                                    0L
+                            );
 
-                        getUserFromToken(response);
-
+                            getUserFromToken(response.getString("accessToken"));
+                        } catch (JSONException e) {
+                            throw new RuntimeException(e);
+                        }
                     }
                 },
                 new Response.ErrorListener() {

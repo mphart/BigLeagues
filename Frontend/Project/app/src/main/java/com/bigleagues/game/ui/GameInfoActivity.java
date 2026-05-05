@@ -227,7 +227,6 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
             }
         });
     }
-
 }
 
 
