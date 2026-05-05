@@ -242,7 +242,9 @@ public class AppContextService {
 
     sb.append("=== END DATA ===\n");
     sb.append("Use ONLY the data above for league/team/game questions. ");
-    sb.append("Keep answers short and conversational. Do not use bullet points or markdown.\n");
+    sb.append("Keep answers short and conversational. Do not use bullet points or markdown. ");
+    sb.append("Never write the word \"null\" in your reply, and never insert \"null\" between words ");
+    sb.append("as a placeholder. If a value is missing, omit that part of the sentence.\n");
 
     String result = sb.toString();
 
@@ -264,7 +266,7 @@ public class AppContextService {
         return "";
       StringBuilder sb = new StringBuilder(256);
       sb.append("\nCURRENT USER: ").append(safe(u.getUsername()))
-          .append(" id=").append(u.getId()).append('\n');
+          .append(" id=").append(nz(u.getId())).append('\n');
 
       List<TeamMember> memberships = teamMemberRepo.findAllByUser_Id(userId);
       if (memberships.isEmpty()) {
@@ -275,9 +277,9 @@ public class AppContextService {
           Team t = m.getTeam();
           if (t == null)
             continue;
-          sb.append("  teamId=").append(t.getId())
+          sb.append("  teamId=").append(nz(t.getId()))
               .append(" \"").append(safe(t.getName())).append("\"")
-              .append(" role=").append(m.getPermissions()).append('\n');
+              .append(" role=").append(nz(m.getPermissions())).append('\n');
         }
       }
       sb.append("Interpret \"my team\", \"my next game\", \"we\" relative to the teams above.\n");
