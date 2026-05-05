@@ -30,11 +30,27 @@ public class RefreshTokenEntitySystemTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private bigleagues.leagues.LeagueMemberRepository rtLeagueMemberRepository;
+
+    @Autowired
+    private bigleagues.leagues.LeagueRepository rtLeagueRepository;
+
+    @Autowired
+    private bigleagues.teams.TeamMemberRepository rtTeamMemberRepository;
+
+    @Autowired
+    private bigleagues.teams.TeamRepository rtTeamRepository;
+
     private User mossOver;
 
     @BeforeEach
     void setup() {
         refreshTokenRepository.deleteAll();
+        rtTeamMemberRepository.deleteAll();
+        rtTeamRepository.deleteAll();
+        rtLeagueMemberRepository.deleteAll();
+        rtLeagueRepository.deleteAll();
         userRepository.deleteAll();
         mossOver = seedUser("Moss_Over", "moss@over.com");
     }
