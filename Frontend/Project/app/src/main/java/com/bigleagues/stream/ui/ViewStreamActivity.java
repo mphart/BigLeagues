@@ -5,13 +5,16 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.View;
-import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.android.volley.AuthFailureError;
+import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.R;
 import com.bigleagues.data.ApiEndpoints;
+import com.bigleagues.data.SessionManager;
+import com.bigleagues.data.VolleySingleton;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -39,6 +42,8 @@ import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 public class ViewStreamActivity extends AppCompatActivity {
@@ -64,6 +69,7 @@ public class ViewStreamActivity extends AppCompatActivity {
     private long leagueId = -1;
     private String signalingToken = null;
     private String streamId = null;
+    private SessionManager sessionManager;
 
     // ─── Lifecycle ───────────────────────────────────────────────────────────────
 
@@ -78,6 +84,7 @@ public class ViewStreamActivity extends AppCompatActivity {
         if (streamId != null) {
             streamId = streamId.trim();
         }
+        sessionManager = new SessionManager(this);
 
         remoteRenderer = findViewById(R.id.remoteRenderer);
         statusText      = findViewById(R.id.statusText);
@@ -205,8 +212,57 @@ public class ViewStreamActivity extends AppCompatActivity {
                 .readTimeout(0, TimeUnit.MILLISECONDS)
                 .build();
 
+        JsonObjectRequest req = new JsonObjectRequest(
+                com.android.volley.Request.Method.GET,
+                ApiEndpoints.getViewingTokenUrl(leagueId, streamId),
+                null,
+                response -> {
+                    String token = response.optString("signalingToken", "");
+                    if (token.isEmpty()) {
+                        token = response.optString("token", "");
+                    }
+
+                    if (token.isEmpty()) {
+                        Log.e("Signaling", "Missing signaling token in response: " + response);
+                        runOnUiThread(() -> {
+                            statusText.setText("Failed to fetch stream token. Retrying...");
+                            overlayLayout.setVisibility(View.VISIBLE);
+                        });
+                        new Handler(Looper.getMainLooper()).postDelayed(this::connectSignaling, 2000);
+                        return;
+                    }
+
+                    signalingToken = token;
+                    initWebSocket();
+                },
+                error -> {
+                    Log.e("Signaling", "Token request failed: " + error);
+                    runOnUiThread(() -> {
+                        statusText.setText("Connection failed. Tap to retry.");
+                        overlayLayout.setVisibility(View.VISIBLE);
+                    });
+                    new Handler(Looper.getMainLooper()).postDelayed(this::connectSignaling, 2000);
+                }
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Authorization", "Bearer " + sessionManager.getAccessToken());
+                headers.put("Content-Type", "application/json");
+                return headers;
+            }
+        };
+
+        VolleySingleton.getInstance(this).addToRequestQueue(req);
+    }
+
+    private void initWebSocket() {
+        if (streamId == null || streamId.isEmpty() || signalingToken == null || signalingToken.isEmpty()) {
+            return;
+        }
+
         Request request = new Request.Builder()
-                .url(ApiEndpoints.getViewingTokenUrl(leagueId, streamId))
+                .url(ApiEndpoints.getStreamingUrl(leagueId, streamId, signalingToken))
                 .build();
 
         signalingSocket = client.newWebSocket(request, new WebSocketListener() {
@@ -230,7 +286,8 @@ public class ViewStreamActivity extends AppCompatActivity {
                     statusText.setText("Connection failed. Tap to retry.");
                     overlayLayout.setVisibility(View.VISIBLE);
                 });
-                // Retry after 2 seconds
+
+                // Re-fetch token before reconnect in case token expired.
                 new Handler(Looper.getMainLooper()).postDelayed(
                         () -> connectSignaling(), 2000
                 );
