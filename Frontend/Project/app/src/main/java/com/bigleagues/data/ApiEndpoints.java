@@ -36,11 +36,17 @@ public class ApiEndpoints {
 
     // BETTING
 
+    /** check users' balance */
     public static final String GET_BALANCE_URL = BASE_URL + PORT + "/betting/wallet";
+    /** Increase users' balance */
     public static final String POST_WALLET_URL = BASE_URL + PORT + "/wallet/topup";
+    /** get the betting lines for a game */
     public static final String GET_BETTING_LINES_URL = BASE_URL + PORT + "/betting/lines/";
+    /** place a bet */
     public static final String POST_BET_URL = BASE_URL + PORT + "betting/bets";
+    /** see all bets a user has place */
     public static final String GET_BETS_URL = BASE_URL + PORT + "betting/bets/me";
+    /** stats that must be recorded in game_stats before the game can be closed */
     public static final String POST_SETTLE_BETS = BASE_URL + PORT + "betting/settle/";
 
     // WEBSOCKET

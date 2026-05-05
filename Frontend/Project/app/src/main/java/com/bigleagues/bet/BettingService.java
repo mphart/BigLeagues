@@ -10,10 +10,8 @@ import com.android.volley.toolbox.JsonObjectRequest;
 import com.bigleagues.Service;
 import com.bigleagues.bet.model.Bet;
 import com.bigleagues.data.ApiEndpoints;
-import com.bigleagues.data.SessionManager;
 import com.bigleagues.data.StatusCode;
 import com.bigleagues.data.VolleySingleton;
-import com.bigleagues.game.model.Game;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -29,19 +27,38 @@ public class BettingService extends Service {
         super(ctx);
     }
 
+    /**
+     * Reads wallet balance from typical backend shapes: {@code balance}, {@code walletBalance}, or {@code amount}.
+     */
+    private static Double parseWalletBalance(JSONObject response) {
+        if (response == null) {
+            return null;
+        }
+        double v = response.optDouble("balance", Double.NaN);
+        if (!Double.isNaN(v)) {
+            return v;
+        }
+        v = response.optDouble("walletBalance", Double.NaN);
+        if (!Double.isNaN(v)) {
+            return v;
+        }
+        v = response.optDouble("amount", Double.NaN);
+        return Double.isNaN(v) ? null : v;
+    }
+
     public void getUserBalance(Callback<Double> cb){
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.GET,
                 ApiEndpoints.GET_BALANCE_URL,
                 null,
                 response -> {
-                    // Log the response for debugging purposes
                     Log.d("Volley Response", response.toString());
-                    try {
-                        cb.onSuccess(response.getDouble("balance")); // TODO - check the name of this field
-                    } catch (JSONException e) {
-                        cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON Error in BettingService.getUserBalance()");
+                    Double balance = parseWalletBalance(response);
+                    if (balance == null) {
+                        cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "Missing balance in wallet response");
+                        return;
                     }
+                    cb.onSuccess(balance);
                 },
                 error -> {
                     Log.e("Volley Error", error.toString());
@@ -61,25 +78,27 @@ public class BettingService extends Service {
         VolleySingleton.getInstance(ctx).addToRequestQueue(req);
     }
 
-    public void increaseUserBalance(int amnt, Callback<Double> cb){
+    /** POST body uses {@code amount}; response balance parsed via {@link #parseWalletBalance}. */
+    public void increaseUserBalance(double amount, Callback<Double> cb){
         JSONObject body = new JSONObject();
         try{
-            body.put("amount", amnt); // TODO - check the name of this field
+            body.put("amount", amount);
         } catch(JSONException e){
             cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON Error in BettingService.increaseUserBalance() - body");
+            return;
         }
         JsonObjectRequest req = new JsonObjectRequest(
                 Request.Method.POST,
                 ApiEndpoints.POST_WALLET_URL,
                 body,
                 response -> {
-                    // Log the response for debugging purposes
                     Log.d("Volley Response", response.toString());
-                    try {
-                        cb.onSuccess(response.getDouble("balance")); // TODO - check the name of this field
-                    } catch (JSONException e) {
-                        cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON Error in BettingService.increaseUserBalance() - response");
+                    Double balance = parseWalletBalance(response);
+                    if (balance == null) {
+                        cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "Missing balance in top-up response");
+                        return;
                     }
+                    cb.onSuccess(balance);
                 },
                 error -> {
                     Log.e("Volley Error", error.toString());
