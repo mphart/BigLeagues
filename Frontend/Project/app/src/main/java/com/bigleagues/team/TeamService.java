@@ -385,7 +385,7 @@ public class TeamService {
      * @param cb Callback to handle the list of members.
      */
     public void getTeamMembers(long teamId, Callback<List<User>> cb) {
-        String url = ApiEndpoints.BASE_URL + ApiEndpoints.PORT + ApiEndpoints.TEAM + "/" + teamId + "/members";
+        String url = ApiEndpoints.teamMembersById(teamId);
 
         JsonArrayRequest request = new JsonArrayRequest(
                 Request.Method.GET,

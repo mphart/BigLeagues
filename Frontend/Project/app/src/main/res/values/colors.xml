@@ -27,6 +27,10 @@
     <color name="red">@color/app_danger</color>
     <color name="lime">@color/app_success</color>
     <color name="blue">@color/brand_blue</color>
+    <color name="bg_dark">@color/brand_navy_deep</color>
+    <color name="surface_dark">@color/brand_navy</color>
+    <color name="accent_green">@color/app_success</color>
+    <color name="accent_blue">@color/brand_blue_bright</color>
 
     <color name="stream_overlay">#CC001126</color>
     <color name="stream_scrim">#B3000000</color>

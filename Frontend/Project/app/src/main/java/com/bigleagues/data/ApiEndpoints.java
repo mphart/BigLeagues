@@ -20,17 +20,51 @@ public class ApiEndpoints {
 
     public static final String URL_SIGNUP = BASE_URL + PORT + "/user";
 
+    // GAMES
+
     public static final String GET_GAMES_ARRAY = BASE_URL + PORT + "/games/league/";
     public static final String GET_GAME_URL = BASE_URL + PORT + "/games/";
     public static final String UPDATE_GAME_URL = BASE_URL + PORT + "/games/";
     public static final String DELETE_GAME_URL = BASE_URL + PORT + "/games/";
     public static final String POST_GAME_URL = BASE_URL + PORT + "/games";
 
+    // STATS
+
     public static final String POST_STATS_URL = BASE_URL + PORT + "/stats";
     public static final String GET_GAME_STATS_URL = BASE_URL + PORT + "/stats/game/";
     public static final String GET_USER_STATS_URL = BASE_URL + PORT + "/stats/users/";
     public static final String UPDATE_STATS_URL = BASE_URL + PORT + "/stats/";
     public static final String DELETE_STATS_URL = BASE_URL + PORT + "/stats/";
+
+    // BETTING
+
+    /** check users' balance */
+    public static final String GET_BALANCE_URL = BASE_URL + PORT + "/betting/wallet";
+    /** Increase users' balance */
+    public static final String POST_WALLET_URL = BASE_URL + PORT + "/betting/wallet/topup";
+    
+    /** get the betting lines for a game 
+     * Typical response: 
+     * {
+     *  "gameId": 17,
+     *  "team1Spread": -3.4,
+     * "team1MoneyLine": -150,
+     * "team2MoneyLine": 130,
+     * "playerStatLines": {
+     *    "42_points": 22.5
+     * }
+     * }
+    */
+    public static final String GET_BETTING_LINES_URL = BASE_URL + PORT + "/betting/lines/" /* + gameId */;
+    
+    /** place a bet */
+    public static final String POST_BET_URL = BASE_URL + PORT + "/betting/bets";
+    /** see all bets a user has place */
+    public static final String GET_BETS_URL = BASE_URL + PORT + "/betting/bets/me";
+    /** tell the backend to give the payouts to all betters for this game */
+    public static final String POST_SETTLE_BETS = BASE_URL + PORT + "/betting/settle/" /* + gameId */;
+
+    // WEBSOCKET
 
     public static final String WS_URL = "ws://coms-3090-020.class.las.iastate.edu:8080";
     public static final String WS_MOCK = "ws://grant.misc.iastate.edu:8080";
@@ -58,6 +92,9 @@ public class ApiEndpoints {
     public static String teamByName(String teamName) {
         return BASE_URL + PORT + TEAM + "/" + Uri.encode(teamName);
     }
+    public static String teamMembersById(long id){
+        return BASE_URL + PORT + TEAM + "/" + id + "/members";
+    }
     public static String userById(long id) {
         return BASE_URL + PORT + USER + "/" + id;
     }
@@ -80,4 +117,9 @@ public class ApiEndpoints {
     public static String getViewingTokenUrl(long lid, String sid){return BASE_URL + PORT + "/league/" + lid + "/stream/" + sid;}
     public static String getStreamingUrl(long lid, String sid, String token){return BASE_URL + PORT + "/league/" + lid + "/stream/" + sid + "/data/" + token;}
     public static String getGameStreamsUrl(long gid){return BASE_URL + PORT + "/game/" + gid + "/streams";}
+
+    /** stats that must be recorded in game_stats before the game can be closed */
+    public static String getGetRequiredStats(long gid){
+        return BASE_URL + PORT + "/betting/bets/game/" + gid + "/required-stats";
+    }
 }

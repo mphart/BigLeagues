@@ -18,9 +18,9 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bigleagues.base.BaseAuthenticatedActivity;
-
 import com.bigleagues.R;
+import com.bigleagues.base.BaseAuthenticatedActivity;
+import com.bigleagues.bet.ui.PlaceBetActivity;
 import com.bigleagues.data.PermissionBits;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.game.api.GameService;
@@ -37,7 +37,8 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
     TextView headingText, teamsText, streamStatusText;
     EditText locationText, dateText, timeText;
     Spinner statusDrop;
-    Button backButton, saveButton, deleteButton, startButton, cancelButton, hostStreamButton;
+    Button backButton, saveButton, deleteButton, startButton, cancelButton, hostStreamButton, bettingButton;
+    View bettingSection;
     RecyclerView streamRecyclerView;
     StreamAdapter streamAdapter;
     SessionManager sessionManager;
@@ -54,10 +55,8 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
         api = new GameService(this);
         sessionManager = new SessionManager(this);
 
-        // Initializing UI components
         bindViews();
 
-        // set the current game based on the id passed by the gamelist page
         gameID = getIntent().getLongExtra("GAME_ID", -1);
         leagueID = getIntent().getLongExtra("LEAGUE_ID", -1);
         if (gameID <= 0) {
@@ -65,7 +64,8 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
             finish();
             return;
         }
-        api.getGame(gameID, new GameService.Callback<Game>(){
+
+        api.getGame(gameID, new GameService.Callback<Game>() {
             @Override
             public void onSuccess(Game game) {
                 locationText.setText(game.location);
@@ -77,12 +77,15 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
                 if (leagueID <= 0) {
                     leagueID = game.leagueID;
                 }
+                applyPermissionVisibility();
             }
+
             @Override
             public void onError(int statusCode, String message) {
                 Toast.makeText(GameInfoActivity.this, message, Toast.LENGTH_LONG).show();
                 Log.d("Volley", "Error: " + message);
                 currGame = null;
+                applyPermissionVisibility();
             }
         });
 
@@ -90,7 +93,7 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
         loadStreams();
     }
 
-    private void bindViews(){
+    private void bindViews() {
         headingText = findViewById(R.id.txt_gameinfo_header);
         teamsText = findViewById(R.id.txt_gameinfo_teams);
         locationText = findViewById(R.id.edt_gameinfo_location);
@@ -103,22 +106,23 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
         startButton = findViewById(R.id.btn_gameinfo_start);
         cancelButton = findViewById(R.id.btn_gameinfo_cancel);
         hostStreamButton = findViewById(R.id.btn_gameinfo_host_stream);
+        bettingSection = findViewById(R.id.card_gameinfo_betting);
+        bettingButton = findViewById(R.id.btn_gameinfo_place_bet);
         streamStatusText = findViewById(R.id.txt_gameinfo_stream_status);
         streamRecyclerView = findViewById(R.id.recycler_game_streams);
         streamRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         streamAdapter = new StreamAdapter(new ArrayList<>());
         streamRecyclerView.setAdapter(streamAdapter);
-        applyPermissionVisibility();
 
-        String[] states = {"SCHEDULED","IN_PROGRESS","COMPLETED","CANCELLED"};
-        ArrayAdapter<String> stateAdapter =
-                new ArrayAdapter<>(
-                        this,
-                        android.R.layout.simple_spinner_item,
-                        states
-                );
+        String[] states = {"SCHEDULED", "IN_PROGRESS", "COMPLETED", "CANCELLED"};
+        ArrayAdapter<String> stateAdapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                states
+        );
         stateAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         statusDrop.setAdapter(stateAdapter);
+        applyPermissionVisibility();
     }
 
     private int getStatusSelection(String status) {
@@ -128,128 +132,47 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
         return 0;
     }
 
-    private void setOnClickListeners(){
-        backButton.setOnClickListener(new View.OnClickListener(){
-            @Override
-            public void onClick(View view) {
-                Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
-                intent.putExtra("LEAGUE_ID", leagueID);
-                startActivity(intent);
-            }
+    private void setOnClickListeners() {
+        backButton.setOnClickListener(view -> openGames());
+
+        deleteButton.setOnClickListener(view -> {
+            api.deleteGame(gameID, new GameService.Callback<Game>() {
+                @Override
+                public void onSuccess(Game data) {
+                    Toast.makeText(GameInfoActivity.this, "Deleted", Toast.LENGTH_SHORT).show();
+                    openGames();
+                }
+
+                @Override
+                public void onError(int statusCode, String message) {
+                    Toast.makeText(GameInfoActivity.this, "Failed to delete: " + message, Toast.LENGTH_SHORT).show();
+                }
+            });
         });
 
-        deleteButton.setOnClickListener(new View.OnClickListener(){
-            @Override
-            public void onClick(View view) {
-                api.deleteGame(gameID, new GameService.Callback<Game>(){
+        saveButton.setOnClickListener(view -> updateGame(statusDrop.getSelectedItem().toString(), "Updated", "Failed to update"));
+        cancelButton.setOnClickListener(view -> updateGame("CANCELLED", "Match Cancelled", "Failed to cancel"));
+
+        startButton.setOnClickListener(view -> {
+            Game g = buildGame("IN_PROGRESS");
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                api.updateGame(gameID, g, new GameService.Callback<Game>() {
                     @Override
                     public void onSuccess(Game data) {
-                        Toast.makeText(GameInfoActivity.this, "Deleted", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(GameInfoActivity.this, "Match Started", Toast.LENGTH_SHORT).show();
                     }
+
                     @Override
                     public void onError(int statusCode, String message) {
-                        Toast.makeText(GameInfoActivity.this, "Failed to update: "+message, Toast.LENGTH_SHORT).show();
+                        Toast.makeText(GameInfoActivity.this, "Failed to start match: " + message, Toast.LENGTH_SHORT).show();
                     }
                 });
-
-                Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
-                intent.putExtra("LEAGUE_ID", leagueID);
-                startActivity(intent);
             }
-        });
 
-        saveButton.setOnClickListener(new View.OnClickListener(){
-            @Override
-            public void onClick(View view) {
-                Game g = new Game(
-                        gameID, leagueID,
-                        0,0,
-                        locationText.getText().toString(),
-                        dateText.getText().toString(),
-                        timeText.getText().toString(),
-                        statusDrop.getSelectedItem().toString(),
-                        0
-                );
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    api.updateGame(gameID, g, new GameService.Callback<Game>(){
-                        @Override
-                        public void onSuccess(Game data) {
-                            Toast.makeText(GameInfoActivity.this, "Updated", Toast.LENGTH_SHORT).show();
-                        }
-                        @Override
-                        public void onError(int statusCode, String message) {
-                            Toast.makeText(GameInfoActivity.this, "Failed to update: "+message, Toast.LENGTH_SHORT).show();
-                        }
-                    });
-                }
-
-                Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
-                intent.putExtra("LEAGUE_ID", leagueID);
-                startActivity(intent);
-            }
-        });
-
-        cancelButton.setOnClickListener(new View.OnClickListener(){
-            @Override
-            public void onClick(View view) {
-                Game g = new Game(
-                        gameID, leagueID,
-                        0,0,
-                        locationText.getText().toString(),
-                        dateText.getText().toString(),
-                        timeText.getText().toString(),
-                        "CANCELLED",
-                        0
-                );
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    api.updateGame(gameID, g, new GameService.Callback<Game>(){
-                        @Override
-                        public void onSuccess(Game data) {
-                            Toast.makeText(GameInfoActivity.this, "Match Cancelled", Toast.LENGTH_SHORT).show();
-                        }
-                        @Override
-                        public void onError(int statusCode, String message) {
-                            Toast.makeText(GameInfoActivity.this, "Failed to cancel: "+message, Toast.LENGTH_SHORT).show();
-                        }
-                    });
-                }
-
-                Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
-                intent.putExtra("LEAGUE_ID", leagueID);
-                startActivity(intent);
-            }
-        });
-
-        startButton.setOnClickListener(new View.OnClickListener(){
-            @Override
-            public void onClick(View view) {
-                Game g = new Game(
-                        gameID, leagueID,
-                        0,0,
-                        locationText.getText().toString(),
-                        dateText.getText().toString(),
-                        timeText.getText().toString(),
-                        "IN_PROGRESS",
-                        0
-                );
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    api.updateGame(gameID, g, new GameService.Callback<Game>(){
-                        @Override
-                        public void onSuccess(Game data) {
-                            Toast.makeText(GameInfoActivity.this, "Match Started", Toast.LENGTH_SHORT).show();
-                        }
-                        @Override
-                        public void onError(int statusCode, String message) {
-                            Toast.makeText(GameInfoActivity.this, "Failed to start match: "+message, Toast.LENGTH_SHORT).show();
-                        }
-                    });
-                }
-
-                Intent intent = new Intent(GameInfoActivity.this, SubmitStatsActivity.class);
-                intent.putExtra("LEAGUE_ID", leagueID);
-                intent.putExtra("GAME_ID", gameID);
-                startActivity(intent);
-            }
+            Intent intent = new Intent(GameInfoActivity.this, SubmitStatsActivity.class);
+            intent.putExtra("LEAGUE_ID", leagueID);
+            intent.putExtra("GAME_ID", gameID);
+            startActivity(intent);
         });
 
         hostStreamButton.setOnClickListener(v -> {
@@ -262,6 +185,56 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
             intent.putExtra(HostStreamActivity.EXTRA_GAME_ID, gameID);
             startActivity(intent);
         });
+
+        bettingButton.setOnClickListener(v -> {
+            if (!sessionManager.hasPermission(PermissionBits.Role.BET)) {
+                Toast.makeText(this, "Betting is not available for this account", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Intent intent = new Intent(GameInfoActivity.this, PlaceBetActivity.class);
+            intent.putExtra(PlaceBetActivity.EXTRA_GAME_ID, gameID);
+            intent.putExtra(PlaceBetActivity.EXTRA_TEAM1_ID, currGame != null ? currGame.team1ID : -1);
+            intent.putExtra(PlaceBetActivity.EXTRA_TEAM2_ID, currGame != null ? currGame.team2ID : -1);
+            startActivity(intent);
+        });
+    }
+
+    private Game buildGame(String status) {
+        return new Game(
+                gameID, leagueID,
+                currGame != null ? currGame.team1ID : 0,
+                currGame != null ? currGame.team2ID : 0,
+                locationText.getText().toString(),
+                dateText.getText().toString(),
+                timeText.getText().toString(),
+                status,
+                0
+        );
+    }
+
+    private void updateGame(String status, String successMessage, String errorPrefix) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            api.updateGame(gameID, buildGame(status), new GameService.Callback<Game>() {
+                @Override
+                public void onSuccess(Game data) {
+                    Toast.makeText(GameInfoActivity.this, successMessage, Toast.LENGTH_SHORT).show();
+                    openGames();
+                }
+
+                @Override
+                public void onError(int statusCode, String message) {
+                    Toast.makeText(GameInfoActivity.this, errorPrefix + ": " + message, Toast.LENGTH_SHORT).show();
+                }
+            });
+        } else {
+            openGames();
+        }
+    }
+
+    private void openGames() {
+        Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
+        intent.putExtra("LEAGUE_ID", leagueID);
+        startActivity(intent);
     }
 
     private void applyPermissionVisibility() {
@@ -271,6 +244,11 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
         saveButton.setVisibility(modifyGameVisibility);
         deleteButton.setVisibility(sessionManager.hasPermission(PermissionBits.Role.DELETE_GAME) ? View.VISIBLE : View.GONE);
         hostStreamButton.setVisibility(sessionManager.hasPermission(PermissionBits.Role.CREATE_STREAM) ? View.VISIBLE : View.GONE);
+
+        boolean canBet = sessionManager.hasPermission(PermissionBits.Role.BET)
+                && (currGame == null || "SCHEDULED".equals(currGame.status));
+        bettingSection.setVisibility(canBet ? View.VISIBLE : View.GONE);
+        bettingButton.setVisibility(canBet ? View.VISIBLE : View.GONE);
     }
 
     private void loadStreams() {
@@ -279,7 +257,7 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
             @Override
             public void onSuccess(List<GameStream> data) {
                 streamAdapter.setStreams(data);
-                if (data.isEmpty()) {
+                if (data == null || data.isEmpty()) {
                     streamStatusText.setText("No streams for this game yet.");
                 } else {
                     streamStatusText.setText(data.size() + " stream" + (data.size() == 1 ? "" : "s") + " available");
@@ -348,5 +326,3 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
         }
     }
 }
-
-
