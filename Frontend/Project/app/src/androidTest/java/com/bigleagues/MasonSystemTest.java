@@ -16,6 +16,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
@@ -30,6 +31,7 @@ import com.bigleagues.bet.BettingService;
 import com.bigleagues.bet.ui.PlaceBetActivity;
 import com.bigleagues.bet.model.Bet;
 import com.bigleagues.bet.model.BettingLine;
+import com.bigleagues.data.PermissionBits;
 import com.bigleagues.data.SessionManager;
 import com.bigleagues.game.model.Game;
 import com.bigleagues.game.model.GameStat;
@@ -51,6 +53,7 @@ import org.webrtc.SessionDescription;
 
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -67,6 +70,10 @@ public class MasonSystemTest {
 
         String callParseError(VolleyError error) {
             return parseError(error);
+        }
+
+        Map<String, String> callAuthHeaders() throws Exception {
+            return authHeaders();
         }
     }
 
@@ -254,6 +261,25 @@ public class MasonSystemTest {
     }
 
     @Test
+    public void service_authHeaders_requiresToken_and_setsBearerAndContentType() throws Exception {
+        SessionManager session = new SessionManager(ApplicationProvider.getApplicationContext());
+        session.clearSession();
+
+        TestService service = new TestService();
+        try {
+            service.callAuthHeaders();
+            fail("Expected missing-token authHeaders to throw");
+        } catch (Exception expected) {
+            assertTrue(expected.getMessage().contains("Missing token"));
+        }
+
+        session.saveSession("access-token", null, "user", 1L);
+        Map<String, String> headers = service.callAuthHeaders();
+        assertEquals("Bearer access-token", headers.get("Authorization"));
+        assertEquals("application/json", headers.get("Content-Type"));
+    }
+
+    @Test
     public void auth_login_shouldClearSession_reflects401And403() throws Exception {
         try (ActivityScenario<LoginActivity> scenario = ActivityScenario.launch(LoginActivity.class)) {
             scenario.onActivity(activity -> {
@@ -292,19 +318,19 @@ public class MasonSystemTest {
 
         Method sdpToJson = HostStreamActivity.class.getDeclaredMethod("sdpToJson", SessionDescription.class);
         sdpToJson.setAccessible(true);
-        String sdpJson = (String) sdpToJson.invoke(
+        JSONObject sdpJson = (JSONObject) sdpToJson.invoke(
                 host,
                 new SessionDescription(SessionDescription.Type.OFFER, "v=0")
         );
-        assertTrue(sdpJson.contains("\"type\":\"offer\""));
-        assertTrue(sdpJson.contains("\"sdp\":\"v=0\""));
+        assertEquals("offer", sdpJson.getString("type"));
+        assertEquals("v=0", sdpJson.getString("sdp"));
 
         Method iceToJson = HostStreamActivity.class.getDeclaredMethod("iceToJson", IceCandidate.class);
         iceToJson.setAccessible(true);
-        String iceJson = (String) iceToJson.invoke(host, new IceCandidate("0", 1, "candidate:abc"));
-        assertTrue(iceJson.contains("\"sdpMid\":\"0\""));
-        assertTrue(iceJson.contains("\"sdpMLineIndex\":1"));
-        assertTrue(iceJson.contains("\"candidate\":\"candidate:abc\""));
+        JSONObject iceJson = (JSONObject) iceToJson.invoke(host, new IceCandidate("0", 1, "candidate:abc"));
+        assertEquals("0", iceJson.getString("sdpMid"));
+        assertEquals(1, iceJson.getInt("sdpMLineIndex"));
+        assertEquals("candidate:abc", iceJson.getString("candidate"));
     }
 
     @Test
@@ -313,19 +339,91 @@ public class MasonSystemTest {
 
         Method sdpToJson = ViewStreamActivity.class.getDeclaredMethod("sdpToJson", SessionDescription.class);
         sdpToJson.setAccessible(true);
-        String sdpJson = (String) sdpToJson.invoke(
+        JSONObject sdpJson = (JSONObject) sdpToJson.invoke(
                 view,
                 new SessionDescription(SessionDescription.Type.ANSWER, "v=0-answer")
         );
-        assertTrue(sdpJson.contains("\"type\":\"answer\""));
-        assertTrue(sdpJson.contains("\"sdp\":\"v=0-answer\""));
+        assertEquals("answer", sdpJson.getString("type"));
+        assertEquals("v=0-answer", sdpJson.getString("sdp"));
 
         Method iceToJson = ViewStreamActivity.class.getDeclaredMethod("iceToJson", IceCandidate.class);
         iceToJson.setAccessible(true);
-        String iceJson = (String) iceToJson.invoke(view, new IceCandidate("audio", 0, "candidate:def"));
-        assertTrue(iceJson.contains("\"sdpMid\":\"audio\""));
-        assertTrue(iceJson.contains("\"sdpMLineIndex\":0"));
-        assertTrue(iceJson.contains("\"candidate\":\"candidate:def\""));
+        JSONObject iceJson = (JSONObject) iceToJson.invoke(view, new IceCandidate("audio", 0, "candidate:def"));
+        assertEquals("audio", iceJson.getString("sdpMid"));
+        assertEquals(0, iceJson.getInt("sdpMLineIndex"));
+        assertEquals("candidate:def", iceJson.getString("candidate"));
+    }
+
+    @Test
+    public void data_sessionManager_tokenParsing_supportsJsonAndPlainFormats() throws Exception {
+        JSONObject camelJson = new JSONObject().put("accessToken", "a1").put("refreshToken", "r1");
+        JSONObject snakeJson = new JSONObject().put("access_token", "a2").put("refresh_token", "r2");
+        JSONObject legacyJson = new JSONObject().put("token", "a3");
+
+        assertEquals("a1", SessionManager.parseAccessToken(camelJson));
+        assertEquals("a2", SessionManager.parseAccessToken(snakeJson));
+        assertEquals("a3", SessionManager.parseAccessToken(legacyJson));
+        assertEquals("plain-token", SessionManager.parseAccessToken("plain-token"));
+        assertEquals("a2", SessionManager.parseAccessToken(snakeJson.toString()));
+        assertEquals("r1", SessionManager.parseRefreshToken(camelJson));
+        assertEquals("r2", SessionManager.parseRefreshToken(snakeJson.toString()));
+        assertNull(SessionManager.parseRefreshToken("not-json"));
+        assertNull(SessionManager.parseAccessToken((String) null));
+    }
+
+    @Test
+    public void data_sessionManager_permissions_and_loginState_behaveAsExpected() {
+        SessionManager sm = new SessionManager(ApplicationProvider.getApplicationContext());
+        sm.clearSession();
+        assertFalse(sm.isLoggedIn());
+        assertFalse(sm.hasRefreshToken());
+        assertEquals(Long.valueOf(0L), sm.getPermissions());
+
+        long scope = PermissionBits.requires(PermissionBits.Role.CREATE_STREAM, PermissionBits.Role.CREATE_GAME);
+        String payload = "{\"scope\":" + scope + "}";
+        String jwt = "x." + Base64.getUrlEncoder().withoutPadding().encodeToString(payload.getBytes(StandardCharsets.UTF_8)) + ".y";
+        sm.saveSession(jwt, "refresh-1", "tester", 77L, null);
+
+        assertTrue(sm.isLoggedIn());
+        assertTrue(sm.hasRefreshToken());
+        assertEquals("tester", sm.getUsername());
+        assertEquals(Long.valueOf(77L), sm.getUserId());
+        assertTrue(sm.hasPermission(PermissionBits.Role.CREATE_STREAM));
+        assertTrue(sm.hasPermission(PermissionBits.Role.CREATE_GAME));
+        assertFalse(sm.hasPermission(PermissionBits.Role.DELETE_GAME));
+
+        String accessOnly = "new-access";
+        sm.saveAccessToken(accessOnly);
+        assertEquals(accessOnly, sm.getAccessToken());
+
+        sm.clearSession();
+        assertFalse(sm.isLoggedIn());
+        assertNull(sm.getAccessToken());
+        assertNull(sm.getRefreshToken());
+    }
+
+    @Test
+    public void homeActivity_helpers_returnFriendlyFallbacks() throws Exception {
+        HomeActivity home = new HomeActivity();
+
+        Method friendlyConnectionMessage = HomeActivity.class.getDeclaredMethod("friendlyConnectionMessage", int.class);
+        friendlyConnectionMessage.setAccessible(true);
+        assertEquals(
+                "Can't connect to Big Leagues. Check your connection and try again.",
+                friendlyConnectionMessage.invoke(home, -1)
+        );
+        assertEquals(
+                "Your session expired. Please sign in again.",
+                friendlyConnectionMessage.invoke(home, 401)
+        );
+        assertEquals(
+                "You do not have permission to view this yet.",
+                friendlyConnectionMessage.invoke(home, 403)
+        );
+        assertEquals(
+                "Can't load this right now. Please try again.",
+                friendlyConnectionMessage.invoke(home, 500)
+        );
     }
 
     @Test
