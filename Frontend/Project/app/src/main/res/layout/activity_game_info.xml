@@ -157,6 +157,16 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:nestedScrollingEnabled="false" />
+
+            <Button
+                android:id="@+id/btn_gameinfo_create_stream"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="8dp"
+                android:backgroundTint="@color/lime"
+                android:text="Create Stream" />
         </LinearLayout>
 
         <Button

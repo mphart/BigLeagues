@@ -64,6 +64,7 @@ public class HostStreamActivity extends AppCompatActivity {
     private SessionManager session;
 
     public static final String EXTRA_LEAGUE_ID = "LEAGUE_ID";
+    public static final String EXTRA_GAME_ID = "GAME_ID";
     public static final String EXTRA_STREAM_ID = "STREAM_ID";
 
     // ─── Views ───────────────────────────────────────────────────────────────────
@@ -86,6 +87,7 @@ public class HostStreamActivity extends AppCompatActivity {
     // ─── State ───────────────────────────────────────────────────────────────────
     private boolean isStreaming = false;
     private long leagueId = 1;
+    private long gameId = -1;
     private String streamId = null;
     private String signalingToken = null;
 
@@ -105,6 +107,8 @@ public class HostStreamActivity extends AppCompatActivity {
             finish();
             return;
         }
+
+        gameId = getIntent().getLongExtra(EXTRA_GAME_ID, -1);
 
         this.session = new SessionManager(this);
 

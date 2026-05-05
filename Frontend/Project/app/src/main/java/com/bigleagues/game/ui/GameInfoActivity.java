@@ -23,6 +23,7 @@ import com.bigleagues.R;
 import com.bigleagues.game.api.GameService;
 import com.bigleagues.game.model.Game;
 import com.bigleagues.game.model.GameStream;
+import com.bigleagues.stream.ui.HostStreamActivity;
 import com.bigleagues.stream.ui.ViewStreamActivity;
 
 import java.util.ArrayList;
@@ -33,7 +34,7 @@ public class GameInfoActivity extends AppCompatActivity {
     TextView headingText, teamsText;
     EditText locationText, dateText, timeText;
     Spinner statusDrop;
-    Button backButton, saveButton, deleteButton, startButton, cancelButton;
+    Button backButton, saveButton, deleteButton, startButton, cancelButton, createStreamButton;
 
     View streamsSection;
     RecyclerView streamsRecycler;
@@ -103,6 +104,7 @@ public class GameInfoActivity extends AppCompatActivity {
         deleteButton = findViewById(R.id.btn_gameinfo_delete);
         startButton = findViewById(R.id.btn_gameinfo_start);
         cancelButton = findViewById(R.id.btn_gameinfo_cancel);
+        createStreamButton = findViewById(R.id.btn_gameinfo_create_stream);
 
         String[] states = {"SCHEDULED","IN_PROGRESS","COMPLETED","CANCELLED"};
         ArrayAdapter<String> stateAdapter =
@@ -157,6 +159,20 @@ public class GameInfoActivity extends AppCompatActivity {
             public void onClick(View view) {
                 Intent intent = new Intent(GameInfoActivity.this, GamesActivity.class);
                 intent.putExtra("LEAGUE_ID", getIntent().getLongExtra("LEAGUE_ID", -1));
+                startActivity(intent);
+            }
+        });
+
+        createStreamButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                long leagueId = currGame != null
+                        ? currGame.leagueID
+                        : getIntent().getLongExtra("LEAGUE_ID", -1);
+                long gameId = getIntent().getLongExtra("GAME_ID", -1);
+                Intent intent = new Intent(GameInfoActivity.this, HostStreamActivity.class);
+                intent.putExtra(HostStreamActivity.EXTRA_LEAGUE_ID, leagueId);
+                intent.putExtra(HostStreamActivity.EXTRA_GAME_ID, gameId);
                 startActivity(intent);
             }
         });

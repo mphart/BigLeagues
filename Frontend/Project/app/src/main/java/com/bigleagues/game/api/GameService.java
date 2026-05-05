@@ -76,9 +76,10 @@ public class GameService {
 
     @SuppressLint("DefaultLocale")
     private String buildIsoUtc(String date, String time) {
+        LocalDate parsedDate = null;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            LocalDate parsedDate = LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE);
-            DateTimeFormatter timeParser = DateTimeFormatter.ofPattern("H:mm");
+            parsedDate = LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE);
+            DateTimeFormatter timeParser = DateTimeFormatter.ofPattern("HH:mm");
             LocalTime parsedTime = LocalTime.parse(time, timeParser);
             return String.format(
                     "%sT%02d:%02d:00.000Z",
@@ -87,7 +88,7 @@ public class GameService {
                     parsedTime.getMinute()
             );
         } else {
-            return "";
+           return null;
         }
     }
 
