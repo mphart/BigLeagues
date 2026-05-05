@@ -41,6 +41,18 @@ public final class PermissionBits {
         VIEW_REQUIRED_STATS
     }
 
+    public static final Long BASIC_PERMISSIONS = requires(
+            Role.LIST_LEAGUES,
+            Role.JOIN_LEAGUE,
+            Role.CREATE_LEAGUE,
+            Role.AI_CHAT,
+            Role.BET,
+            Role.VIEW_TEAM,
+            Role.CREATE_TEAM,
+            Role.VIEW_LEAGUE_RULES,
+            Role.VIEW_REQUIRED_STATS
+    );
+
     public static Long requires(Role... roles) {
         long bits = 0L;
         if (roles == null) {

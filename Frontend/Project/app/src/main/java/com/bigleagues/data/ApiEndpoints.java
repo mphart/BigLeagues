@@ -8,7 +8,7 @@ import android.net.Uri;
 public class ApiEndpoints {
     public static final String MOCK_BASE_URL = "http://10.0.2.2:"; // emulator -> localhost
     public static final String BASE_URL = "http://coms-3090-020.class.las.iastate.edu:";
-//    public static final String BASE_URL = "http://bangab.vpn.iastate.edu:";  Brady computer
+//    public static final String BASE_URL = "http://10.48.137.130:";
     public static final String PORT = "8080";
     public static final String LEAGUE = "/league";
     public static final String TEAM = "/team";
