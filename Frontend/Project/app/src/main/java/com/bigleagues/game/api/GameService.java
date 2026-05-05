@@ -17,6 +17,7 @@ import com.bigleagues.data.SessionManager;
 import com.bigleagues.data.StatusCode;
 import com.bigleagues.data.VolleySingleton;
 import com.bigleagues.game.model.Game;
+import com.bigleagues.game.model.GameStream;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -75,9 +76,10 @@ public class GameService {
 
     @SuppressLint("DefaultLocale")
     private String buildIsoUtc(String date, String time) {
+        LocalDate parsedDate = null;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            LocalDate parsedDate = LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE);
-            DateTimeFormatter timeParser = DateTimeFormatter.ofPattern("H:mm");
+            parsedDate = LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE);
+            DateTimeFormatter timeParser = DateTimeFormatter.ofPattern("HH:mm");
             LocalTime parsedTime = LocalTime.parse(time, timeParser);
             return String.format(
                     "%sT%02d:%02d:00.000Z",
@@ -86,7 +88,7 @@ public class GameService {
                     parsedTime.getMinute()
             );
         } else {
-            return "";
+           return null;
         }
     }
 
@@ -135,6 +137,82 @@ public class GameService {
         };
 
         // Adding request to the Volley request queue
+        VolleySingleton.getInstance(ctx).addToRequestQueue(jsonArrReq);
+    }
+
+    public void getGameStreams(long gameID, Callback<List<GameStream>> cb) {
+        JsonArrayRequest jsonArrReq = new JsonArrayRequest(
+                Request.Method.GET,
+                ApiEndpoints.getGameStreamsUrl(gameID),
+                null,
+                response -> {
+                    List<GameStream> streams = new ArrayList<>();
+                    try {
+                        for (int i = 0; i < response.length(); i++) {
+                            if (response.isNull(i)) {
+                                continue;
+                            }
+                            try {
+                                JSONObject json = response.getJSONObject(i);
+                                long id = json.optLong("id", -1);
+                                String rawId = json.optString("id", "");
+                                String sid = json.optString("streamId", "");
+                                if (sid.isEmpty()) {
+                                    sid = json.optString("stream_id", "");
+                                }
+                                if (sid.isEmpty()) {
+                                    JSONObject streamObj = json.optJSONObject("stream");
+                                    if (streamObj != null) {
+                                        sid = streamObj.optString("id", "");
+                                        if (sid.isEmpty()) {
+                                            sid = streamObj.optString("streamId", "");
+                                        }
+                                        if (sid.isEmpty()) {
+                                            sid = streamObj.optString("stream_id", "");
+                                        }
+                                        if (id < 0) {
+                                            id = streamObj.optLong("id", -1);
+                                        }
+                                    }
+                                }
+                                if (sid.isEmpty() && !rawId.isEmpty()) {
+                                    sid = rawId;
+                                }
+                                if (sid.isEmpty() && id >= 0) {
+                                    sid = String.valueOf(id);
+                                }
+                                if (!sid.isEmpty()) {
+                                    streams.add(new GameStream(id, sid));
+                                }
+                            } catch (JSONException notObject) {
+                                try {
+                                    long id = response.getLong(i);
+                                    streams.add(new GameStream(id, String.valueOf(id)));
+                                } catch (JSONException e) {
+                                    streams.add(new GameStream(-1, response.getString(i)));
+                                }
+                            }
+                        }
+                    } catch (JSONException e) {
+                        cb.onError(StatusCode.JSON_EXCEPTION.getCode(), "JSON[] error");
+                        return;
+                    }
+                    Log.d("Volley Response", response.toString());
+                    cb.onSuccess(streams);
+                },
+                error -> {
+                    Log.e("Volley Error", error.toString());
+                    cb.onError(
+                            error.networkResponse == null ? StatusCode.UNKNOWN.getCode() : error.networkResponse.statusCode,
+                            parseError(error)
+                    );
+                }) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
         VolleySingleton.getInstance(ctx).addToRequestQueue(jsonArrReq);
     }
 

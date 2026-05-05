@@ -137,6 +137,7 @@ public class SignupActivity extends AppCompatActivity {
             body.put("email", emailText.getText().toString().trim());
             body.put("state", stateDrop.getSelectedItem().toString());
             body.put("password", passText.getText().toString());
+            body.put("permissions", 1);
 
             int zipcode = Integer.parseInt(zipcodeText.getText().toString().trim());
             body.put("zipcode", zipcode);

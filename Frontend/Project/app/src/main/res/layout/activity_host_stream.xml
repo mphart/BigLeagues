@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.appcompat.widget.LinearLayoutCompat xmlns:tools="http://schemas.android.com/tools"
+<androidx.appcompat.widget.LinearLayoutCompat
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    tools:context=".MainActivity"
-    android:layout_height="match_parent"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
+    android:layout_height="match_parent"
     android:orientation="vertical"
-    android:layout_gravity="center">
+    tools:context=".HostStreamActivity">
 
-    <androidx.camera.view.PreviewView
-        android:id="@+id/previewView"
+    <!-- Replaces PreviewView — WebRTC renders local camera here -->
+    <org.webrtc.SurfaceViewRenderer
+        android:id="@+id/localRenderer"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:visibility="visible"/>
+        android:layout_weight="1" />
 
     <Button
         android:id="@+id/recordButton"
@@ -21,7 +20,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
         android:layout_marginBottom="32dp"
-        android:text="Start Recording" />
+        android:text="Start Streaming" />
 
     <Button
         android:id="@+id/startStreamBackButton"
