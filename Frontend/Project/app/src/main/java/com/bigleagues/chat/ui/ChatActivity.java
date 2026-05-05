@@ -7,7 +7,7 @@ import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import com.bigleagues.base.BaseAuthenticatedActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -26,7 +26,7 @@ import java.util.Locale;
  * It manages the WebSocket connection for a specific chat room, displays messages in a RecyclerView,
  * and allows users to send new messages.
  */
-public class ChatActivity extends AppCompatActivity {
+public class ChatActivity extends BaseAuthenticatedActivity {
 
     /** Intent extra key for the type of chat (e.g., "league", "team"). */
     public static final String EXTRA_CHAT_TYPE = "chatType";
@@ -249,3 +249,4 @@ public class ChatActivity extends AppCompatActivity {
         return typeLabel;
     }
 }
+

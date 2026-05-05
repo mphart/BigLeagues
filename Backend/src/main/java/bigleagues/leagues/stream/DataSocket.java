@@ -9,12 +9,12 @@ import jakarta.websocket.server.*;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.socket.server.standard.SpringConfigurator;
 import org.springframework.data.crossstore.ChangeSetPersister.NotFoundException;
 
-import com.fasterxml.jackson.annotation.JsonAnyGetter;
-import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonDeserializer;
@@ -25,54 +25,83 @@ import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import com.github.f4b6a3.ulid.Ulid;
 
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.annotation.PostConstruct;
 
-/**
- * WebSocket Controller for handling live, bidirectional data streaming for
- * leagues and matches.
- * Uses Jakarta WebSockets integrated with Spring Boot via
- * {@link SpringConfigurator}.
- */
+import java.security.Key;
+
 @Controller
-@ServerEndpoint(value = "/league/{id}/stream/{sid}/data", decoders = { DataSocket.DataDecoder.class }, encoders = { DataSocket.DataEncoder.class })
+@ServerEndpoint(value = "/league/{id}/stream/{sid}/data/{token}", decoders = {
+        DataSocket.DataDecoder.class }, encoders = { DataSocket.DataEncoder.class })
 public class DataSocket {
 
   private static final Logger logger = LoggerFactory.getLogger(DataSocket.class);
   private static final ObjectMapper mapper = new ObjectMapper();
+
+  @Value("${stream.jwt.secret}")
+  private String jwtSecretString;
+
+  private static Key jwtSecretKey;
+
+  @PostConstruct
+  public void init() {
+    jwtSecretKey = Keys.hmacShaKeyFor(java.util.Base64.getDecoder().decode(jwtSecretString));
+  }
 
   private static final ConcurrentHashMap<Ulid, Set<Session>> sessions = new ConcurrentHashMap<>();
   private static final ConcurrentHashMap<Session, Ulid> sessionStreamMap = new ConcurrentHashMap<>();
   private static final ConcurrentHashMap<Ulid, Data> latestGameDataMap = new ConcurrentHashMap<>();
 
   public static void start_stream(Ulid id) {
-    sessions.put(id, new HashSet<Session>());
+    sessions.putIfAbsent(id, ConcurrentHashMap.newKeySet());
   }
 
-  /**
-   * Triggered when a new client successfully establishes a WebSocket connection.
-   *
-   * @param session  The underlying Jakarta WebSocket session for the user.
-   * @param leagueId The ID of the league from the URI path.
-   * @param streamId The ULID of the specific stream from the URI path.
-   */
   @OnOpen
-  public void onOpen(Session session, @PathParam("id") String leagueId, @PathParam("sid") String streamId) {
+  public void onOpen(Session session,
+                     @PathParam("id") String leagueId,
+                     @PathParam("sid") String streamId,
+                     @PathParam("token") String token) {
     try {
-      Ulid parsedStreamId = Ulid.from(streamId);
+      Claims claims = validateToken(token);
 
+      String authorizedStreamId = claims.get("streamId", String.class);
+      logger.info("Token streamId claim: {}, Requested streamId: {}", authorizedStreamId, streamId);
+
+      if (!streamId.equals(authorizedStreamId)) {
+        logger.warn("Token stream mismatch. Token authorized for {}, attempted to join {}", authorizedStreamId,
+                streamId);
+        closeSessionSafely(session, CloseReason.CloseCodes.VIOLATED_POLICY, "Unauthorized for this stream");
+        return;
+      }
+
+      Ulid parsedStreamId = Ulid.from(streamId);
       Set<Session> ss = sessions.get(parsedStreamId);
+
       if (ss == null) {
         throw new NotFoundException();
       }
 
       ss.add(session);
       sessionStreamMap.put(session, parsedStreamId);
-      logger.info("Session {} connected to stream {}", session.getId(), streamId);
+
+      Data welcomeMessage = new Data();
+      welcomeMessage.setType(Data.Type.SYSTEM_WELCOME);
+      welcomeMessage.setPayload(mapper.createObjectNode().put("sessionId", session.getId()));
+      session.getAsyncRemote().sendObject(welcomeMessage);
+
+      logger.info("Session {} (User: {}) connected to stream {}", session.getId(), claims.getSubject(), streamId);
+
       Data latestGameData = latestGameDataMap.get(parsedStreamId);
       if (latestGameData != null) {
         session.getAsyncRemote().sendObject(latestGameData);
       }
 
+    } catch (io.jsonwebtoken.JwtException e) {
+      logger.warn("Invalid or expired JWT provided for stream {}. Error: {}", streamId, e.getMessage());
+      closeSessionSafely(session, CloseReason.CloseCodes.VIOLATED_POLICY, "Invalid token");
     } catch (IllegalArgumentException e) {
       logger.warn("Attempted to connect with invalid ULID: {}", streamId);
       closeSessionSafely(session, CloseReason.CloseCodes.CANNOT_ACCEPT, "Invalid Stream ID format");
@@ -82,14 +111,6 @@ public class DataSocket {
     }
   }
 
-  /**
-   * Triggered when the server receives a new {@link Data} payload from a client.
-   *
-   * @param streamId The ULID of the stream this message belongs to.
-   * @param session  The session of the user sending the message.
-   * @param message  The strictly-typed Data envelope parsed automatically by
-   *                 {@link DataDecoder}.
-   */
   @OnMessage
   public void onMessage(@PathParam("sid") String streamId, Session session, Data message) {
     try {
@@ -104,13 +125,12 @@ public class DataSocket {
         case CHAT:
         case GAME_DATA:
         case STREAM_START:
+        case STREAM_STOP:
         case REF_ASSIGNMENTS:
         case TEAM_ASSIGNMENTS: {
-
           if (message.getType() == Data.Type.GAME_DATA) {
             latestGameDataMap.put(parsedStreamId, message);
           }
-
           for (Session s : ss) {
             if (s.isOpen() && !s.getId().equals(session.getId())) {
               s.getAsyncRemote().sendObject(message);
@@ -118,8 +138,36 @@ public class DataSocket {
           }
           break;
         }
+        case WEBRTC_OFFER:
+        case WEBRTC_ANSWER:
+        case WEBRTC_ICE_CANDIDATE: {
+          JsonNode payloadNode = message.getPayload();
+          if (payloadNode != null && payloadNode.has("targetSessionId")) {
+            String targetId = payloadNode.get("targetSessionId").asText();
+            boolean targetFound = false;
+
+            for (Session s : ss) {
+              if (s.isOpen() && s.getId().equals(targetId)) {
+                s.getAsyncRemote().sendObject(message);
+                targetFound = true;
+                break;
+              }
+            }
+            if (!targetFound) {
+              logger.debug("WebRTC target session {} not found in stream {}", targetId, streamId);
+            }
+          } else {
+            logger.warn("WebRTC signaling message missing targetSessionId from session {}", session.getId());
+          }
+          break;
+        }
+        case JOIN: {
+          // JOIN is handled implicitly by @OnOpen — nothing to do here
+          logger.debug("Received JOIN message from session {} (already connected)", session.getId());
+          break;
+        }
         default: {
-          throw new Exception("Unimplemented message type: " + message.getType());
+          logger.warn("Unimplemented message type received: {}", message.getType());
         }
       }
     } catch (NotFoundException e) {
@@ -130,11 +178,6 @@ public class DataSocket {
     }
   }
 
-  /**
-   * Triggered when a WebSocket connection drops or is closed intentionally.
-   *
-   * @param session The session that was closed.
-   */
   @OnClose
   public void onClose(Session session) {
     Ulid streamId = sessionStreamMap.remove(session);
@@ -153,24 +196,27 @@ public class DataSocket {
     }
   }
 
-  /**
-   * Triggered when an underlying WebSocket protocol error occurs.
-   *
-   * @param session   The affected session.
-   * @param throwable The exception thrown by the container.
-   */
   @OnError
   public void onError(Session session, Throwable throwable) {
     logger.error("WebSocket Error on session {}", session.getId(), throwable);
   }
 
-  /** Helper to safely close a session and log the action. */
   private void closeSessionSafely(Session session, CloseReason.CloseCode code, String message) {
     try {
-      session.close(new CloseReason(code, message));
+      if (session.isOpen()) {
+        session.close(new CloseReason(code, message));
+      }
     } catch (IOException e) {
       logger.error("Failed to close session cleanly", e);
     }
+  }
+
+  private Claims validateToken(String token) {
+    return Jwts.parserBuilder()
+            .setSigningKey(jwtSecretKey)
+            .build()
+            .parseClaimsJws(token)
+            .getBody();
   }
 
   public static class DataDecoder implements Decoder.Text<Data> {
@@ -216,26 +262,40 @@ public class DataSocket {
     }
   }
 
-  /**
-   * The master envelope for all bidirectional WebSocket communication.
-   */
   @Schema(description = "Standard message envelope wrapper for all WebSocket communications.")
   public static class Data {
 
-    @Schema(description = "Defines the routing logic and expected inner payload structure.")
     public enum Type {
-      CHAT, GAME_DATA, STREAM_START, REF_ASSIGNMENTS, TEAM_ASSIGNMENTS
+      CHAT,
+      GAME_DATA,
+      STREAM_START,
+      REF_ASSIGNMENTS,
+      TEAM_ASSIGNMENTS,
+      SYSTEM_WELCOME,
+
+      @JsonProperty("join")
+      JOIN,
+
+      @JsonProperty("offer")
+      WEBRTC_OFFER,
+
+      @JsonProperty("answer")
+      WEBRTC_ANSWER,
+
+      @JsonProperty("ice_candidate")
+      WEBRTC_ICE_CANDIDATE,
+
+      @JsonProperty("stop")
+      STREAM_STOP
     }
 
-    @Schema(description = "Globally unique, sortable ULID for this specific message.", example = "01ARZ3NDEKTSV4RRFFQ69G5FAV", type = "string")
+    @Schema(description = "Globally unique, sortable ULID for this specific message.")
     @JsonSerialize(using = ToStringSerializer.class)
     @JsonDeserialize(using = UlidDeserializer.class)
     private Ulid id;
 
-    @Schema(description = "The type of data contained within the payload.")
     private Type type;
-
-    @Schema(description = "The dynamic JSON payload, structured according to the specified Type.")
+    @JsonAlias("data")
     private JsonNode payload;
 
     public Data() {
@@ -265,7 +325,6 @@ public class DataSocket {
       this.payload = payload;
     }
 
-    /** Custom Deserializer for Jackson to read ULID strings from JSON. */
     public static class UlidDeserializer extends JsonDeserializer<Ulid> {
       @Override
       public Ulid deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
@@ -274,169 +333,92 @@ public class DataSocket {
       }
     }
 
-    // --- Specific Payload Objects ---
+    @Schema(description = "Payload used for WebRTC SDP Offers and Answers.")
+    public static class WebRtcSessionDescription {
+      private String type;
+      private String sdp;
+      private String targetSessionId;
+      private String senderSessionId;
 
-    @Schema(description = "Payload used when Type is CHAT.")
-    public static class ChatMessage {
-      @Schema(description = "The username or display name of the sender.", example = "BigLeaguesFan99")
-      private String sender;
-
-      @Schema(description = "The raw text content of the message.", example = "What a play!")
-      private String content;
-
-      public ChatMessage() {
+      public String getType() {
+        return type;
       }
 
-      public String getSender() {
-        return sender;
+      public void setType(String type) {
+        this.type = type;
       }
 
-      public void setSender(String sender) {
-        this.sender = sender;
+      public String getSdp() {
+        return sdp;
       }
 
-      public String getContent() {
-        return content;
+      public void setSdp(String sdp) {
+        this.sdp = sdp;
       }
 
-      public void setContent(String content) {
-        this.content = content;
-      }
-    }
-
-    @Schema(description = "Payload used when Type is GAME_DATA. Uses a flexible map to capture arbitrary game state properties.")
-    public static class GameData {
-      @Schema(description = "Dynamic map of game states. Keys could include 'homeScore', 'awayScore', 'period', 'clock', etc.")
-      private Map<String, Object> properties = new HashMap<>();
-
-      public GameData() {
+      public String getTargetSessionId() {
+        return targetSessionId;
       }
 
-      @JsonAnyGetter
-      public Map<String, Object> getProperties() {
-        return properties;
+      public void setTargetSessionId(String targetSessionId) {
+        this.targetSessionId = targetSessionId;
       }
 
-      @JsonAnySetter
-      public void setProperty(String key, Object value) {
-        properties.put(key, value);
+      public String getSenderSessionId() {
+        return senderSessionId;
+      }
+
+      public void setSenderSessionId(String senderSessionId) {
+        this.senderSessionId = senderSessionId;
       }
     }
 
-    @Schema(description = "Payload used when Type is STREAM_START. Broadcasts connection details to waiting clients.")
-    public static class StreamStart {
-      @Schema(description = "The endpoint or stream key URL to begin receiving media.", example = "rtmp://live.bigleagues.com/nba/123")
-      private String url;
+    @Schema(description = "Payload used for WebRTC ICE Candidates.")
+    public static class WebRtcIceCandidate {
+      private String candidate;
+      private String sdpMid;
+      private Integer sdpMLineIndex;
+      private String targetSessionId;
+      private String senderSessionId;
 
-      @Schema(description = "Epoch timestamp (milliseconds) representing the exact start time.", example = "1694523100000")
-      private long timestampEpochMs;
-
-      public StreamStart() {
+      public String getCandidate() {
+        return candidate;
       }
 
-      public String getUrl() {
-        return url;
+      public void setCandidate(String candidate) {
+        this.candidate = candidate;
       }
 
-      public void setUrl(String url) {
-        this.url = url;
+      public String getSdpMid() {
+        return sdpMid;
       }
 
-      public long getTimestampEpochMs() {
-        return timestampEpochMs;
+      public void setSdpMid(String sdpMid) {
+        this.sdpMid = sdpMid;
       }
 
-      public void setTimestampEpochMs(long timestampEpochMs) {
-        this.timestampEpochMs = timestampEpochMs;
-      }
-    }
-
-    @Schema(description = "Payload used when Type is REF_ASSIGNMENTS.")
-    public static class RefAssignments {
-      @Schema(description = "ID or Name of the Head Referee.", example = "John Smith")
-      private String headReferee;
-
-      @Schema(description = "List of IDs or Names of assisting officials.")
-      private List<String> assistants;
-
-      @Schema(description = "ID or Name of the designated scorekeeper.", example = "Jane Doe")
-      private String scorekeeper;
-
-      public RefAssignments() {
+      public Integer getSdpMLineIndex() {
+        return sdpMLineIndex;
       }
 
-      public String getHeadReferee() {
-        return headReferee;
+      public void setSdpMLineIndex(Integer sdpMLineIndex) {
+        this.sdpMLineIndex = sdpMLineIndex;
       }
 
-      public void setHeadReferee(String headReferee) {
-        this.headReferee = headReferee;
+      public String getTargetSessionId() {
+        return targetSessionId;
       }
 
-      public List<String> getAssistants() {
-        return assistants;
+      public void setTargetSessionId(String targetSessionId) {
+        this.targetSessionId = targetSessionId;
       }
 
-      public void setAssistants(List<String> assistants) {
-        this.assistants = assistants;
+      public String getSenderSessionId() {
+        return senderSessionId;
       }
 
-      public String getScorekeeper() {
-        return scorekeeper;
-      }
-
-      public void setScorekeeper(String scorekeeper) {
-        this.scorekeeper = scorekeeper;
-      }
-    }
-
-    @Schema(description = "Payload used when Type is TEAM_ASSIGNMENTS.")
-    public static class TeamAssignments {
-      @Schema(description = "Unique ID for the home team.", example = "team_101")
-      private String homeTeamId;
-
-      @Schema(description = "Display name for the home team.", example = "Lakers")
-      private String homeTeamName;
-
-      @Schema(description = "Unique ID for the away team.", example = "team_202")
-      private String awayTeamId;
-
-      @Schema(description = "Display name for the away team.", example = "Celtics")
-      private String awayTeamName;
-
-      public TeamAssignments() {
-      }
-
-      public String getHomeTeamId() {
-        return homeTeamId;
-      }
-
-      public void setHomeTeamId(String homeTeamId) {
-        this.homeTeamId = homeTeamId;
-      }
-
-      public String getHomeTeamName() {
-        return homeTeamName;
-      }
-
-      public void setHomeTeamName(String homeTeamName) {
-        this.homeTeamName = homeTeamName;
-      }
-
-      public String getAwayTeamId() {
-        return awayTeamId;
-      }
-
-      public void setAwayTeamId(String awayTeamId) {
-        this.awayTeamId = awayTeamId;
-      }
-
-      public String getAwayTeamName() {
-        return awayTeamName;
-      }
-
-      public void setAwayTeamName(String awayTeamName) {
-        this.awayTeamName = awayTeamName;
+      public void setSenderSessionId(String senderSessionId) {
+        this.senderSessionId = senderSessionId;
       }
     }
   }

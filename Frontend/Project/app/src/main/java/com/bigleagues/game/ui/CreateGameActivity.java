@@ -10,7 +10,7 @@ import android.widget.EditText;
 import android.widget.Toast;
 
 import androidx.annotation.RequiresApi;
-import androidx.appcompat.app.AppCompatActivity;
+import com.bigleagues.base.BaseAuthenticatedActivity;
 
 import com.bigleagues.R;
 import com.bigleagues.game.api.GameService;
@@ -21,7 +21,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 
-public class CreateGameActivity extends AppCompatActivity {
+public class CreateGameActivity extends BaseAuthenticatedActivity {
 
     EditText team1IDText, team2IDText, locationText, dateText, timeText;
     Button submitBtn, cancelBtn;
@@ -102,9 +102,10 @@ public class CreateGameActivity extends AppCompatActivity {
 //            Toast.makeText(this, "Time must be HH:mm (e.g. 08:00)", Toast.LENGTH_SHORT).show();
 //            return false;
 //        }
-//
-//        validatedLocation = location;
-//        validatedDate = date;
+
+        validatedLocation = location;
+        validatedDate = date;
+        validatedTime = time;
         return true;
     }
 
@@ -167,6 +168,7 @@ public class CreateGameActivity extends AppCompatActivity {
         });
     }
 }
+
 
 
 
