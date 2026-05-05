@@ -14,6 +14,8 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.recyclerview.widget.RecyclerView;
+
 import com.bigleagues.base.BaseAuthenticatedActivity;
 
 import com.bigleagues.R;
@@ -87,9 +89,6 @@ public class GameInfoActivity extends BaseAuthenticatedActivity {
         deleteButton = findViewById(R.id.btn_gameinfo_delete);
         startButton = findViewById(R.id.btn_gameinfo_start);
         cancelButton = findViewById(R.id.btn_gameinfo_cancel);
-        createStreamButton = findViewById(R.id.btn_gameinfo_create_stream);
-        bettingSection = findViewById(R.id.layout_game_betting_section);
-        bettingButton = findViewById(R.id.btn_gameinfo_betting);
 
         String[] states = {"SCHEDULED","IN_PROGRESS","COMPLETED","CANCELLED"};
         ArrayAdapter<String> stateAdapter =
