@@ -7,8 +7,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.Spinner;
 import android.widget.Toast;
 
 import com.bigleagues.base.BaseAuthenticatedActivity;
@@ -16,18 +18,24 @@ import com.bigleagues.base.BaseAuthenticatedActivity;
 import com.bigleagues.R;
 import com.bigleagues.game.api.GameService;
 import com.bigleagues.game.model.Game;
+import com.bigleagues.team.TeamService;
+import com.bigleagues.team.model.Team;
 
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.List;
 import java.util.Locale;
 
 public class CreateGameActivity extends BaseAuthenticatedActivity {
 
-    EditText team1IDText, team2IDText, locationText, dateText, timeText;
+    Spinner team1Spinner, team2Spinner;
+    EditText locationText, dateText, timeText;
     Button submitBtn, cancelBtn;
 
     private GameService api;
+    private TeamService teamService;
     private long validatedTeam1Id = -1;
     private long validatedTeam2Id = -1;
     private String validatedLocation = "";
@@ -36,6 +44,7 @@ public class CreateGameActivity extends BaseAuthenticatedActivity {
 
     /** Holds the scheduled local date and time chosen by the user (default: now). */
     private final Calendar gameDateTime = Calendar.getInstance();
+    private final List<TeamOption> teamOptions = new ArrayList<>();
 
     private final SimpleDateFormat apiDateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
 
@@ -44,6 +53,7 @@ public class CreateGameActivity extends BaseAuthenticatedActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_create_game);
         api = new GameService(this);
+        teamService = new TeamService(this);
 
         long leagueID = getIntent().getLongExtra("LEAGUE_ID", -1);
         if (leagueID <= 0) {
@@ -54,7 +64,53 @@ public class CreateGameActivity extends BaseAuthenticatedActivity {
 
         bindViews();
         refreshDateTimeDisplay();
+        loadLeagueTeams(leagueID);
         setClickListeners();
+    }
+
+    private void loadLeagueTeams(long leagueID) {
+        teamOptions.clear();
+        teamOptions.add(new TeamOption(-1, "Select Team"));
+        updateTeamSpinners();
+
+        teamService.getLeagueTeams(leagueID, new TeamService.Callback<List<Team>>() {
+            @Override
+            public void onSuccess(List<Team> teams) {
+                teamOptions.clear();
+                teamOptions.add(new TeamOption(-1, "Select Team"));
+                if (teams != null) {
+                    for (Team team : teams) {
+                        if (team == null || team.id == null || team.id <= 0) {
+                            continue;
+                        }
+                        String label = (team.name != null && !team.name.trim().isEmpty())
+                                ? team.name.trim()
+                                : "Team " + team.id;
+                        teamOptions.add(new TeamOption(team.id, label));
+                    }
+                }
+                updateTeamSpinners();
+                if (teamOptions.size() <= 2) {
+                    Toast.makeText(CreateGameActivity.this, "At least two teams are required", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onError(int statusCode, String message) {
+                Toast.makeText(CreateGameActivity.this, "Unable to load teams: " + message, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void updateTeamSpinners() {
+        ArrayAdapter<TeamOption> adapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                teamOptions
+        );
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        team1Spinner.setAdapter(adapter);
+        team2Spinner.setAdapter(adapter);
     }
 
     private void refreshDateTimeDisplay() {
@@ -90,27 +146,24 @@ public class CreateGameActivity extends BaseAuthenticatedActivity {
     }
 
     private boolean validateForm(){
-        String team1 = team1IDText.getText().toString().trim();
-        String team2 = team2IDText.getText().toString().trim();
         String location = locationText.getText().toString().trim();
 
-        if (TextUtils.isEmpty(team1) || TextUtils.isEmpty(team2) || TextUtils.isEmpty(location)) {
+        if (TextUtils.isEmpty(location)) {
             Toast.makeText(this, "All fields are required", Toast.LENGTH_SHORT).show();
             return false;
         }
 
-        try {
-            validatedTeam1Id = Long.parseLong(team1);
-            validatedTeam2Id = Long.parseLong(team2);
-        } catch (NumberFormatException e) {
-            Toast.makeText(this, "Team IDs must be numbers", Toast.LENGTH_SHORT).show();
+        TeamOption selectedTeam1 = (TeamOption) team1Spinner.getSelectedItem();
+        TeamOption selectedTeam2 = (TeamOption) team2Spinner.getSelectedItem();
+
+        if (selectedTeam1 == null || selectedTeam2 == null
+                || selectedTeam1.teamId <= 0 || selectedTeam2.teamId <= 0) {
+            Toast.makeText(this, "Select both teams", Toast.LENGTH_SHORT).show();
             return false;
         }
 
-        if (validatedTeam1Id <= 0 || validatedTeam2Id <= 0) {
-            Toast.makeText(this, "Team IDs must be greater than 0", Toast.LENGTH_SHORT).show();
-            return false;
-        }
+        validatedTeam1Id = selectedTeam1.teamId;
+        validatedTeam2Id = selectedTeam2.teamId;
 
         if (validatedTeam1Id == validatedTeam2Id) {
             Toast.makeText(this, "Team 1 and Team 2 must be different", Toast.LENGTH_SHORT).show();
@@ -127,8 +180,8 @@ public class CreateGameActivity extends BaseAuthenticatedActivity {
     }
 
     private void bindViews(){
-        team1IDText = findViewById(R.id.team1ID_edt);
-        team2IDText = findViewById(R.id.team2ID_edt);
+        team1Spinner = findViewById(R.id.team1_spinner);
+        team2Spinner = findViewById(R.id.team2_spinner);
         locationText = findViewById(R.id.location_edt);
         dateText = findViewById(R.id.date_edt);
         timeText = findViewById(R.id.time_edt);
@@ -186,5 +239,20 @@ public class CreateGameActivity extends BaseAuthenticatedActivity {
                 }
             }
         });
+    }
+
+    private static class TeamOption {
+        final long teamId;
+        final String label;
+
+        TeamOption(long teamId, String label) {
+            this.teamId = teamId;
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
     }
 }
