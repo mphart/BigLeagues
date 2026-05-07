@@ -267,6 +267,45 @@ public class TeamService {
     }
 
     /**
+     * Fetches all teams in a specific league.
+     * Backend route: GET /league/{leagueId}/teams
+     * @param leagueId League ID path parameter.
+     * @param cb Callback to handle the league teams list.
+     */
+    public void getLeagueTeams(long leagueId, Callback<List<Team>> cb) {
+        JsonArrayRequest request = new JsonArrayRequest(
+                Request.Method.GET,
+                ApiEndpoints.leagueTeams(leagueId),
+                null,
+                response -> {
+                    List<Team> teams = new ArrayList<>();
+                    for (int i = 0; i < response.length(); i++) {
+                        JSONObject obj = response.optJSONObject(i);
+                        if (obj == null) {
+                            continue;
+                        }
+                        Team team = gson.fromJson(obj.toString(), Team.class);
+                        if (team != null) {
+                            teams.add(team);
+                        }
+                    }
+                    cb.onSuccess(teams);
+                },
+                error -> cb.onError(
+                        error.networkResponse != null ? error.networkResponse.statusCode : -1,
+                        parseError(error)
+                )
+        ) {
+            @Override
+            public Map<String, String> getHeaders() throws AuthFailureError {
+                return authHeaders();
+            }
+        };
+
+        VolleySingleton.getInstance(ctx).addToRequestQueue(request);
+    }
+
+    /**
      * Updates an existing team's editable fields.
      * @param teamId The ID of the team to update.
      * @param teamName The updated team name, or null to leave unchanged.

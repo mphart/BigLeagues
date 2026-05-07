@@ -15,22 +15,28 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.R;
 import com.bigleagues.game.model.Game;
-import com.bigleagues.game.ui.CreateGameActivity;
 import com.bigleagues.game.ui.GameInfoActivity;
-import com.bigleagues.game.ui.GamesActivity;
 import com.bigleagues.game.ui.SubmitStatsActivity;
 import com.bigleagues.game.ui.ViewStatsActivity;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder> {
 
     private List<Game> gameList;
     private Context ctx;
+    private Map<Long, String> teamNamesById;
 
     public GameAdapter(Context ctx, List<Game> gameList) {
+        this(ctx, gameList, Collections.emptyMap());
+    }
+
+    public GameAdapter(Context ctx, List<Game> gameList, Map<Long, String> teamNamesById) {
         this.ctx = ctx;
         this.gameList = gameList;
+        this.teamNamesById = teamNamesById != null ? teamNamesById : Collections.emptyMap();
     }
 
     // Inflates item_game.xml for each item
@@ -47,7 +53,9 @@ public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder
         Game game = gameList.get(position);
         // text views
         holder.textId.setText(game.location);
-        holder.textTeams.setText("Team #" + game.team1ID + " vs Team#" + game.team2ID);
+        String team1Name = resolveTeamName(game.team1ID);
+        String team2Name = resolveTeamName(game.team2ID);
+        holder.textTeams.setText(team1Name + " vs " + team2Name);
         holder.textStatus.setText(game.status);
         // button
         if(game.status.equals("SCHEDULED") || game.status.equals("CANCELLED")){
@@ -87,6 +95,14 @@ public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder
 
     @Override
     public int getItemCount() { return gameList.size(); }
+
+    private String resolveTeamName(long teamId) {
+        String resolved = teamNamesById.get(teamId);
+        if (resolved != null && !resolved.trim().isEmpty()) {
+            return resolved.trim();
+        }
+        return "Team #" + teamId;
+    }
 
     // Holds references to views inside item_game.xml
     static class GameViewHolder extends RecyclerView.ViewHolder {

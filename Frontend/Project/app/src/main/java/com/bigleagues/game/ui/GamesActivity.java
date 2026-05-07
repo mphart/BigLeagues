@@ -21,13 +21,19 @@ import com.bigleagues.game.adapter.GameAdapter;
 import com.bigleagues.game.api.GameService;
 import com.bigleagues.game.model.Game;
 import com.bigleagues.navigation.BottomNavHelper;
+import com.bigleagues.team.TeamService;
+import com.bigleagues.team.model.Team;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 public class GamesActivity extends BaseAuthenticatedActivity {
@@ -44,6 +50,8 @@ public class GamesActivity extends BaseAuthenticatedActivity {
     private long leagueID = -1;
 
     private GameService api;
+    private TeamService teamService;
+    private final Map<Long, String> teamNamesById = new HashMap<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,9 +63,10 @@ public class GamesActivity extends BaseAuthenticatedActivity {
         bindViews();
         BottomNavHelper.setup(this, BottomNavHelper.TAB_NONE);
         api = new GameService(this);
+        teamService = new TeamService(this);
 
         recyclerView.setLayoutManager(new LinearLayoutManager(GamesActivity.this));
-        adapter = new GameAdapter(GamesActivity.this, filteredGameList);
+        adapter = new GameAdapter(GamesActivity.this, filteredGameList, teamNamesById);
         recyclerView.setAdapter(adapter);
 
         setOnClickListeners();
@@ -76,8 +85,8 @@ public class GamesActivity extends BaseAuthenticatedActivity {
 
                 gameList = data;
                 filteredGameList = new ArrayList<>(gameList);
-                adapter = new GameAdapter(GamesActivity.this, filteredGameList);
-                recyclerView.setAdapter(adapter);
+                fetchTeamNamesForGames(gameList);
+                refreshAdapter();
 
                 if(data.size() <= 0){
                     gameListHeader.setText("Showing 0 games (No games found)");
@@ -130,9 +139,57 @@ public class GamesActivity extends BaseAuthenticatedActivity {
                         .filter(g -> g.status.equals(choice)).collect(Collectors.toList());
             }
 
-            GameAdapter adapter = new GameAdapter(GamesActivity.this, filteredGameList);
-            recyclerView.setAdapter(adapter);
+            fetchTeamNamesForGames(filteredGameList);
+            refreshAdapter();
         });
+    }
+
+    private void refreshAdapter() {
+        adapter = new GameAdapter(GamesActivity.this, filteredGameList, teamNamesById);
+        recyclerView.setAdapter(adapter);
+    }
+
+    private void fetchTeamNamesForGames(List<Game> games) {
+        if (games == null || games.isEmpty()) {
+            return;
+        }
+
+        Set<Long> missingTeamIds = new HashSet<>();
+        for (Game game : games) {
+            if (game == null) {
+                continue;
+            }
+            if (game.team1ID > 0 && !teamNamesById.containsKey(game.team1ID)) {
+                missingTeamIds.add(game.team1ID);
+            }
+            if (game.team2ID > 0 && !teamNamesById.containsKey(game.team2ID)) {
+                missingTeamIds.add(game.team2ID);
+            }
+        }
+
+        for (Long teamId : missingTeamIds) {
+            teamService.getTeam(teamId, new TeamService.Callback<Team>() {
+                @Override
+                public void onSuccess(Team team) {
+                    if (team == null || team.id == null) {
+                        return;
+                    }
+                    String fallback = "Team #" + team.id;
+                    String displayName = (team.name != null && !team.name.trim().isEmpty())
+                            ? team.name.trim()
+                            : fallback;
+                    teamNamesById.put(team.id, displayName);
+                    if (adapter != null) {
+                        adapter.notifyDataSetChanged();
+                    }
+                }
+
+                @Override
+                public void onError(int statusCode, String message) {
+                    // Keep fallback label in adapter when lookup fails.
+                }
+            });
+        }
     }
 }
 

@@ -35,23 +35,17 @@
                 android:textSize="30sp"
                 android:textStyle="bold" />
 
-            <EditText
-                android:id="@+id/team1ID_edt"
+            <Spinner
+                android:id="@+id/team1_spinner"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
-                android:layout_marginTop="24dp"
-                android:hint="Team 1 ID"
-                android:inputType="number"
-                android:singleLine="true" />
+                android:layout_marginTop="24dp" />
 
-            <EditText
-                android:id="@+id/team2ID_edt"
+            <Spinner
+                android:id="@+id/team2_spinner"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
-                android:layout_marginTop="14dp"
-                android:hint="Team 2 ID"
-                android:inputType="number"
-                android:singleLine="true" />
+                android:layout_marginTop="14dp" />
 
             <EditText
                 android:id="@+id/location_edt"
