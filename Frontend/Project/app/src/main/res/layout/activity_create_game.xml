@@ -67,8 +67,12 @@
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
                 android:layout_marginTop="14dp"
-                android:hint="Date (YYYY-MM-DD)"
-                android:inputType="date"
+                android:clickable="true"
+                android:cursorVisible="false"
+                android:focusable="false"
+                android:focusableInTouchMode="false"
+                android:hint="Match date"
+                android:inputType="none"
                 android:singleLine="true" />
 
             <EditText
@@ -76,8 +80,12 @@
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
                 android:layout_marginTop="14dp"
-                android:hint="Time (HH:mm)"
-                android:inputType="time"
+                android:clickable="true"
+                android:cursorVisible="false"
+                android:focusable="false"
+                android:focusableInTouchMode="false"
+                android:hint="Match time"
+                android:inputType="none"
                 android:singleLine="true" />
 
             <Button

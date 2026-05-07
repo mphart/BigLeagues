@@ -1,5 +1,7 @@
 package com.bigleagues.game.ui;
 
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
@@ -9,17 +11,16 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
 
-import androidx.annotation.RequiresApi;
 import com.bigleagues.base.BaseAuthenticatedActivity;
 
 import com.bigleagues.R;
 import com.bigleagues.game.api.GameService;
 import com.bigleagues.game.model.Game;
 
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
+import java.text.DateFormat;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Locale;
 
 public class CreateGameActivity extends BaseAuthenticatedActivity {
 
@@ -32,6 +33,11 @@ public class CreateGameActivity extends BaseAuthenticatedActivity {
     private String validatedLocation = "";
     private String validatedDate = "";
     private String validatedTime = "";
+
+    /** Holds the scheduled local date and time chosen by the user (default: now). */
+    private final Calendar gameDateTime = Calendar.getInstance();
+
+    private final SimpleDateFormat apiDateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,19 +53,48 @@ public class CreateGameActivity extends BaseAuthenticatedActivity {
         }
 
         bindViews();
-
+        refreshDateTimeDisplay();
         setClickListeners();
+    }
+
+    private void refreshDateTimeDisplay() {
+        DateFormat dateDisplay = android.text.format.DateFormat.getMediumDateFormat(this);
+        DateFormat timeDisplay = android.text.format.DateFormat.getTimeFormat(this);
+        dateText.setText(dateDisplay.format(gameDateTime.getTime()));
+        timeText.setText(timeDisplay.format(gameDateTime.getTime()));
+    }
+
+    private void showDatePicker() {
+        int y = gameDateTime.get(Calendar.YEAR);
+        int m = gameDateTime.get(Calendar.MONTH);
+        int d = gameDateTime.get(Calendar.DAY_OF_MONTH);
+        new DatePickerDialog(this, (view, year, month, dayOfMonth) -> {
+            gameDateTime.set(Calendar.YEAR, year);
+            gameDateTime.set(Calendar.MONTH, month);
+            gameDateTime.set(Calendar.DAY_OF_MONTH, dayOfMonth);
+            refreshDateTimeDisplay();
+        }, y, m, d).show();
+    }
+
+    private void showTimePicker() {
+        int h = gameDateTime.get(Calendar.HOUR_OF_DAY);
+        int min = gameDateTime.get(Calendar.MINUTE);
+        boolean use24h = android.text.format.DateFormat.is24HourFormat(this);
+        new TimePickerDialog(this, (view, hourOfDay, minute) -> {
+            gameDateTime.set(Calendar.HOUR_OF_DAY, hourOfDay);
+            gameDateTime.set(Calendar.MINUTE, minute);
+            gameDateTime.set(Calendar.SECOND, 0);
+            gameDateTime.set(Calendar.MILLISECOND, 0);
+            refreshDateTimeDisplay();
+        }, h, min, use24h).show();
     }
 
     private boolean validateForm(){
         String team1 = team1IDText.getText().toString().trim();
         String team2 = team2IDText.getText().toString().trim();
         String location = locationText.getText().toString().trim();
-        String date = dateText.getText().toString().trim();
-        String time = timeText.getText().toString().trim();
 
-        if (TextUtils.isEmpty(team1) || TextUtils.isEmpty(team2) ||
-                TextUtils.isEmpty(location) || TextUtils.isEmpty(date) || TextUtils.isEmpty(time)) {
+        if (TextUtils.isEmpty(team1) || TextUtils.isEmpty(team2) || TextUtils.isEmpty(location)) {
             Toast.makeText(this, "All fields are required", Toast.LENGTH_SHORT).show();
             return false;
         }
@@ -82,30 +117,12 @@ public class CreateGameActivity extends BaseAuthenticatedActivity {
             return false;
         }
 
-        // TODO  this code requires a later version of the SDK. Need to replace with older version
-//        try {
-//            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-//                LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE);
-//            } else {
-//
-//            }
-//        } catch (DateTimeParseException e) {
-//            Toast.makeText(this, "Date must be YYYY-MM-DD", Toast.LENGTH_SHORT).show();
-//            return false;
-//        }
-//
-//        try {
-//            DateTimeFormatter parser = DateTimeFormatter.ofPattern("H:mm");
-//            LocalTime parsed = LocalTime.parse(time, parser);
-//            validatedTime = String.format("%02d:%02d", parsed.getHour(), parsed.getMinute());
-//        } catch (DateTimeParseException e) {
-//            Toast.makeText(this, "Time must be HH:mm (e.g. 08:00)", Toast.LENGTH_SHORT).show();
-//            return false;
-//        }
-
         validatedLocation = location;
-        validatedDate = date;
-        validatedTime = time;
+        validatedDate = apiDateFormat.format(gameDateTime.getTime());
+        validatedTime = String.format(Locale.US, "%02d:%02d:%02d",
+                gameDateTime.get(Calendar.HOUR_OF_DAY),
+                gameDateTime.get(Calendar.MINUTE),
+                gameDateTime.get(Calendar.SECOND));
         return true;
     }
 
@@ -117,6 +134,9 @@ public class CreateGameActivity extends BaseAuthenticatedActivity {
         timeText = findViewById(R.id.time_edt);
         submitBtn = findViewById(R.id.btn_submit);
         cancelBtn = findViewById(R.id.btn_cancel);
+
+        dateText.setOnClickListener(v -> showDatePicker());
+        timeText.setOnClickListener(v -> showTimePicker());
     }
 
     private void setClickListeners(){
@@ -168,7 +188,3 @@ public class CreateGameActivity extends BaseAuthenticatedActivity {
         });
     }
 }
-
-
-
-

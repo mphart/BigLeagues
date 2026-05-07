@@ -290,7 +290,7 @@ public class GameService {
                 body.put("winningTeamID", newGame.result);
             }
         } catch (DateTimeException e) {
-            cb.onError(StatusCode.BAD_REQUEST.getCode(), "Invalid date/time. Use YYYY-MM-DD and HH:mm.");
+            cb.onError(StatusCode.BAD_REQUEST.getCode(), "Invalid date/time. Use YYYY-MM-DD and HH:mm:ss.");
             return;
         } catch(JSONException e){
             cb.onError(StatusCode.JSON_EXCEPTION.getCode(), e.getMessage());
@@ -334,7 +334,7 @@ public class GameService {
             body.put("location", g.location);
             body.put("time", buildIsoUtc(g.date, g.time)); // expects YYYY-MM-DDTHH:SSZ
         } catch (DateTimeException e) {
-            cb.onError(StatusCode.BAD_REQUEST.getCode(), "Invalid date/time. Use YYYY-MM-DD and HH:mm.");
+            cb.onError(StatusCode.BAD_REQUEST.getCode(), "Invalid date/time. Use YYYY-MM-DD and HH:mm:ss.");
             Log.e("GameService", e.getMessage());
             return;
         } catch (JSONException e) {
