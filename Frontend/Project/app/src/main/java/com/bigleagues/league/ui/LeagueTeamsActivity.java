@@ -2,6 +2,7 @@ package com.bigleagues.league.ui;
 
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.content.Intent;
@@ -12,12 +13,16 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bigleagues.R;
 import com.bigleagues.base.BaseAuthenticatedActivity;
+import com.bigleagues.data.PermissionBits;
+import com.bigleagues.data.SessionManager;
 import com.bigleagues.league.LeagueService;
 import com.bigleagues.league.adapter.LeagueTeamsAdapter;
 import com.bigleagues.navigation.BottomNavHelper;
 import com.bigleagues.team.TeamService;
 import com.bigleagues.team.model.Team;
+import com.bigleagues.team.ui.CreateTeamActivity;
 import com.bigleagues.team.ui.TeamActivity;
+import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,14 +31,20 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class LeagueTeamsActivity extends BaseAuthenticatedActivity {
     public static final String EXTRA_LEAGUE_ID = "LEAGUE_ID";
     public static final String EXTRA_LEAGUE_NAME = "LEAGUE_NAME";
+    public static final String EXTRA_LEAGUE_SPORT = "LEAGUE_SPORT";
 
     private TextView tvTeamsTitle;
     private TextView tvTeamsSubtitle;
+    private MaterialButton btnCreateTeam;
     private RecyclerView rvLeagueTeams;
     private LeagueTeamsAdapter teamsAdapter;
 
     private LeagueService leagueService;
     private TeamService teamService;
+    private SessionManager sessionManager;
+    private long currentLeagueId = -1;
+    private String currentLeagueSport;
+    private boolean refreshTeamsOnResume = false;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -42,13 +53,16 @@ public class LeagueTeamsActivity extends BaseAuthenticatedActivity {
 
         leagueService = new LeagueService(this);
         teamService = new TeamService(this);
+        sessionManager = new SessionManager(this);
 
         bindViews();
         setupList();
         BottomNavHelper.setup(this, BottomNavHelper.TAB_NONE);
 
         long leagueId = getIntent().getLongExtra(EXTRA_LEAGUE_ID, -1);
+        currentLeagueId = leagueId;
         String leagueName = getIntent().getStringExtra(EXTRA_LEAGUE_NAME);
+        currentLeagueSport = getIntent().getStringExtra(EXTRA_LEAGUE_SPORT);
         tvTeamsTitle.setText((leagueName != null && !leagueName.trim().isEmpty()) ? leagueName : "League Teams");
         tvTeamsSubtitle.setText("Loading teams...");
 
@@ -58,12 +72,14 @@ public class LeagueTeamsActivity extends BaseAuthenticatedActivity {
             return;
         }
 
+        setupCreateTeamButton(leagueId);
         loadTeamsForLeague(leagueId);
     }
 
     private void bindViews() {
         tvTeamsTitle = findViewById(R.id.tvTeamsTitle);
         tvTeamsSubtitle = findViewById(R.id.tvTeamsSubtitle);
+        btnCreateTeam = findViewById(R.id.btnCreateTeam);
         rvLeagueTeams = findViewById(R.id.rvLeagueTeams);
     }
 
@@ -71,6 +87,36 @@ public class LeagueTeamsActivity extends BaseAuthenticatedActivity {
         teamsAdapter = new LeagueTeamsAdapter(this::openTeam);
         rvLeagueTeams.setLayoutManager(new LinearLayoutManager(this));
         rvLeagueTeams.setAdapter(teamsAdapter);
+    }
+
+    private void setupCreateTeamButton(long leagueId) {
+        boolean canModifyLeague = sessionManager.hasPermission(PermissionBits.Role.MODIFY_LEAGUE);
+        btnCreateTeam.setVisibility(canModifyLeague ? View.VISIBLE : View.GONE);
+        btnCreateTeam.setOnClickListener(v -> openCreateTeam(leagueId));
+    }
+
+    private void openCreateTeam(long leagueId) {
+        if (leagueId <= 0) {
+            Toast.makeText(this, "Missing league ID", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        refreshTeamsOnResume = true;
+        Intent intent = new Intent(this, CreateTeamActivity.class);
+        intent.putExtra(CreateTeamActivity.EXTRA_LEAGUE_ID, leagueId);
+        if (currentLeagueSport != null && !currentLeagueSport.trim().isEmpty()) {
+            intent.putExtra(CreateTeamActivity.EXTRA_TEAM_SPORT, currentLeagueSport);
+        }
+        startActivity(intent);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (refreshTeamsOnResume && currentLeagueId > 0) {
+            refreshTeamsOnResume = false;
+            loadTeamsForLeague(currentLeagueId);
+        }
     }
 
     private void openTeam(Team team) {

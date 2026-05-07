@@ -18,6 +18,7 @@ import com.bigleagues.team.model.Team;
  */
 public class CreateTeamActivity extends BaseAuthenticatedActivity {
     public static final String EXTRA_LEAGUE_ID = "LEAGUE_ID";
+    public static final String EXTRA_TEAM_SPORT = "TEAM_SPORT";
 
     private EditText nameEdt, sportEdt;
     private Button submitBtn, cancelBtn;
@@ -34,6 +35,11 @@ public class CreateTeamActivity extends BaseAuthenticatedActivity {
         sportEdt = findViewById(R.id.team_sport_edt);
         submitBtn = findViewById(R.id.btn_submit_team);
         cancelBtn = findViewById(R.id.btn_cancel_team);
+
+        String leagueSport = getIntent().getStringExtra(EXTRA_TEAM_SPORT);
+        if (leagueSport != null && !leagueSport.trim().isEmpty()) {
+            sportEdt.setText(leagueSport.trim());
+        }
 
         submitBtn.setOnClickListener(v -> submitTeam());
         cancelBtn.setOnClickListener(v -> finish());

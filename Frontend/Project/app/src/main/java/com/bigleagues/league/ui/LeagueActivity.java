@@ -388,6 +388,7 @@ public class LeagueActivity extends BaseAuthenticatedActivity {
         Intent intent = new Intent(this, LeagueTeamsActivity.class);
         intent.putExtra(LeagueTeamsActivity.EXTRA_LEAGUE_ID, league.id);
         intent.putExtra(LeagueTeamsActivity.EXTRA_LEAGUE_NAME, league.name);
+        intent.putExtra(LeagueTeamsActivity.EXTRA_LEAGUE_SPORT, league.sport);
         startActivity(intent);
     }
 
